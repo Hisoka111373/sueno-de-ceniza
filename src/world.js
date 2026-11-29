@@ -27,7 +27,7 @@
       w: w, h: h, mapX: cfg.mapX, mapY: cfg.mapY,
       solids: [], oneway: [], hazards: [], water: [],
       exits: [], benches: [], enemies: [], pickups: [], signs: [],
-      npcs: [], bosses: [], decor: cfg.decor || []
+      npcs: [], bosses: [], secrets: [], lore: [], decor: cfg.decor || []
     };
     var exits = cfg.exits || [];
     var gapsL = [], gapsR = [], gapsT = [], gapsB = [];
@@ -63,9 +63,10 @@
       else if (ex.side === 'top') r = rect(ex.pos, 0, ex.span, 0.5);
       else r = rect(ex.pos, h - 0.5, ex.span, 0.5);
       room.exits.push({
-        side: ex.side, to: ex.to, spawn: ex.spawn || { x: 3, y: 19 },
+        side: ex.side, to: ex.to,
+        spawn: ex.spawn ? { x: ex.spawn.x * T, y: ex.spawn.y * T } : { x: 3 * T, y: 19 * T },
         requires: ex.requires || null, lock: ex.lock || 'No puedes pasar todavía.',
-        rect: r, once: ex.once || null
+        rect: r, once: ex.once || null, hidden: ex.hidden || null
       });
     }
     room.benches = (cfg.benches || []).map(function (b) { return { x: b.x * T, y: b.y * T }; });
@@ -84,6 +85,14 @@
     room.bosses = (cfg.bosses || []).map(function (b) {
       return { type: b.type, x: b.x * T, y: b.y * T };
     });
+    room.secrets = (cfg.secrets || []).map(function (s) {
+      return {
+        id: s.id, x: s.x * T, y: s.y * T, to: s.to,
+        spawn: s.spawn ? { x: s.spawn.x * T, y: s.spawn.y * T } : { x: 3 * T, y: 19 * T },
+        text: s.text || 'Hay una grieta en la pared.'
+      };
+    });
+    room.lore = (cfg.lore || []).slice();
     return room;
   }
 
@@ -296,7 +305,14 @@
   SC.World = {
     rooms: rooms,
     ids: DEFS.map(function (d) { return d.id; }),
+    makeRoom: makeRoom,
+    rect: rect,
     get: function (id) { return rooms[id]; },
+    add: function (room) {
+      rooms[room.id] = room;
+      if (SC.World.ids.indexOf(room.id) < 0) SC.World.ids.push(room.id);
+      return room;
+    },
     mapBounds: function () {
       var minX = 0, maxX = 0, minY = 0, maxY = 0;
       for (var k in rooms) {

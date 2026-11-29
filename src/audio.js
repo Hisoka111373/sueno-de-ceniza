@@ -39,6 +39,12 @@
       if (AUDIO.master) AUDIO.master.gain.value = AUDIO.muted ? 0 : 0.75;
       return AUDIO.muted;
     },
+    setLevels: function (music, sfx) {
+      AUDIO.musicVolume = music;
+      AUDIO.sfxVolume = sfx;
+      if (AUDIO.musicGain) AUDIO.musicGain.gain.value = 0.22 * music;
+      if (AUDIO.sfxGain) AUDIO.sfxGain.gain.value = 0.75 * sfx;
+    },
     tone: function (freq, dur, type, vol, glide, delay) {
       if (!AUDIO.ready || AUDIO.muted) return;
       var t = AUDIO.ctx.currentTime + (delay || 0);

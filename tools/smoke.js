@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'input', 'audio', 'world', 'entities', 'player', 'ui', 'game'];
+const files = ['utils', 'input', 'audio', 'world', 'content', 'entities', 'player', 'ui', 'game'];
 
 const noop = () => {};
 const ctxMethods = [
@@ -68,9 +68,19 @@ function check(label, cond) {
 }
 
 check('estado inicial = title', game.mode === 'title');
+check('menú título ampliado', game.titleOptions.length >= 5 &&
+  ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
+check('contenido amplio', SC.World.ids.length === 32 && SC.WEAPONS.length === 21 &&
+  Object.keys(SC.BOSS_ARCHETYPES).length === 15 && Object.keys(SC.LORE).length === 40);
 press('interact'); release('interact');
 check('nueva partida arranca', game.mode === 'play' && game.room.id === 'santuario');
 check('jugador con 5 máscaras', game.player.health === 5);
+check('arma inicial equipada', game.player.weapon === 'una' && game.player.ownedWeapons.length === 1);
+game.player.ownWeapon('cuchillo');
+game.player.selectWeapon('una');
+press('weapon'); release('weapon');
+check('Q cambia de arma', game.player.weapon === 'cuchillo' && game.player.weaponDef().speed < 0.3);
+game.player.selectWeapon('una');
 
 tick(90, ['right']);
 tick(40, ['right', 'jump']);
@@ -151,6 +161,7 @@ check('guardián presente', !!guardian);
 guardian.hp = 0;
 game.bossDefeated(guardian);
 check('guardián derrotado', game.save.defeated.guardian === true);
+check('puerta del guardián abierta', game.canPass(SC.World.get('niebla').exits.find(e => e.requires === 'bossGuardian')));
 
 game.enterRoom('trono', { x: 10 * SC.TILE, y: 20 * SC.TILE }, true);
 const vacio = game.bosses[0];
@@ -165,4 +176,66 @@ check('partida guardada en localStorage', !!localStorage.getItem('sueno_de_ceniz
 game.updateTitleOptions();
 check('opción continuar disponible', game.titleOptions.some(o => o.act === 'continue'));
 
-console.log('\nSmoke test completado: ' + SC.World.ids.length + ' salas, ' + files.length + ' módulos.');
+game.options.difficulty = 'facil';
+game.saveOptions();
+check('opciones persistidas', SC.DIFFICULTY_MULT === 0.55 && !!localStorage.getItem('sueno_de_ceniza_options_v1'));
+game.slot = 2;
+game.player.geo = 777;
+game.saveGame();
+check('ranura 2 guardada', !!localStorage.getItem('sueno_de_ceniza_save_v1_s2'));
+game.slot = 1;
+
+for (const mode of ['slots', 'options', 'codex', 'help']) {
+  game.mode = mode;
+  game.render();
+  check('menú renderizado: ' + mode, game.mode === mode);
+}
+game.mode = 'play';
+game.player.sitting = false;
+
+game.enterRoom('santuario', { x: 45 * SC.TILE, y: 19 * SC.TILE }, true);
+game.findInteraction();
+check('secreto detectado', !!game.promptAction && game.promptAction.type === 'secret');
+press('interact'); release('interact');
+check('secreto abre sala', game.room.id === 'secreto1');
+const secretWeapon = game.pickups.find(pk => pk.type === 'weapon:lanza_vacio');
+check('arma secreta presente', !!secretWeapon);
+game.applyPickup(secretWeapon);
+check('arma secreta obtenida', game.player.ownedWeapons.includes('lanza_vacio'));
+
+game.enterRoom('camara1', { x: 12 * SC.TILE, y: 19 * SC.TILE }, true);
+const carcelero = game.bosses[0];
+check('jefe de cámara con arquetipo', !!carcelero && !!carcelero.def && carcelero.def.name === 'EL CARCELERO');
+check('patrones del jefe', SC.BOSS_ARCHETYPES.carcelero.patterns.every(p => carcelero.pickAttack(game) !== null));
+carcelero.hp = 0;
+game.bossDefeated(carcelero);
+check('jefe de cámara derrotado', game.save.defeated.carcelero === true);
+
+game.player.x = 47.6 * SC.TILE;
+game.player.y = 18 * SC.TILE;
+game.exitCooldown = 0;
+game.processExits();
+check('salida de cámara usa spawn en píxeles', game.room.id === 'camara2' && Math.abs(game.player.x - 4 * SC.TILE) < 2);
+
+game.enterRoom('camara15', { x: 12 * SC.TILE, y: 19 * SC.TILE }, true);
+const nihil = game.bosses[0];
+check('jefe final de cámaras', !!nihil && nihil.maxHp === 44 && nihil.def.phases === 3);
+nihil.hp = 0;
+game.bossDefeated(nihil);
+check('final verdadero desbloqueado', game.mode === 'ending' && game.endingFinal &&
+  game.player.ownedWeapons.includes('espada_trono'));
+game.mode = 'play';
+
+let badSpawns = 0;
+for (const id of SC.World.ids) {
+  const room = SC.World.get(id);
+  for (const ex of room.exits) {
+    if (!ex.to) continue;
+    if (ex.spawn.x < SC.TILE * 2 || ex.spawn.y < SC.TILE * 2) badSpawns++;
+  }
+}
+check('salidas usan coordenadas de píxel', badSpawns === 0);
+check('códex con entradas', SC.UI.codexEntries(game).length === SC.STORY.length + Object.keys(SC.LORE).length);
+
+console.log('\nSmoke test completado: ' + SC.World.ids.length + ' salas, ' + SC.WEAPONS.length + ' armas, ' +
+  Object.keys(SC.BOSS_ARCHETYPES).length + ' jefes nuevos, ' + files.length + ' módulos.');

@@ -13,7 +13,7 @@
     KeyH: 'heal', KeyV: 'heal',
     KeyE: 'interact', Enter: 'interact',
     KeyM: 'map', Escape: 'pause', KeyP: 'pause',
-    KeyO: 'sound', KeyF: 'fullscreen'
+    KeyQ: 'weapon', KeyR: 'erase', KeyO: 'sound', KeyF: 'fullscreen'
   };
 
   var INPUT = {
@@ -44,8 +44,9 @@
         padState.interact = gp.buttons[4] && gp.buttons[4].pressed;
         padState.pause = gp.buttons[9] && gp.buttons[9].pressed;
         padState.map = gp.buttons[8] && gp.buttons[8].pressed;
+        padState.weapon = gp.buttons[6] && gp.buttons[6].pressed;
       }
-      var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen'];
+      var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen', 'weapon', 'erase'];
       for (var n = 0; n < names.length; n++) {
         var name = names[n];
         var keyboard = !!INPUT.rawDown[name];

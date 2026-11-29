@@ -56,6 +56,7 @@
         }
       }
       UI.text(ctx, 'GEO ' + p.geo, 26, 70, 13, SC.PAL.gold, 'left', true);
+      UI.text(ctx, 'Q · ' + p.weaponDef().name.toUpperCase(), SC.VIEW_W - 24, 70, 12, p.weaponDef().color, 'right', true);
       var icons = '';
       if (p.abilities.dash) icons += '◈ ';
       if (p.abilities.doublejump) icons += '⇈ ';
@@ -74,7 +75,8 @@
       if (!b || b.intro > 0) return;
       var w = 440, x = (SC.VIEW_W - w) / 2, y = SC.VIEW_H - 54;
       ctx.fillStyle = 'rgba(5,7,11,0.8)'; ctx.fillRect(x - 8, y - 12, w + 16, 34);
-      UI.text(ctx, b.kind === 'guardian' ? 'GUARDIÁN DE LA NIEBLA' : b.kind === 'warden' ? 'VELADOR MARCHITO' : 'EL VACÍO', SC.VIEW_W / 2, y - 2, 13, SC.PAL.bone, 'center', true);
+      var bossName = b.def ? b.def.name : b.kind === 'guardian' ? 'GUARDIÁN DE LA NIEBLA' : b.kind === 'warden' ? 'VELADOR MARCHITO' : 'EL VACÍO';
+      UI.text(ctx, bossName, SC.VIEW_W / 2, y - 2, 13, SC.PAL.bone, 'center', true);
       ctx.fillStyle = '#232731'; ctx.fillRect(x, y + 8, w, 8);
       ctx.fillStyle = b.phase >= 3 ? '#b07ad6' : '#c96a70';
       ctx.fillRect(x, y + 8, w * SC.clamp(b.hp / b.maxHp, 0, 1), 8);
@@ -153,11 +155,13 @@
 
     drawMiniMap: function (ctx, game) {
       var p = game.player;
-      var cell = 26, pad = 8;
-      var x0 = SC.VIEW_W - 24 - (SC.World.mapBounds().maxX + 1 - SC.World.mapBounds().minX) * cell - pad * 2;
+      var b = SC.World.mapBounds();
+      var cols = b.maxX - b.minX + 1, rows = b.maxY - b.minY + 1;
+      var cell = Math.max(12, Math.min(26, Math.floor(240 / cols), Math.floor(130 / rows)));
+      var pad = 8;
+      var x0 = SC.VIEW_W - 24 - cols * cell - pad * 2;
       var y0 = 110;
-      UI.panel(ctx, x0 - pad, y0 - pad, (SC.World.mapBounds().maxX + 1) * cell + pad * 2,
-        (SC.World.mapBounds().maxY + 1) * cell + pad * 2, 0.55);
+      UI.panel(ctx, x0 - pad, y0 - pad, cols * cell + pad * 2, rows * cell + pad * 2, 0.55);
       var ids = SC.World.ids;
       for (var i = 0; i < ids.length; i++) {
         var r = SC.World.get(ids[i]);
@@ -187,70 +191,150 @@
       ctx.fill();
     },
 
+    wrap: function (ctx, str, size, maxWidth) {
+      ctx.font = size + 'px ' + UI.font;
+      var words = String(str).split(' '), lines = [], line = '';
+      for (var i = 0; i < words.length; i++) {
+        var test = line ? line + ' ' + words[i] : words[i];
+        if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = words[i]; }
+        else line = test;
+      }
+      if (line) lines.push(line);
+      return lines;
+    },
+
+    storyUnlocked: function (game, req) {
+      if (!req) return true;
+      if (req.indexOf('boss') === 0) return !!game.save.defeated[req.slice(4).toLowerCase()];
+      return !!game.player.abilities[req];
+    },
+
+    codexEntries: function (game) {
+      var out = [], i;
+      for (i = 0; i < SC.STORY.length; i++) {
+        var s = SC.STORY[i];
+        if (UI.storyUnlocked(game, s.req)) out.push({ title: s.title, text: s.text, kind: 'historia' });
+        else out.push({ title: '??? · ' + s.title.split('·')[0].trim(), text: 'Aún no has vivido este capítulo.', kind: 'bloqueado' });
+      }
+      for (var id in SC.LORE) {
+        var l = SC.LORE[id];
+        var found = game.save.loreFound && game.save.loreFound[id];
+        out.push({ title: found ? l.title : '??? · Recuerdo oculto', text: found ? l.text : 'Encuentra esta inscripción explorando el reino.', kind: found ? 'lore' : 'bloqueado' });
+      }
+      return out;
+    },
+
+    drawOptionsList: function (ctx, game, x, y, selected, width) {
+      for (var i = 0; i < game.optionLabels.length; i++) {
+        var yy = y + i * 40;
+        var on = i === selected;
+        if (on) { ctx.fillStyle = SC.shade(SC.PAL.pale, 0.12); ctx.fillRect(x - 12, yy - 16, width, 34); }
+        UI.text(ctx, game.optionLabels[i], x, yy, 15, on ? SC.PAL.pale : SC.PAL.bone, 'left', on);
+        UI.text(ctx, game.optionValue(i), x + width - 40, yy, 14, on ? '#e8dca8' : SC.PAL.ash, 'right');
+      }
+    },
+
+    drawCodexList: function (ctx, game, x, y, w, h, selected) {
+      var entries = UI.codexEntries(game);
+      var idx = SC.clamp(selected, 0, Math.max(0, entries.length - 1));
+      var e = entries[idx] || { title: 'Sin entradas', text: '', kind: 'bloqueado' };
+      UI.text(ctx, 'ENTRADA ' + (idx + 1) + ' / ' + entries.length, x, y, 12, SC.PAL.ash);
+      UI.text(ctx, e.title, x, y + 34, 20, e.kind === 'bloqueado' ? '#646a74' : SC.PAL.pale, 'left', true);
+      var lines = UI.wrap(ctx, e.text, 15, w);
+      for (var i = 0; i < Math.min(lines.length, 7); i++) {
+        UI.text(ctx, lines[i], x, y + 74 + i * 26, 15, e.kind === 'bloqueado' ? '#565c66' : SC.PAL.bone);
+      }
+      UI.text(ctx, 'ARRIBA/ABAJO recorrer  ·  IZQ/DER cambiar sección', x, y + h, 11, SC.PAL.ash);
+    },
+
     drawPause: function (ctx, game) {
       ctx.fillStyle = 'rgba(4,6,10,0.86)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
-      UI.panel(ctx, 90, 50, SC.VIEW_W - 180, SC.VIEW_H - 100, 0.9);
-      UI.text(ctx, 'PAUSA', 128, 86, 26, SC.PAL.bone, 'left', true);
-      var tabs = ['MAPA', 'INVENTARIO', 'HECHIZOS', 'CONTROLES'];
-      var tx = 128;
+      UI.panel(ctx, 60, 40, SC.VIEW_W - 120, SC.VIEW_H - 80, 0.9);
+      UI.text(ctx, 'PAUSA', 96, 74, 24, SC.PAL.bone, 'left', true);
+      var tabs = ['MAPA', 'INVENTARIO', 'ARMAS', 'HECHIZOS', 'HISTORIA', 'OPCIONES', 'CONTROLES'];
+      var tx = 96;
       for (var i = 0; i < tabs.length; i++) {
         var on = game.ui.tab === i;
         ctx.fillStyle = on ? SC.shade(SC.PAL.pale, 0.14) : 'rgba(255,255,255,0.02)';
-        ctx.fillRect(tx, 112, 138, 28);
-        UI.text(ctx, tabs[i], tx + 69, 126, 12, on ? SC.PAL.pale : '#7f8691', 'center', on);
-        tx += 144;
+        ctx.fillRect(tx, 96, 100, 26);
+        UI.text(ctx, tabs[i], tx + 50, 109, 11, on ? SC.PAL.pale : '#7f8691', 'center', on);
+        tx += 104;
       }
       var p = game.player;
-      var cx = 128, cy = 166;
+      var cx = 100, cy = 150;
       if (game.ui.tab === 0) {
-        var cell = 76, originX = 150, originY = 200;
+        var b = SC.World.mapBounds();
+        var cols = b.maxX - b.minX + 1, rows = b.maxY - b.minY + 1;
+        var cell = Math.max(24, Math.min(66, Math.floor(700 / cols), Math.floor(280 / rows)));
+        var originX = 110, originY = 168;
         var ids = SC.World.ids;
         for (var k = 0; k < ids.length; k++) {
           var r = SC.World.get(ids[k]);
           var known = !!game.save.discovered[ids[k]];
-          var px = originX + (r.mapX - SC.World.mapBounds().minX) * cell;
-          var py = originY + (r.mapY - SC.World.mapBounds().minY) * cell;
+          var px = originX + (r.mapX - b.minX) * cell;
+          var py = originY + (r.mapY - b.minY) * cell;
           ctx.fillStyle = known ? (r.id === game.room.id ? SC.shade(SC.PAL.pale, 0.32) : '#333c48') : '#151920';
-          ctx.fillRect(px, py, cell - 8, cell - 8);
-          ctx.strokeStyle = known ? '#677385' : '#242a33'; ctx.strokeRect(px + 0.5, py + 0.5, cell - 9, cell - 9);
-          if (known) UI.text(ctx, r.name, px + (cell - 8) / 2, py + (cell - 8) / 2, 10, '#c7cbd0', 'center');
+          ctx.fillRect(px, py, cell - 6, cell - 6);
+          ctx.strokeStyle = known ? '#677385' : '#242a33'; ctx.strokeRect(px + 0.5, py + 0.5, cell - 7, cell - 7);
+          if (known && cell > 34) UI.text(ctx, r.name, px + (cell - 6) / 2, py + (cell - 6) / 2, 9, '#c7cbd0', 'center');
           for (var e = 0; e < r.exits.length; e++) {
             var ex = r.exits[e];
             if (!ex.to || !game.save.discovered[ex.to]) continue;
             var t = SC.World.get(ex.to);
-            ctx.strokeStyle = '#5a6675'; ctx.lineWidth = 3;
+            ctx.strokeStyle = '#5a6675'; ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(px + cell / 2 - 4, py + cell / 2 - 4);
-            ctx.lineTo(originX + (t.mapX - SC.World.mapBounds().minX) * cell + cell / 2 - 4,
-              originY + (t.mapY - SC.World.mapBounds().minY) * cell + cell / 2 - 4);
+            ctx.moveTo(px + cell / 2 - 3, py + cell / 2 - 3);
+            ctx.lineTo(originX + (t.mapX - b.minX) * cell + cell / 2 - 3, originY + (t.mapY - b.minY) * cell + cell / 2 - 3);
             ctx.stroke();
           }
         }
-        UI.text(ctx, 'Habitaciones descubiertas: ' + Object.keys(game.save.discovered).length + ' / ' + ids.length, SC.VIEW_W - 128, 430, 13, SC.PAL.ash, 'right');
+        UI.text(ctx, 'Descubiertas: ' + Object.keys(game.save.discovered).length + ' / ' + ids.length + '  ·  Secretos: ' + Object.keys(game.save.secretsFound || {}).length + ' / ' + SC.SECRETS.length,
+          SC.VIEW_W - 100, SC.VIEW_H - 76, 12, SC.PAL.ash, 'right');
       } else if (game.ui.tab === 1) {
         UI.text(ctx, 'SALUD', cx, cy, 14, SC.PAL.pale, 'left', true);
         for (var m = 0; m < p.maxHealth; m++) UI.mask(ctx, cx + 18 + m * 26, cy + 28, true, 0.9);
         UI.text(ctx, 'ALMA: ' + Math.floor(p.soul) + ' / ' + p.maxSoul, cx, cy + 70, 14, SC.PAL.bone);
         UI.text(ctx, 'GEO: ' + p.geo, cx, cy + 96, 14, SC.PAL.gold);
         UI.text(ctx, 'UÑA: nivel ' + p.nail, cx, cy + 122, 14, SC.PAL.bone);
-        UI.text(ctx, 'HABILIDADES', cx, cy + 162, 14, SC.PAL.pale, 'left', true);
-        UI.text(ctx, (p.abilities.dash ? '✓' : '✗') + ' Esprintar (K)', cx + 16, cy + 190, 13, p.abilities.dash ? '#a8dcd6' : '#656b75');
-        UI.text(ctx, (p.abilities.doublejump ? '✓' : '✗') + ' Doble salto (ESPACIO dos veces)', cx + 16, cy + 216, 13, p.abilities.doublejump ? '#a8dcd6' : '#656b75');
-        UI.text(ctx, (p.abilities.walljump ? '✓' : '✗') + ' Salto de pared (contra la pared)', cx + 16, cy + 242, 13, p.abilities.walljump ? '#a8dcd6' : '#656b75');
-        UI.text(ctx, 'Tiempo de juego: ' + SC.formatTime(game.save.playTime), SC.VIEW_W - 128, cy + 242, 12, SC.PAL.ash, 'right');
+        UI.text(ctx, 'ARMA ACTUAL: ' + p.weaponDef().name.toUpperCase(), cx, cy + 150, 14, p.weaponDef().color, 'left', true);
+        UI.text(ctx, 'HABILIDADES', cx, cy + 184, 14, SC.PAL.pale, 'left', true);
+        UI.text(ctx, (p.abilities.dash ? '✓' : '✗') + ' Esprintar (K)', cx + 16, cy + 212, 13, p.abilities.dash ? '#a8dcd6' : '#656b75');
+        UI.text(ctx, (p.abilities.doublejump ? '✓' : '✗') + ' Doble salto', cx + 16, cy + 238, 13, p.abilities.doublejump ? '#a8dcd6' : '#656b75');
+        UI.text(ctx, (p.abilities.walljump ? '✓' : '✗') + ' Salto de pared', cx + 16, cy + 264, 13, p.abilities.walljump ? '#a8dcd6' : '#656b75');
+        UI.text(ctx, 'Tiempo: ' + SC.formatTime(game.save.playTime) + '  ·  Ranura ' + game.slot, SC.VIEW_W - 100, SC.VIEW_H - 76, 12, SC.PAL.ash, 'right');
       } else if (game.ui.tab === 2) {
+        var owned = p.ownedWeapons;
+        var selW = SC.clamp(game.ui.weaponIndex, 0, owned.length - 1);
+        var start = Math.max(0, Math.min(selW - 4, owned.length - 9));
+        UI.text(ctx, 'ARMAS (' + owned.length + ' / ' + SC.WEAPONS.length + ')', cx, cy, 16, SC.PAL.pale, 'left', true);
+        for (var wi = start; wi < Math.min(owned.length, start + 9); wi++) {
+          var wp = SC.weaponById[owned[wi]];
+          if (!wp) continue;
+          var yy = cy + 30 + (wi - start) * 32;
+          var active = p.weapon === wp.id;
+          if (wi === selW) { ctx.fillStyle = SC.shade(wp.color, 0.16); ctx.fillRect(cx - 8, yy - 15, 450, 29); }
+          UI.text(ctx, (active ? '◆ ' : wi === selW ? '▸ ' : '  ') + wp.name, cx, yy, 14,
+            wi === selW ? wp.color : active ? SC.PAL.pale : SC.PAL.bone, 'left', active || wi === selW);
+          UI.text(ctx, wp.cls + '  ·  Daño ' + wp.dmg + '  ·  Alcance ' + wp.reach, cx + 460, yy, 12, SC.PAL.ash);
+        }
+        var cur = SC.weaponById[owned[selW]];
+        if (cur) {
+          UI.text(ctx, cur.desc, 100, SC.VIEW_H - 106, 13, cur.color);
+          UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  ENTER equipar  ·  Q cambiar en juego', 100, SC.VIEW_H - 82, 11, SC.PAL.ash);
+        }
+      } else if (game.ui.tab === 3) {
         var spells = [
           { name: 'ESPÍRITU VENGATIVO', cost: 33, desc: 'Lanza un alma que atraviesa el vacío. (L)' },
           { name: 'CURAR', cost: 33, desc: 'Restaura una máscara en tierra firme. (H)' },
-          { name: 'UÑA', cost: 0, desc: 'Tu arma. Salto de pogo con ABAJO + J.' }
+          { name: 'ARMA EQUIPADA', cost: 0, desc: p.weaponDef().desc + ' (Q cambia)' }
         ];
         for (var s = 0; s < spells.length; s++) {
-          UI.text(ctx, spells[s].name, cx, cy + s * 78, 16, SC.PAL.pale, 'left', true);
-          UI.text(ctx, spells[s].cost ? 'Coste: ' + spells[s].cost + ' alma' : 'Sin coste', cx, cy + s * 78 + 24, 12, SC.PAL.gold);
-          UI.text(ctx, spells[s].desc, cx, cy + s * 78 + 46, 12, SC.PAL.ash);
+          UI.text(ctx, spells[s].name, cx, cy + s * 68, 15, SC.PAL.pale, 'left', true);
+          UI.text(ctx, spells[s].cost ? 'Coste: ' + spells[s].cost + ' alma' : 'Sin coste', cx, cy + s * 68 + 20, 11, SC.PAL.gold);
+          UI.text(ctx, spells[s].desc, cx, cy + s * 68 + 40, 11, SC.PAL.ash);
         }
-        UI.text(ctx, 'HECHIZOS EQUIPADOS / FRANJAS', cx + 420, cy, 14, SC.PAL.violet, 'left', true);
-        UI.text(ctx, 'Huecos: ' + p.notches + '  ·  Usa IZQ/DER para equipar', cx + 420, cy + 26, 12, SC.PAL.ash);
+        UI.text(ctx, 'HECHIZOS / FRANJAS', 520, cy, 14, SC.PAL.violet, 'left', true);
+        UI.text(ctx, 'Huecos: ' + p.notches + '  ·  ENTER equipar o retirar', 520, cy + 26, 11, SC.PAL.ash);
         var charmList = [
           { id: 'thorns', name: 'Espinas', desc: 'Devuelve daño al que te hiere.' },
           { id: 'glutton', name: 'Glotón', desc: 'Ganas más alma al golpear.' },
@@ -261,31 +345,86 @@
         var sel = game.ui.charmIndex;
         for (var c = 0; c < charmList.length; c++) {
           var ch = charmList[c];
-          var owned = p.ownsCharm(ch.id);
+          var ownedCharm = p.ownsCharm(ch.id);
           var equipped = p.hasCharm(ch.id);
-          var yy = cy + 56 + c * 42;
-          if (c === sel) { ctx.fillStyle = SC.shade(SC.PAL.violet, 0.18); ctx.fillRect(cx + 410, yy - 18, 420, 36); }
-          UI.text(ctx, (equipped ? '◆ ' : owned ? '◇ ' : '· ') + ch.name, cx + 420, yy, 14,
-            equipped ? SC.PAL.pale : owned ? SC.PAL.bone : '#565c66', 'left', c === sel);
-          UI.text(ctx, ch.desc, cx + 620, yy, 11, '#7f8691');
+          var yy2 = cy + 56 + c * 44;
+          if (c === sel) { ctx.fillStyle = SC.shade(SC.PAL.violet, 0.18); ctx.fillRect(510, yy2 - 18, 350, 38); }
+          UI.text(ctx, (equipped ? '◆ ' : ownedCharm ? '◇ ' : '· ') + ch.name, 520, yy2, 13,
+            equipped ? SC.PAL.pale : ownedCharm ? SC.PAL.bone : '#565c66', 'left', c === sel);
+          UI.text(ctx, ch.desc, 700, yy2, 10, '#7f8691');
         }
-        UI.text(ctx, 'ENTER equivar / retirar', cx + 420, cy + 292, 11, SC.PAL.ash);
+      } else if (game.ui.tab === 4) {
+        UI.text(ctx, 'HISTORIA Y LORE', cx, cy, 16, SC.PAL.pale, 'left', true);
+        UI.drawCodexList(ctx, game, cx, cy + 34, 760, 250, game.ui.loreIndex);
+      } else if (game.ui.tab === 5) {
+        UI.text(ctx, 'OPCIONES', cx, cy, 16, SC.PAL.pale, 'left', true);
+        UI.drawOptionsList(ctx, game, cx + 40, cy + 50, game.optionsIndex, 560);
+        UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  ENTER cambiar valor', cx + 40, SC.VIEW_H - 106, 11, SC.PAL.ash);
       } else {
-        var controls = [
-          'A D / FLECHAS — caminar',
-          'ESPACIO / Z — saltar (mantén para saltar más alto)',
-          'J / X — atacar  ·  ARRIBA+J — ataque alto  ·  ABAJO+J — pogo',
-          'K / SHIFT / B — esprintar',
-          'L / C — Espíritu vengativo  ·  H / V — curar',
-          'E / ENTER — interactuar, leer, sentarse',
-          'M — mapa rápido  ·  ESC / P — pausa  ·  O — sonido',
-          'Mando: A saltar, X atacar, B esprintar, Y hechizo, LB interactuar'
-        ];
-        for (var q = 0; q < controls.length; q++) {
-          UI.text(ctx, controls[q], cx, cy + q * 34, 14, q % 2 === 0 ? SC.PAL.bone : SC.PAL.ash);
-        }
+        UI.drawControls(ctx, cx, cy);
       }
-      UI.text(ctx, 'Q / IZQ-DER cambiar pestaña  ·  ESC volver', SC.VIEW_W / 2, SC.VIEW_H - 74, 12, SC.PAL.ash, 'center');
+      UI.text(ctx, 'IZQ/DER pestaña  ·  ESC volver', SC.VIEW_W / 2, SC.VIEW_H - 56, 12, SC.PAL.ash, 'center');
+    },
+
+    drawControls: function (ctx, x, y) {
+      var controls = [
+        'A D / FLECHAS — caminar',
+        'ESPACIO / Z — saltar (mantén para saltar más alto)',
+        'J / X — atacar  ·  ARRIBA+J — arriba  ·  ABAJO+J — pogo',
+        'Q — cambiar de arma  ·  K / SHIFT — esprintar',
+        'L / C — Espíritu vengativo  ·  H / V — curar',
+        'E / ENTER — interactuar, leer, sentarse, secretos',
+        'M — mapa  ·  ESC / P — pausa  ·  O — sonido  ·  R — borrar partida (menú)',
+        'Mando: A saltar, X atacar, B esprintar, Y hechizo, LB interactuar, RB arma'
+      ];
+      for (var q = 0; q < controls.length; q++) {
+        UI.text(ctx, controls[q], x, y + q * 32, 13, q % 2 === 0 ? SC.PAL.bone : SC.PAL.ash);
+      }
+    },
+
+    drawSlots: function (ctx, game) {
+      ctx.fillStyle = '#080a11'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      UI.text(ctx, 'PARTIDAS GUARDADAS', SC.VIEW_W / 2, 110, 34, SC.PAL.bone, 'center', true);
+      for (var i = 0; i < 3; i++) {
+        var x = 130 + i * 240, y = 180, on = game.ui.slot === i;
+        ctx.fillStyle = on ? SC.shade(SC.PAL.pale, 0.14) : 'rgba(255,255,255,0.02)';
+        ctx.fillRect(x, y, 220, 220);
+        ctx.strokeStyle = on ? SC.PAL.pale : '#39404c'; ctx.strokeRect(x + 0.5, y + 0.5, 219, 219);
+        var s = game.loadSave(i + 1);
+        UI.text(ctx, 'RANURA ' + (i + 1), x + 110, y + 32, 18, on ? SC.PAL.pale : SC.PAL.ash, 'center', true);
+        if (s) {
+          UI.text(ctx, s.room.toUpperCase(), x + 110, y + 82, 14, SC.PAL.bone, 'center');
+          UI.text(ctx, 'Máscaras: ' + s.health + '/' + s.maxHealth, x + 110, y + 116, 12, SC.PAL.ash, 'center');
+          UI.text(ctx, 'Geo: ' + s.geo + '  ·  Armas: ' + (s.ownedWeapons || ['una']).length, x + 110, y + 146, 12, SC.PAL.gold, 'center');
+          UI.text(ctx, SC.formatTime(s.playTime || 0), x + 110, y + 176, 12, SC.PAL.ash, 'center');
+        } else UI.text(ctx, '— VACÍA —', x + 110, y + 120, 16, '#565c66', 'center');
+      }
+      UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  ENTER empezar/continuar  ·  R borrar  ·  ESC volver', SC.VIEW_W / 2, SC.VIEW_H - 76, 13, SC.PAL.ash, 'center');
+    },
+
+    drawOptions: function (ctx, game) {
+      ctx.fillStyle = 'rgba(5,7,12,0.93)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      UI.panel(ctx, 180, 90, 600, 360, 0.94);
+      UI.text(ctx, 'OPCIONES', SC.VIEW_W / 2, 140, 30, SC.PAL.bone, 'center', true);
+      UI.drawOptionsList(ctx, game, 300, 196, game.optionsIndex, 360);
+      UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  IZQ/DER o ENTER cambiar  ·  ESC volver', SC.VIEW_W / 2, 420, 11, SC.PAL.ash, 'center');
+    },
+
+    drawCodex: function (ctx, game) {
+      ctx.fillStyle = 'rgba(5,7,12,0.94)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      UI.panel(ctx, 100, 70, 760, 400, 0.94);
+      UI.text(ctx, game.ui.tab === 4 ? 'HISTORIA Y LORE' : 'CONTROLES', 130, 110, 24, SC.PAL.bone, 'left', true);
+      if (game.ui.tab === 4) UI.drawCodexList(ctx, game, 130, 156, 690, 280, game.ui.loreIndex);
+      else UI.drawControls(ctx, 130, 160);
+      UI.text(ctx, 'IZQ/DER cambiar sección  ·  ESC volver', SC.VIEW_W / 2, 440, 11, SC.PAL.ash, 'center');
+    },
+
+    drawHelp: function (ctx, game) {
+      ctx.fillStyle = 'rgba(5,7,12,0.94)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      UI.panel(ctx, 140, 90, 680, 360, 0.94);
+      UI.text(ctx, 'CONTROLES Y CONSEJOS', 170, 132, 24, SC.PAL.bone, 'left', true);
+      UI.drawControls(ctx, 170, 180);
+      UI.text(ctx, 'ESC / ENTER volver', SC.VIEW_W / 2, 420, 11, SC.PAL.ash, 'center');
     },
 
     drawShop: function (ctx, game) {
@@ -319,10 +458,22 @@
     drawEnding: function (ctx, game) {
       var t = game.endingT;
       ctx.fillStyle = '#080a10'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
-      var lines = [
+      var lines = game.endingFinal ? [
+        'El último eco se calla.',
+        'No porque haya muerto, sino porque alguien lo ha escuchado.',
+        'Quince cámaras vuelven al sueño.',
+        'El reino olvidado respira por fin.',
+        '',
+        'SUEÑO DE CENIZA · FINAL VERDADERO',
+        'Tiempo: ' + SC.formatTime(game.save.playTime) + '   ·   Geo: ' + game.player.geo,
+        'Gracias por recordarlo todo.',
+        '',
+        'ENTER — volver al título'
+      ] : [
         'El vacío se cierra.',
         'La lluvia de ceniza cesa por fin.',
         'El reino olvidado respira.',
+        'Pero detrás del trono hay quince puertas más.',
         '',
         'SUEÑO DE CENIZA',
         'Tiempo: ' + SC.formatTime(game.save.playTime) + '   ·   Geo: ' + game.player.geo,

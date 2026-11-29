@@ -4,6 +4,7 @@
   var Ent = SC.Entities;
   var T = SC.TILE;
   var SAVE_KEY = 'sueno_de_ceniza_save_v1';
+  var OPTIONS_KEY = 'sueno_de_ceniza_options_v1';
 
   function Game(canvas) {
     this.canvas = canvas;
@@ -36,8 +37,13 @@
     this.deathFade = 0;
     this.deathWait = 0;
     this.endingT = 0;
+    this.endingFinal = false;
+    this.slot = 1;
+    this.options = this.loadOptions();
+    this.saveOptions();
+    this.optionsIndex = 0;
     this.save = this.blankSave();
-    this.ui = { index: 0, tab: 0, charmIndex: 0, shopIndex: 0 };
+    this.ui = { index: 0, tab: 0, charmIndex: 0, shopIndex: 0, weaponIndex: 0, loreIndex: 0, slot: 0 };
     this.fromTitle = false;
     this.titleOptions = [];
     this.shopItems = [];
@@ -50,16 +56,43 @@
       version: 1, room: 'santuario', x: 4 * T, y: 20 * T,
       health: 5, maxHealth: 5, soul: 0, maxSoul: 100,
       geo: 0, nail: 1,
+      ownedWeapons: ['una'], weapon: 'una',
       abilities: { dash: false, walljump: false, doublejump: false },
       ownedCharms: [], equipped: [], notches: 3,
       bench: { room: 'santuario', x: 6 * T, y: 20 * T },
       discovered: { santuario: true }, defeated: {}, collected: {}, shopBought: {},
-      shade: null, playTime: 0
+      loreFound: {}, secretsFound: {}, shade: null, playTime: 0
     };
   };
 
-  Game.prototype.hasSave = function () {
-    try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+  Game.prototype.saveKey = function (slot) {
+    slot = slot || this.slot || 1;
+    return slot === 1 ? SAVE_KEY : SAVE_KEY + '_s' + slot;
+  };
+
+  Game.prototype.hasSave = function (slot) {
+    try { return !!localStorage.getItem(this.saveKey(slot)); } catch (e) { return false; }
+  };
+
+  Game.prototype.eraseSave = function (slot) {
+    try { localStorage.removeItem(this.saveKey(slot)); } catch (e) { /* sin almacenamiento */ }
+  };
+
+  Game.prototype.loadOptions = function () {
+    var defaults = { music: 1, sfx: 1, screenshake: true, difficulty: 'normal', hints: true };
+    try {
+      var raw = localStorage.getItem(OPTIONS_KEY);
+      if (!raw) return defaults;
+      var o = JSON.parse(raw);
+      for (var k in defaults) if (o[k] !== undefined) defaults[k] = o[k];
+    } catch (e) { /* sin almacenamiento */ }
+    return defaults;
+  };
+
+  Game.prototype.saveOptions = function () {
+    SC.DIFFICULTY_MULT = { facil: 0.55, normal: 1, dificil: 1.5 }[this.options.difficulty] || 1;
+    SC.Audio.setLevels(this.options.music, this.options.sfx);
+    try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(this.options)); } catch (e) { /* sin almacenamiento */ }
   };
 
   Game.prototype.saveGame = function () {
@@ -70,6 +103,8 @@
     this.save.health = p.health; this.save.maxHealth = p.maxHealth;
     this.save.soul = p.soul; this.save.maxSoul = p.maxSoul;
     this.save.geo = p.geo; this.save.nail = p.nail;
+    this.save.ownedWeapons = p.ownedWeapons.slice();
+    this.save.weapon = p.weapon;
     this.save.abilities = SC.deepCopy(p.abilities);
     this.save.ownedCharms = p.ownedCharms.slice();
     this.save.equipped = p.equipped.slice();
@@ -77,12 +112,12 @@
     if (this.shade && !this.shade.dead) {
       this.save.shade = { room: this.shade.room, x: this.shade.x, y: this.shade.y, geo: this.shade.geo };
     } else this.save.shade = null;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) { /* sin almacenamiento */ }
+    try { localStorage.setItem(this.saveKey(), JSON.stringify(this.save)); } catch (e) { /* sin almacenamiento */ }
   };
 
-  Game.prototype.loadSave = function () {
+  Game.prototype.loadSave = function (slot) {
     try {
-      var raw = localStorage.getItem(SAVE_KEY);
+      var raw = localStorage.getItem(this.saveKey(slot));
       if (!raw) return null;
       var s = JSON.parse(raw);
       if (!s || s.version !== 1) return null;
@@ -92,22 +127,32 @@
 
   Game.prototype.updateTitleOptions = function () {
     var opts = [];
-    if (this.hasSave()) opts.push({ label: 'CONTINUAR', act: 'continue' });
+    if (this.hasSave(this.slot)) opts.push({ label: 'CONTINUAR', act: 'continue' });
     opts.push({ label: 'NUEVA PARTIDA', act: 'new' });
+    opts.push({ label: 'PARTIDAS (3 ranuras)', act: 'slots' });
+    opts.push({ label: 'OPCIONES', act: 'options' });
+    opts.push({ label: 'HISTORIA Y LORE', act: 'codex' });
     opts.push({ label: 'CONTROLES', act: 'help' });
     this.titleOptions = opts;
     this.ui.index = SC.clamp(this.ui.index, 0, opts.length - 1);
   };
 
-  Game.prototype.start = function (fresh) {
-    var s = fresh ? this.blankSave() : this.loadSave();
+  Game.prototype.start = function (fresh, slot) {
+    if (slot) this.slot = slot;
+    var s = fresh ? this.blankSave() : this.loadSave(this.slot);
     if (!s) s = this.blankSave();
     this.save = s;
+    if (!this.save.loreFound) this.save.loreFound = {};
+    if (!this.save.secretsFound) this.save.secretsFound = {};
     this.player = new SC.Player(s.x, s.y);
     var p = this.player;
     p.maxHealth = s.maxHealth || 5; p.health = s.health || p.maxHealth;
     p.maxSoul = s.maxSoul || 100; p.soul = s.soul || 0;
     p.geo = s.geo || 0; p.nail = s.nail || 1;
+    p.ownedWeapons = (s.ownedWeapons || ['una']).slice();
+    if (p.ownedWeapons.indexOf('una') < 0) p.ownedWeapons.unshift('una');
+    if (!p.selectWeapon(s.weapon || p.ownedWeapons[0])) p.selectWeapon('una');
+    p.weaponIndex = p.ownedWeapons.indexOf(p.weapon);
     p.abilities = SC.deepCopy(s.abilities || p.abilities);
     p.ownedCharms = (s.ownedCharms || []).slice();
     p.equipped = (s.equipped || []).slice();
@@ -121,13 +166,28 @@
     this.fromTitle = false;
     this.deathFade = 0;
     this.endingT = 0;
+    this.endingFinal = false;
     this.toastMessage(fresh ? 'El sueño comienza. Busca el banco y siéntate.' : 'Bienvenido de nuevo.');
+  };
+
+  Game.prototype.unlockRoomLore = function (room) {
+    if (!this.save.loreFound) this.save.loreFound = {};
+    var found = null;
+    for (var i = 0; i < room.lore.length; i++) {
+      var id = room.lore[i];
+      if (!this.save.loreFound[id] && SC.LORE[id]) {
+        this.save.loreFound[id] = true;
+        if (!found) found = SC.LORE[id].title;
+      }
+    }
+    if (found && !this.fromTitle) this.toastMessage('Historia: ' + found, 2.8);
   };
 
   Game.prototype.enterRoom = function (id, spawn, quiet) {
     var room = SC.World.get(id) || SC.World.get('santuario');
     this.room = room;
     this.save.discovered[id] = true;
+    this.unlockRoomLore(room);
     this.enemies = [];
     this.bosses = [];
     this.projectiles = [];
@@ -146,7 +206,14 @@
     for (i = 0; i < room.bosses.length; i++) {
       var b = room.bosses[i];
       if (this.save.defeated[b.type]) continue;
-      var boss = new Ent.Boss({ kind: b.type, x: b.x, y: b.y, w: b.type === 'guardian' ? 56 : 48, h: b.type === 'guardian' ? 52 : 46, hp: b.type === 'guardian' ? 20 : b.type === 'warden' ? 26 : 38 });
+      var arch = SC.BOSS_ARCHETYPES && SC.BOSS_ARCHETYPES[b.type];
+      var boss = new Ent.Boss({
+        kind: b.type, x: b.x, y: b.y,
+        w: arch ? arch.w : b.type === 'guardian' ? 56 : 48,
+        h: arch ? arch.h : b.type === 'guardian' ? 52 : 46,
+        hp: arch ? arch.hp : b.type === 'guardian' ? 20 : b.type === 'warden' ? 26 : 38,
+        def: arch || null
+      });
       boss.baseY = boss.y;
       this.bosses.push(boss);
       this.activeBoss = boss;
@@ -175,7 +242,35 @@
     this.toastT = time || 3.2;
   };
 
-  Game.prototype.shake = function (amp) { this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeT = 0.28; };
+  Game.prototype.shake = function (amp) {
+    if (this.options && this.options.screenshake === false) return;
+    this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeT = 0.28;
+  };
+
+  Game.prototype.optionLabels = ['Música', 'Efectos', 'Sacudida', 'Dificultad', 'Pistas'];
+
+  Game.prototype.optionValue = function (i) {
+    var o = this.options;
+    if (i === 0) return Math.round(o.music * 100) + '%';
+    if (i === 1) return Math.round(o.sfx * 100) + '%';
+    if (i === 2) return o.screenshake ? 'ACTIVADA' : 'DESACTIVADA';
+    if (i === 3) return ({ facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL' })[o.difficulty] || 'NORMAL';
+    return o.hints ? 'ACTIVADAS' : 'DESACTIVADAS';
+  };
+
+  Game.prototype.adjustOption = function (dir) {
+    var i = this.optionsIndex;
+    var o = this.options;
+    if (i === 0) o.music = SC.clamp(Math.round((o.music + dir * 0.1) * 10) / 10, 0, 1);
+    else if (i === 1) o.sfx = SC.clamp(Math.round((o.sfx + dir * 0.1) * 10) / 10, 0, 1);
+    else if (i === 2) o.screenshake = !o.screenshake;
+    else if (i === 3) {
+      var levels = ['facil', 'normal', 'dificil'];
+      o.difficulty = levels[(levels.indexOf(o.difficulty) + dir + levels.length) % levels.length];
+    } else o.hints = !o.hints;
+    this.saveOptions();
+    this.audio.play('menu');
+  };
 
   Game.prototype.burst = function (x, y, color, count, speed) {
     for (var i = 0; i < count; i++) {
@@ -212,7 +307,8 @@
 
   Game.prototype.checkPlayerAttack = function (p) {
     var box = p.attackBox();
-    var dmg = p.nail;
+    var w = p.weaponDef();
+    var dmg = w.dmg + p.nail - 1;
     var hitSomething = false;
     var i;
     for (i = 0; i < this.enemies.length; i++) {
@@ -248,8 +344,9 @@
       p.gainSoul(4);
       this.burst(pr.x, pr.y, SC.PAL.pale, 6, 100);
     }
+    if (hitSomething && w.lifesteal) p.gainSoul(w.lifesteal * 4);
     if (hitSomething && p.attackKind === 'down') {
-      p.vy = -340;
+      p.vy = -340 * (w.pogo || 1);
       p.jumps = 1;
       this.audio.play('jump');
     }
@@ -260,12 +357,21 @@
     this.shake(16);
     this.audio.play('die');
     this.burst(b.x + b.w / 2, b.y + b.h / 2, SC.PAL.pale, 30, 220);
-    if (b.kind === 'vacio') {
+    var arch = b.def || SC.BOSS_ARCHETYPES[b.kind];
+    if (arch && arch.lore && this.save.loreFound) this.save.loreFound[arch.lore] = true;
+    var reward = arch && arch.reward;
+    var gotWeapon = reward && this.player.ownWeapon(reward);
+    if (b.kind === 'vacio' || b.kind === 'nihil') {
       this.mode = 'ending';
       this.endingT = 0;
+      this.endingFinal = b.kind === 'nihil';
       this.audio.stopMusic();
     } else {
-      this.toastMessage(b.kind === 'guardian' ? 'El guardián ha caído. El paso está abierto.' : 'El velador ha caído. El trono se abre.', 4);
+      var msg = b.kind === 'guardian' ? 'El guardián ha caído. El paso está abierto.' :
+        b.kind === 'warden' ? 'El velador ha caído. El trono se abre.' :
+        arch ? arch.name + ' ha caído.' : 'El jefe ha caído.';
+      if (gotWeapon) msg += ' Arma obtenida: ' + SC.weaponById[reward].name + '.';
+      this.toastMessage(msg, 4);
     }
     this.saveGame();
   };
@@ -294,6 +400,14 @@
       p.nail = Math.min(3, p.nail + 1);
       this.save.nail = p.nail;
       this.toastMessage('Uña afilada: daño ' + p.nail, 3);
+    } else if (pk.type.indexOf('weapon:') === 0) {
+      var weaponId = pk.type.split(':')[1];
+      if (p.ownWeapon(weaponId)) {
+        this.toastMessage('Nueva arma: ' + SC.weaponById[weaponId].name + ' (Q para cambiar)', 4);
+      } else {
+        p.geo += 40;
+        this.toastMessage('Ya tenías esa arma. +40 geo', 2.2);
+      }
     } else if (pk.type.indexOf('charm:') === 0) {
       var id = pk.type.split(':')[1];
       if (!p.ownsCharm(id)) p.ownedCharms.push(id);
@@ -306,7 +420,8 @@
 
   Game.prototype.canPass = function (exit) {
     if (!exit.requires) return true;
-    if (exit.requires.indexOf('boss') === 0) return !!this.save.defeated[exit.requires.slice(4)];
+    if (exit.requires.indexOf('boss:') === 0) return !!this.save.defeated[exit.requires.slice(5)];
+    if (exit.requires.indexOf('boss') === 0) return !!this.save.defeated[exit.requires.slice(4).toLowerCase()];
     return !!this.player.abilities[exit.requires];
   };
 
@@ -358,6 +473,14 @@
         return;
       }
     }
+    for (i = 0; i < this.room.secrets.length; i++) {
+      var sec = this.room.secrets[i];
+      if (SC.dist(p.x + 11, p.y + 18, sec.x + 8, sec.y + 8) < 74) {
+        this.prompt = 'E — ' + sec.text;
+        this.promptAction = { type: 'secret', index: i };
+        return;
+      }
+    }
     for (i = 0; i < this.room.signs.length; i++) {
       var s = this.room.signs[i];
       if (SC.dist(p.x + 11, p.y + 18, s.x + 12, s.y + 8) < 62) {
@@ -392,6 +515,12 @@
     } else if (a.type === 'sign') {
       this.dialog = { text: this.room.signs[a.index].text, t: 0 };
       this.player.inDialog = true;
+    } else if (a.type === 'secret') {
+      var sec = this.room.secrets[a.index];
+      this.save.secretsFound[sec.id] = true;
+      this.audio.play('door');
+      this.toastMessage('Un pasaje se abre.', 2);
+      this.enterRoom(sec.to, sec.spawn, false);
     } else if (a.type === 'shop') {
       this.buildShop();
       this.mode = 'shop';
@@ -409,6 +538,12 @@
       { id: 'swift', name: 'Hechizo: ligereza', price: 120, desc: 'Recupera el esprint antes.' },
       { id: 'heart', name: 'Hechizo: corazón', price: 180, desc: 'Una máscara extra al equiparlo.' }
     ];
+    for (var wi = 0; wi < SC.WEAPONS.length; wi++) {
+      var wp = SC.WEAPONS[wi];
+      if (wp.price > 0 && p.ownedWeapons.indexOf(wp.id) < 0) {
+        items.push({ id: 'weapon:' + wp.id, name: wp.name, price: wp.price, desc: wp.desc, cls: wp.cls });
+      }
+    }
     this.shopItems = items.filter(function (it) { return !this.save.shopBought[it.id]; }, this);
     if (!this.shopItems.length) this.shopItems = [{ id: 'none', name: 'Nada más en el estante', price: 0, desc: 'Mora se encoge de hombros.' }];
   };
@@ -427,6 +562,7 @@
       if (!p.ownsCharm(it.id)) p.ownedCharms.push(it.id);
       if (p.equipped.length < p.notches) p.equipped.push(it.id);
     }
+    if (it.id.indexOf('weapon:') === 0) p.ownWeapon(it.id.split(':')[1]);
     this.audio.play('pickup');
     this.toastMessage('Comprado: ' + it.name, 2.4);
     this.buildShop();
@@ -509,9 +645,51 @@
         var act = this.titleOptions[this.ui.index].act;
         if (act === 'new') this.start(true);
         else if (act === 'continue') this.start(false);
-        else { this.mode = 'pause'; this.fromTitle = true; this.ui.tab = 3; }
+        else if (act === 'slots') this.mode = 'slots';
+        else if (act === 'options') { this.mode = 'options'; this.optionReturn = 'title'; }
+        else if (act === 'codex') { this.mode = 'codex'; this.fromTitle = true; this.ui.tab = 4; }
+        else { this.mode = 'help'; this.fromTitle = true; }
       }
       if (I.justPressed('sound')) this.audio.toggleMute();
+      return;
+    }
+
+    if (this.mode === 'slots') {
+      if (I.justPressed('up')) { this.ui.slot = (this.ui.slot + 2) % 3; this.audio.play('menu'); }
+      if (I.justPressed('down')) { this.ui.slot = (this.ui.slot + 1) % 3; this.audio.play('menu'); }
+      if (I.justPressed('erase')) { this.eraseSave(this.ui.slot + 1); this.toastMessage('Partida ' + (this.ui.slot + 1) + ' borrada.', 2); this.audio.play('door'); }
+      if (I.justPressed('interact') || I.justPressed('jump')) {
+        var slot = this.ui.slot + 1;
+        this.start(!this.hasSave(slot), slot);
+      }
+      if (I.justPressed('pause') || I.justPressed('map')) { this.mode = 'title'; this.updateTitleOptions(); }
+      return;
+    }
+
+    if (this.mode === 'options') {
+      if (I.justPressed('up')) { this.optionsIndex = (this.optionsIndex + 4) % 5; this.audio.play('menu'); }
+      if (I.justPressed('down')) { this.optionsIndex = (this.optionsIndex + 1) % 5; this.audio.play('menu'); }
+      if (I.justPressed('left')) this.adjustOption(-1);
+      if (I.justPressed('right') || I.justPressed('interact')) this.adjustOption(1);
+      if (I.justPressed('pause') || I.justPressed('map')) {
+        this.mode = this.optionReturn === 'pause' ? 'pause' : 'title';
+        if (this.mode === 'title') this.updateTitleOptions();
+      }
+      return;
+    }
+
+    if (this.mode === 'codex' || this.mode === 'help') {
+      if (this.mode === 'codex') {
+        if (I.justPressed('left')) { this.ui.tab = this.ui.tab === 4 ? 5 : 4; this.audio.play('menu'); this.ui.loreIndex = 0; }
+        if (I.justPressed('right')) { this.ui.tab = this.ui.tab === 4 ? 5 : 4; this.audio.play('menu'); this.ui.loreIndex = 0; }
+        if (I.justPressed('up')) { this.ui.loreIndex = Math.max(0, this.ui.loreIndex - 1); this.audio.play('menu'); }
+        if (I.justPressed('down')) { this.ui.loreIndex++; this.audio.play('menu'); }
+      }
+      if (I.justPressed('pause') || I.justPressed('map') || I.justPressed('interact')) {
+        this.mode = this.fromTitle ? 'title' : 'pause';
+        this.fromTitle = false;
+        if (this.mode === 'title') this.updateTitleOptions();
+      }
       return;
     }
 
@@ -552,15 +730,31 @@
         if (this.fromTitle) { this.mode = 'title'; this.fromTitle = false; }
         else this.mode = 'play';
       }
-      if (I.justPressed('left')) { this.ui.tab = (this.ui.tab + 3) % 4; this.audio.play('menu'); }
-      if (I.justPressed('right')) { this.ui.tab = (this.ui.tab + 1) % 4; this.audio.play('menu'); }
+      var count = 7;
+      if (I.justPressed('left')) { this.ui.tab = (this.ui.tab + count - 1) % count; this.audio.play('menu'); }
+      if (I.justPressed('right')) { this.ui.tab = (this.ui.tab + 1) % count; this.audio.play('menu'); }
+      if (I.justPressed('weapon')) {
+        this.player.cycleWeapon();
+        this.ui.weaponIndex = this.player.ownedWeapons.indexOf(this.player.weapon);
+        this.audio.play('menu');
+      }
       if (I.justPressed('up')) {
-        if (this.ui.tab === 2) { this.ui.charmIndex = (this.ui.charmIndex + 4) % 5; this.audio.play('menu'); }
+        if (this.ui.tab === 2) { this.ui.weaponIndex = (this.ui.weaponIndex + this.player.ownedWeapons.length - 1) % this.player.ownedWeapons.length; this.audio.play('menu'); }
+        else if (this.ui.tab === 3) { this.ui.charmIndex = (this.ui.charmIndex + 4) % 5; this.audio.play('menu'); }
+        else if (this.ui.tab === 4) { this.ui.loreIndex = Math.max(0, this.ui.loreIndex - 1); this.audio.play('menu'); }
+        else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 4) % 5; this.audio.play('menu'); }
       }
       if (I.justPressed('down')) {
-        if (this.ui.tab === 2) { this.ui.charmIndex = (this.ui.charmIndex + 1) % 5; this.audio.play('menu'); }
+        if (this.ui.tab === 2) { this.ui.weaponIndex = (this.ui.weaponIndex + 1) % this.player.ownedWeapons.length; this.audio.play('menu'); }
+        else if (this.ui.tab === 3) { this.ui.charmIndex = (this.ui.charmIndex + 1) % 5; this.audio.play('menu'); }
+        else if (this.ui.tab === 4) { this.ui.loreIndex++; this.audio.play('menu'); }
+        else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 1) % 5; this.audio.play('menu'); }
       }
-      if (I.justPressed('interact') && this.ui.tab === 2) this.toggleCharm();
+      if (I.justPressed('interact')) {
+        if (this.ui.tab === 2) { this.player.selectWeapon(this.player.ownedWeapons[this.ui.weaponIndex]); this.saveGame(); this.audio.play('menu'); }
+        else if (this.ui.tab === 3) this.toggleCharm();
+        else if (this.ui.tab === 5) this.adjustOption(1);
+      }
       return;
     }
 
@@ -682,7 +876,8 @@
       santuario: ['#101722', '#090c12'], verde: ['#13201d', '#080d0f'], fuente: ['#101d24', '#070d12'],
       cruce: ['#161a20', '#0a0c11'], niebla: ['#17161f', '#0b0b10'], cripta: ['#14121c', '#08080d'],
       minas: ['#1d1918', '#0b0909'], cima: ['#1a1d27', '#0b0d14'], archivo: ['#181613', '#0a0908'],
-      fortaleza: ['#17151d', '#08080d'], trono: ['#191327', '#08060e']
+      fortaleza: ['#17151d', '#08080d'], trono: ['#191327', '#08060e'],
+      camaras: ['#171326', '#08060f'], secreto: ['#121a20', '#070b10']
     };
     var c = colors[zone] || colors.santuario;
     var g = ctx.createLinearGradient(0, 0, 0, SC.VIEW_H);
@@ -724,7 +919,8 @@
       santuario: ['#2a303b', '#4b5666'], verde: ['#2c3a34', '#5b7d66'], fuente: ['#26333a', '#4d6b78'],
       cruce: ['#2b3038', '#4c5563'], niebla: ['#2a2932', '#4a4959'], cripta: ['#282632', '#51485f'],
       minas: ['#332d2a', '#5d5048'], cima: ['#2d333e', '#556477'], archivo: ['#302c26', '#5a5044'],
-      fortaleza: ['#2b2933', '#514b5d'], trono: ['#2a2438', '#574568']
+      fortaleza: ['#2b2933', '#514b5d'], trono: ['#2a2438', '#574568'],
+      camaras: ['#29243a', '#55476f'], secreto: ['#26313a', '#4c6570']
     };
     var pal = palette[room.zone] || palette.santuario;
     for (i = 0; i < room.solids.length; i++) {
@@ -767,6 +963,14 @@
       ctx.fillStyle = '#595047'; ctx.fillRect(sx + 2, sy - 10, 20, 14);
       ctx.strokeStyle = '#8a7d6b'; ctx.strokeRect(sx + 2.5, sy - 9.5, 19, 13);
     }
+    for (i = 0; i < room.secrets.length; i++) {
+      var sc = room.secrets[i], scx = Math.round(sc.x - cam.x), scy = Math.round(sc.y - cam.y);
+      var open = this.save.secretsFound && this.save.secretsFound[sc.id];
+      ctx.fillStyle = open ? SC.shade(SC.PAL.pale, 0.35) : 'rgba(138,125,107,0.28)';
+      ctx.fillRect(scx, scy, 18, 18);
+      ctx.strokeStyle = open ? SC.PAL.pale : '#6a6258'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(scx + 2, scy + 3); ctx.lineTo(scx + 15, scy + 12); ctx.lineTo(scx + 6, scy + 16); ctx.stroke();
+    }
     for (i = 0; i < room.npcs.length; i++) {
       var n = room.npcs[i], nx = Math.round(n.x - cam.x), ny = Math.round(n.y - cam.y);
       ctx.fillStyle = '#1c1a26';
@@ -789,6 +993,9 @@
     ctx.clearRect(0, 0, SC.VIEW_W, SC.VIEW_H);
     if (!this.room || !this.player) {
       if (this.mode === 'title') SC.UI.drawTitle(ctx, this);
+      else if (this.mode === 'slots') SC.UI.drawSlots(ctx, this);
+      else if (this.mode === 'options') SC.UI.drawOptions(ctx, this);
+      else if (this.mode === 'codex' || this.mode === 'help') SC.UI.drawCodex(ctx, this);
       return;
     }
     var cam = { x: Math.round(this.camera.x), y: Math.round(this.camera.y) };
@@ -815,6 +1022,9 @@
     SC.UI.drawDialog(ctx, this);
     if (this.mode === 'pause') SC.UI.drawPause(ctx, this);
     if (this.mode === 'shop') SC.UI.drawShop(ctx, this);
+    if (this.mode === 'slots') SC.UI.drawSlots(ctx, this);
+    if (this.mode === 'options') SC.UI.drawOptions(ctx, this);
+    if (this.mode === 'codex' || this.mode === 'help') SC.UI.drawCodex(ctx, this);
     if (this.mode === 'title') {
       ctx.fillStyle = 'rgba(5,7,12,0.72)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
       SC.UI.drawTitle(ctx, this);

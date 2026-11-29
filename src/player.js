@@ -18,11 +18,15 @@
     this.soul = 0;
     this.geo = 0;
     this.nail = 1;
+    this.ownedWeapons = ['una'];
+    this.weapon = 'una';
+    this.weaponIndex = 0;
     this.abilities = { dash: false, walljump: false, doublejump: false };
     this.ownedCharms = [];
     this.equipped = [];
     this.notches = 3;
     this.attackT = 0;
+    this.attackWindow = P.ATTACK_TIME;
     this.attackCd = 0;
     this.attackKind = 'side';
     this.attackHits = [];
@@ -53,6 +57,33 @@
   Player.prototype.hasCharm = function (id) { return this.equipped.indexOf(id) >= 0; };
   Player.prototype.ownsCharm = function (id) { return this.ownedCharms.indexOf(id) >= 0; };
 
+  Player.prototype.weaponDef = function () {
+    return SC.weaponById[this.weapon] || SC.weaponById.una;
+  };
+
+  Player.prototype.ownWeapon = function (id) {
+    if (!SC.weaponById[id] || this.ownedWeapons.indexOf(id) >= 0) return false;
+    this.ownedWeapons.push(id);
+    this.weaponIndex = this.ownedWeapons.length - 1;
+    this.weapon = id;
+    return true;
+  };
+
+  Player.prototype.selectWeapon = function (id) {
+    var at = this.ownedWeapons.indexOf(id);
+    if (at < 0) return false;
+    this.weapon = id;
+    this.weaponIndex = at;
+    return true;
+  };
+
+  Player.prototype.cycleWeapon = function () {
+    if (this.ownedWeapons.length < 2) return false;
+    this.weaponIndex = (this.weaponIndex + 1) % this.ownedWeapons.length;
+    this.weapon = this.ownedWeapons[this.weaponIndex];
+    return true;
+  };
+
   Player.prototype.gainSoul = function (amount) {
     var mult = this.hasCharm('glutton') ? 1.7 : 1;
     this.soul = SC.clamp(this.soul + amount * mult, 0, this.maxSoul);
@@ -65,9 +96,11 @@
   };
 
   Player.prototype.attackBox = function () {
-    var reach = this.hasCharm('longnail') ? 40 : 30;
-    if (this.attackKind === 'up') return SC.aabb(this.x - 12, this.y - 28, 46, 30);
-    if (this.attackKind === 'down') return SC.aabb(this.x - 10, this.y + this.h - 6, 42, 30);
+    var w = this.weaponDef();
+    var reach = w.reach + (this.hasCharm('longnail') ? 10 : 0);
+    var wide = reach * 0.8;
+    if (this.attackKind === 'up') return SC.aabb(this.x - wide / 2, this.y - 28, wide, 30);
+    if (this.attackKind === 'down') return SC.aabb(this.x - wide / 2, this.y + this.h - 6, wide, 30);
     if (this.dir > 0) return SC.aabb(this.x + 9, this.y + 1, reach, 27);
     return SC.aabb(this.x + 9 - reach, this.y + 1, reach, 27);
   };
@@ -75,6 +108,13 @@
   Player.prototype.damage = function (dmg, fromX) {
     if (this.invuln > 0 || this.dead || this.sitting || this.inDialog) return false;
     if (this.hasCharm('thorns')) this.thornsReady = true;
+    dmg = Math.max(0, Math.round(dmg * (SC.DIFFICULTY_MULT || 1)));
+    if (dmg <= 0) return false;
+    var w = this.weaponDef();
+    if (w.kind === 'shield' && this.attackT > 0) {
+      dmg = Math.round(dmg * (1 - (w.block || 0.5)));
+      if (dmg <= 0) { this.invuln = 0.28; SC.Audio.play('door'); return false; }
+    }
     this.health -= dmg;
     this.invuln = 1.05;
     this.hurtT = 0.32;
@@ -186,13 +226,40 @@
       game.burst(this.x + 11, this.y + 17, SC.PAL.pale, 8, 110);
     }
 
+    if (I.justPressed('weapon')) {
+      if (this.cycleWeapon()) {
+        SC.Audio.play('menu');
+        game.toastMessage(this.weaponDef().name, 1.4);
+      }
+    }
+
     if (I.justPressed('attack') && this.attackCd <= 0 && this.dashT <= 0) {
-      this.attackT = P.ATTACK_TIME;
-      this.attackCd = P.ATTACK_TIME + 0.06;
+      var w = this.weaponDef();
+      var swingTime = w.speed || P.ATTACK_TIME;
+      this.attackT = swingTime;
+      this.attackWindow = swingTime;
+      this.attackCd = swingTime + 0.06;
       this.attackHits = [];
       this.attackKind = I.isDown('down') ? 'down' : I.isDown('up') ? 'up' : 'side';
       if (this.attackKind === 'down' && !this.onGround) this.vy = Math.max(this.vy, 200);
-      SC.Audio.play('swing');
+      if (w.kind === 'projectile' || w.kind === 'magic') {
+        if (!w.cost || this.soul >= w.cost) {
+          if (w.cost) this.soul -= w.cost;
+          var count = w.fan || 1;
+          for (var fi = 0; fi < count; fi++) {
+            var spread = count > 1 ? (fi - (count - 1) / 2) * 0.28 : 0;
+            var ang = this.dir > 0 ? spread : Math.PI + spread;
+            var speed = w.pspeed || 420;
+            game.spawnProjectile({
+              x: this.x + this.w / 2 + this.dir * 12, y: this.y + 12,
+              vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+              dmg: w.dmg + this.nail - 1, type: 'nail', owner: 'player',
+              life: 1.6, w: 16, h: 14, pierce: w.pierce || 0, color: w.color
+            });
+          }
+          SC.Audio.play(w.kind === 'magic' ? 'spell' : 'swing');
+        } else game.toastMessage('Alma insuficiente.', 1.4);
+      } else SC.Audio.play('swing');
     }
 
     if (I.justPressed('spell') && this.spellCd <= 0 && this.soul >= P.SPELL_COST && this.dashT <= 0) {
@@ -226,7 +293,8 @@
     if (!this.onGround && wasGround && this.vy >= 0) this.coyote = P.COYOTE;
     if (this.y > room.h * SC.TILE + 80) this.damage(99, this.x);
 
-    if (this.attackT > P.ATTACK_TIME * 0.45 && this.attackT < P.ATTACK_TIME * 0.92) {
+    var window = this.attackWindow || P.ATTACK_TIME;
+    if (this.attackT > window * 0.45 && this.attackT < window * 0.92) {
       game.checkPlayerAttack(this);
     }
     if (this.thornsReady) {
@@ -270,7 +338,7 @@
     if (this.attackT > 0) {
       var k = this.attackT / P.ATTACK_TIME;
       var swing = Math.sin(k * Math.PI);
-      ctx.strokeStyle = '#e6e0cc'; ctx.lineWidth = 3;
+      ctx.strokeStyle = this.weaponDef().color || '#e6e0cc'; ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.beginPath();
       if (this.attackKind === 'up') { ctx.moveTo(0, -18); ctx.lineTo(0, -18 - 28 * swing); }
