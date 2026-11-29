@@ -1,0 +1,345 @@
+(function (SC) {
+  'use strict';
+
+  var UI = {
+    font: '"Trebuchet MS", "Segoe UI", sans-serif',
+    text: function (ctx, str, x, y, size, color, align, bold) {
+      ctx.font = (bold ? 'bold ' : '') + size + 'px ' + UI.font;
+      ctx.textAlign = align || 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color || SC.PAL.bone;
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 5;
+      ctx.fillText(str, x, y);
+      ctx.shadowBlur = 0;
+    },
+    panel: function (ctx, x, y, w, h, alpha, border) {
+      ctx.fillStyle = 'rgba(8,11,17,' + (alpha === undefined ? 0.88 : alpha) + ')';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = border || SC.shade(SC.PAL.pale, 0.28);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    },
+    mask: function (ctx, x, y, filled, scale) {
+      var s = scale || 1;
+      ctx.save();
+      ctx.translate(x, y); ctx.scale(s, s);
+      ctx.beginPath();
+      ctx.moveTo(0, -8); ctx.lineTo(7, -3); ctx.lineTo(5, 7);
+      ctx.lineTo(0, 10); ctx.lineTo(-5, 7); ctx.lineTo(-7, -3);
+      ctx.closePath();
+      ctx.fillStyle = filled ? '#e8e2d0' : '#2b303a';
+      ctx.fill();
+      ctx.strokeStyle = filled ? '#ffffff' : '#454b57';
+      ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = filled ? '#1a2029' : '#161a21';
+      ctx.fillRect(-4, -3, 2, 3); ctx.fillRect(2, -3, 2, 3);
+      ctx.restore();
+    },
+
+    drawHUD: function (ctx, game) {
+      var p = game.player;
+      for (var i = 0; i < p.maxHealth; i++) {
+        UI.mask(ctx, 26 + i * 21, 28, i < p.health, 0.92);
+      }
+      var bx = 26, by = 48, bw = 150, bh = 9;
+      ctx.fillStyle = 'rgba(6,9,14,0.75)'; ctx.fillRect(bx, by, bw, bh);
+      var cells = Math.floor(p.maxSoul / 33);
+      for (var c = 0; c < cells; c++) {
+        var xx = bx + c * (bw / cells) + 2;
+        var ww = bw / cells - 4;
+        ctx.fillStyle = '#1b2430'; ctx.fillRect(xx, by + 2, ww, bh - 4);
+        var fill = SC.clamp((p.soul - c * 33) / 33, 0, 1);
+        if (fill > 0) {
+          ctx.fillStyle = SC.PAL.pale;
+          ctx.fillRect(xx, by + 2, ww * fill, bh - 4);
+        }
+      }
+      UI.text(ctx, 'GEO ' + p.geo, 26, 70, 13, SC.PAL.gold, 'left', true);
+      var icons = '';
+      if (p.abilities.dash) icons += '◈ ';
+      if (p.abilities.doublejump) icons += '⇈ ';
+      if (p.abilities.walljump) icons += '↟';
+      UI.text(ctx, icons, 26, 88, 15, SC.shade(SC.PAL.pale, 0.85), 'left');
+      if (p.equipped.length) {
+        UI.text(ctx, 'HECHIZOS: ' + p.equipped.join(' · '), SC.VIEW_W - 24, 26, 11, SC.shade(SC.PAL.violet, 0.9), 'right');
+      }
+      if (game.roomEnemies > 0 || game.room.bosses.length) {
+        UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+      }
+    },
+
+    drawBoss: function (ctx, game) {
+      var b = game.activeBoss;
+      if (!b || b.intro > 0) return;
+      var w = 440, x = (SC.VIEW_W - w) / 2, y = SC.VIEW_H - 54;
+      ctx.fillStyle = 'rgba(5,7,11,0.8)'; ctx.fillRect(x - 8, y - 12, w + 16, 34);
+      UI.text(ctx, b.kind === 'guardian' ? 'GUARDIÁN DE LA NIEBLA' : b.kind === 'warden' ? 'VELADOR MARCHITO' : 'EL VACÍO', SC.VIEW_W / 2, y - 2, 13, SC.PAL.bone, 'center', true);
+      ctx.fillStyle = '#232731'; ctx.fillRect(x, y + 8, w, 8);
+      ctx.fillStyle = b.phase >= 3 ? '#b07ad6' : '#c96a70';
+      ctx.fillRect(x, y + 8, w * SC.clamp(b.hp / b.maxHp, 0, 1), 8);
+      ctx.strokeStyle = '#5b5f6c'; ctx.strokeRect(x + 0.5, y + 8.5, w - 1, 7);
+    },
+
+    drawDialog: function (ctx, game) {
+      var d = game.dialog;
+      if (!d) return;
+      var w = 720, x = (SC.VIEW_W - w) / 2, y = SC.VIEW_H - 156;
+      UI.panel(ctx, x, y, w, 104, 0.94);
+      var shown = d.text.slice(0, Math.floor(d.t * 48));
+      UI.text(ctx, shown, x + 22, y + 32, 17, SC.PAL.bone, 'left');
+      if (d.t > d.text.length / 48) {
+        ctx.globalAlpha = 0.5 + Math.sin(game.time * 5) * 0.4;
+        UI.text(ctx, 'E / ENTER', x + w - 24, y + 78, 12, SC.PAL.pale, 'right', true);
+        ctx.globalAlpha = 1;
+      }
+    },
+
+    drawToast: function (ctx, game) {
+      if (!game.toast || game.toastT <= 0) return;
+      var a = SC.clamp(game.toastT, 0, 1);
+      ctx.globalAlpha = a;
+      UI.panel(ctx, SC.VIEW_W / 2 - 230, 96, 460, 42, 0.82);
+      UI.text(ctx, game.toast, SC.VIEW_W / 2, 117, 15, SC.PAL.pale, 'center', true);
+      ctx.globalAlpha = 1;
+    },
+
+    drawPrompt: function (ctx, game) {
+      if (!game.prompt || game.mode !== 'play') return;
+      UI.panel(ctx, SC.VIEW_W / 2 - 108, SC.VIEW_H - 106, 216, 30, 0.7);
+      UI.text(ctx, game.prompt, SC.VIEW_W / 2, SC.VIEW_H - 91, 12, SC.PAL.bone, 'center');
+    },
+
+    drawTitle: function (ctx, game) {
+      var t = game.time;
+      var g = ctx.createLinearGradient(0, 0, 0, SC.VIEW_H);
+      g.addColorStop(0, '#0b1019'); g.addColorStop(0.65, '#15101c'); g.addColorStop(1, '#07080d');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      for (var i = 0; i < 44; i++) {
+        var px = (i * 137.5 + Math.sin(t * 0.3 + i) * 30) % SC.VIEW_W;
+        var py = (i * 91.7 + t * (6 + i % 5)) % SC.VIEW_H;
+        ctx.globalAlpha = 0.08 + (i % 4) * 0.03;
+        ctx.fillStyle = i % 3 === 0 ? SC.PAL.pale : SC.PAL.ash;
+        ctx.fillRect(px, py, 2, 2);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#080a11';
+      ctx.beginPath();
+      ctx.moveTo(360, 480); ctx.quadraticCurveTo(420, 330, 466, 300);
+      ctx.lineTo(482, 250); ctx.lineTo(496, 300);
+      ctx.quadraticCurveTo(560, 350, 600, 480); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#0d1119';
+      ctx.beginPath(); ctx.ellipse(479, 276, 27, 33, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = SC.shade(SC.PAL.pale, 0.9);
+      ctx.shadowColor = SC.PAL.pale; ctx.shadowBlur = 20;
+      ctx.fillRect(470, 274, 5, 3); ctx.fillRect(483, 274, 5, 3);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(8,10,15,0.45)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      UI.text(ctx, 'SUEÑO DE CENIZA', SC.VIEW_W / 2, 138, 52, '#e6e1d2', 'center', true);
+      UI.text(ctx, 'un metroidvania de cenizas y sombras', SC.VIEW_W / 2, 185, 15, SC.shade(SC.PAL.pale, 0.75), 'center');
+      var opts = game.titleOptions;
+      for (var o = 0; o < opts.length; o++) {
+        var sel = o === game.ui.index;
+        if (sel) {
+          ctx.fillStyle = SC.shade(SC.PAL.pale, 0.09);
+          ctx.fillRect(SC.VIEW_W / 2 - 150, 262 + o * 42, 300, 34);
+        }
+        UI.text(ctx, (sel ? '▸ ' : '  ') + opts[o].label, SC.VIEW_W / 2, 279 + o * 42,
+          18, sel ? '#f0ecdf' : '#8d929d', 'center', sel);
+      }
+      UI.text(ctx, 'WASD / FLECHAS mover  ·  ESPACIO saltar  ·  J atacar  ·  K esprintar  ·  L hechizo  ·  H curar', SC.VIEW_W / 2, SC.VIEW_H - 38, 11, '#6d7480', 'center');
+      UI.text(ctx, 'M mapa  ·  ESC pausa  ·  O sonido  ·  mando compatible', SC.VIEW_W / 2, SC.VIEW_H - 20, 11, '#5b626d', 'center');
+    },
+
+    drawMiniMap: function (ctx, game) {
+      var p = game.player;
+      var cell = 26, pad = 8;
+      var x0 = SC.VIEW_W - 24 - (SC.World.mapBounds().maxX + 1 - SC.World.mapBounds().minX) * cell - pad * 2;
+      var y0 = 110;
+      UI.panel(ctx, x0 - pad, y0 - pad, (SC.World.mapBounds().maxX + 1) * cell + pad * 2,
+        (SC.World.mapBounds().maxY + 1) * cell + pad * 2, 0.55);
+      var ids = SC.World.ids;
+      for (var i = 0; i < ids.length; i++) {
+        var r = SC.World.get(ids[i]);
+        if (!game.save.discovered[ids[i]]) continue;
+        var rx = x0 + (r.mapX - SC.World.mapBounds().minX) * cell;
+        var ry = y0 + (r.mapY - SC.World.mapBounds().minY) * cell;
+        ctx.fillStyle = r.id === game.room.id ? SC.PAL.pale : '#3d4654';
+        ctx.fillRect(rx + 2, ry + 2, cell - 4, cell - 4);
+        for (var e = 0; e < r.exits.length; e++) {
+          var ex = r.exits[e];
+          if (!ex.to || !game.save.discovered[ex.to]) continue;
+          var t = SC.World.get(ex.to);
+          ctx.strokeStyle = '#6e7a89'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(rx + cell / 2, ry + cell / 2);
+          ctx.lineTo(x0 + (t.mapX - SC.World.mapBounds().minX) * cell + cell / 2,
+            y0 + (t.mapY - SC.World.mapBounds().minY) * cell + cell / 2);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#151b24'; ctx.strokeRect(rx + 2.5, ry + 2.5, cell - 5, cell - 5);
+      }
+      var pr = SC.World.get(game.room.id);
+      ctx.fillStyle = '#eaf6f0';
+      ctx.beginPath();
+      ctx.arc(x0 + (pr.mapX - SC.World.mapBounds().minX) * cell + cell / 2,
+        y0 + (pr.mapY - SC.World.mapBounds().minY) * cell + cell / 2, 4, 0, 6.283);
+      ctx.fill();
+    },
+
+    drawPause: function (ctx, game) {
+      ctx.fillStyle = 'rgba(4,6,10,0.86)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      UI.panel(ctx, 90, 50, SC.VIEW_W - 180, SC.VIEW_H - 100, 0.9);
+      UI.text(ctx, 'PAUSA', 128, 86, 26, SC.PAL.bone, 'left', true);
+      var tabs = ['MAPA', 'INVENTARIO', 'HECHIZOS', 'CONTROLES'];
+      var tx = 128;
+      for (var i = 0; i < tabs.length; i++) {
+        var on = game.ui.tab === i;
+        ctx.fillStyle = on ? SC.shade(SC.PAL.pale, 0.14) : 'rgba(255,255,255,0.02)';
+        ctx.fillRect(tx, 112, 138, 28);
+        UI.text(ctx, tabs[i], tx + 69, 126, 12, on ? SC.PAL.pale : '#7f8691', 'center', on);
+        tx += 144;
+      }
+      var p = game.player;
+      var cx = 128, cy = 166;
+      if (game.ui.tab === 0) {
+        var cell = 76, originX = 150, originY = 200;
+        var ids = SC.World.ids;
+        for (var k = 0; k < ids.length; k++) {
+          var r = SC.World.get(ids[k]);
+          var known = !!game.save.discovered[ids[k]];
+          var px = originX + (r.mapX - SC.World.mapBounds().minX) * cell;
+          var py = originY + (r.mapY - SC.World.mapBounds().minY) * cell;
+          ctx.fillStyle = known ? (r.id === game.room.id ? SC.shade(SC.PAL.pale, 0.32) : '#333c48') : '#151920';
+          ctx.fillRect(px, py, cell - 8, cell - 8);
+          ctx.strokeStyle = known ? '#677385' : '#242a33'; ctx.strokeRect(px + 0.5, py + 0.5, cell - 9, cell - 9);
+          if (known) UI.text(ctx, r.name, px + (cell - 8) / 2, py + (cell - 8) / 2, 10, '#c7cbd0', 'center');
+          for (var e = 0; e < r.exits.length; e++) {
+            var ex = r.exits[e];
+            if (!ex.to || !game.save.discovered[ex.to]) continue;
+            var t = SC.World.get(ex.to);
+            ctx.strokeStyle = '#5a6675'; ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(px + cell / 2 - 4, py + cell / 2 - 4);
+            ctx.lineTo(originX + (t.mapX - SC.World.mapBounds().minX) * cell + cell / 2 - 4,
+              originY + (t.mapY - SC.World.mapBounds().minY) * cell + cell / 2 - 4);
+            ctx.stroke();
+          }
+        }
+        UI.text(ctx, 'Habitaciones descubiertas: ' + Object.keys(game.save.discovered).length + ' / ' + ids.length, SC.VIEW_W - 128, 430, 13, SC.PAL.ash, 'right');
+      } else if (game.ui.tab === 1) {
+        UI.text(ctx, 'SALUD', cx, cy, 14, SC.PAL.pale, 'left', true);
+        for (var m = 0; m < p.maxHealth; m++) UI.mask(ctx, cx + 18 + m * 26, cy + 28, true, 0.9);
+        UI.text(ctx, 'ALMA: ' + Math.floor(p.soul) + ' / ' + p.maxSoul, cx, cy + 70, 14, SC.PAL.bone);
+        UI.text(ctx, 'GEO: ' + p.geo, cx, cy + 96, 14, SC.PAL.gold);
+        UI.text(ctx, 'UÑA: nivel ' + p.nail, cx, cy + 122, 14, SC.PAL.bone);
+        UI.text(ctx, 'HABILIDADES', cx, cy + 162, 14, SC.PAL.pale, 'left', true);
+        UI.text(ctx, (p.abilities.dash ? '✓' : '✗') + ' Esprintar (K)', cx + 16, cy + 190, 13, p.abilities.dash ? '#a8dcd6' : '#656b75');
+        UI.text(ctx, (p.abilities.doublejump ? '✓' : '✗') + ' Doble salto (ESPACIO dos veces)', cx + 16, cy + 216, 13, p.abilities.doublejump ? '#a8dcd6' : '#656b75');
+        UI.text(ctx, (p.abilities.walljump ? '✓' : '✗') + ' Salto de pared (contra la pared)', cx + 16, cy + 242, 13, p.abilities.walljump ? '#a8dcd6' : '#656b75');
+        UI.text(ctx, 'Tiempo de juego: ' + SC.formatTime(game.save.playTime), SC.VIEW_W - 128, cy + 242, 12, SC.PAL.ash, 'right');
+      } else if (game.ui.tab === 2) {
+        var spells = [
+          { name: 'ESPÍRITU VENGATIVO', cost: 33, desc: 'Lanza un alma que atraviesa el vacío. (L)' },
+          { name: 'CURAR', cost: 33, desc: 'Restaura una máscara en tierra firme. (H)' },
+          { name: 'UÑA', cost: 0, desc: 'Tu arma. Salto de pogo con ABAJO + J.' }
+        ];
+        for (var s = 0; s < spells.length; s++) {
+          UI.text(ctx, spells[s].name, cx, cy + s * 78, 16, SC.PAL.pale, 'left', true);
+          UI.text(ctx, spells[s].cost ? 'Coste: ' + spells[s].cost + ' alma' : 'Sin coste', cx, cy + s * 78 + 24, 12, SC.PAL.gold);
+          UI.text(ctx, spells[s].desc, cx, cy + s * 78 + 46, 12, SC.PAL.ash);
+        }
+        UI.text(ctx, 'HECHIZOS EQUIPADOS / FRANJAS', cx + 420, cy, 14, SC.PAL.violet, 'left', true);
+        UI.text(ctx, 'Huecos: ' + p.notches + '  ·  Usa IZQ/DER para equipar', cx + 420, cy + 26, 12, SC.PAL.ash);
+        var charmList = [
+          { id: 'thorns', name: 'Espinas', desc: 'Devuelve daño al que te hiere.' },
+          { id: 'glutton', name: 'Glotón', desc: 'Ganas más alma al golpear.' },
+          { id: 'longnail', name: 'Uña larga', desc: 'Alcanza más con tu ataque.' },
+          { id: 'swift', name: 'Ligereza', desc: 'Esprintas más a menudo.' },
+          { id: 'heart', name: 'Corazón', desc: 'Una máscara extra permanente.' }
+        ];
+        var sel = game.ui.charmIndex;
+        for (var c = 0; c < charmList.length; c++) {
+          var ch = charmList[c];
+          var owned = p.ownsCharm(ch.id);
+          var equipped = p.hasCharm(ch.id);
+          var yy = cy + 56 + c * 42;
+          if (c === sel) { ctx.fillStyle = SC.shade(SC.PAL.violet, 0.18); ctx.fillRect(cx + 410, yy - 18, 420, 36); }
+          UI.text(ctx, (equipped ? '◆ ' : owned ? '◇ ' : '· ') + ch.name, cx + 420, yy, 14,
+            equipped ? SC.PAL.pale : owned ? SC.PAL.bone : '#565c66', 'left', c === sel);
+          UI.text(ctx, ch.desc, cx + 620, yy, 11, '#7f8691');
+        }
+        UI.text(ctx, 'ENTER equivar / retirar', cx + 420, cy + 292, 11, SC.PAL.ash);
+      } else {
+        var controls = [
+          'A D / FLECHAS — caminar',
+          'ESPACIO / Z — saltar (mantén para saltar más alto)',
+          'J / X — atacar  ·  ARRIBA+J — ataque alto  ·  ABAJO+J — pogo',
+          'K / SHIFT / B — esprintar',
+          'L / C — Espíritu vengativo  ·  H / V — curar',
+          'E / ENTER — interactuar, leer, sentarse',
+          'M — mapa rápido  ·  ESC / P — pausa  ·  O — sonido',
+          'Mando: A saltar, X atacar, B esprintar, Y hechizo, LB interactuar'
+        ];
+        for (var q = 0; q < controls.length; q++) {
+          UI.text(ctx, controls[q], cx, cy + q * 34, 14, q % 2 === 0 ? SC.PAL.bone : SC.PAL.ash);
+        }
+      }
+      UI.text(ctx, 'Q / IZQ-DER cambiar pestaña  ·  ESC volver', SC.VIEW_W / 2, SC.VIEW_H - 74, 12, SC.PAL.ash, 'center');
+    },
+
+    drawShop: function (ctx, game) {
+      ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      UI.panel(ctx, 150, 70, 660, 400, 0.95, SC.PAL.gold);
+      UI.text(ctx, 'MORA, LA RECOLECTORA', SC.VIEW_W / 2, 108, 22, SC.PAL.gold, 'center', true);
+      UI.text(ctx, '"Todo tiene un precio, hasta el descanso."', SC.VIEW_W / 2, 138, 13, SC.PAL.ash, 'center');
+      var items = game.shopItems;
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var y = 176 + i * 52;
+        var sel = i === game.ui.shopIndex;
+        if (sel) { ctx.fillStyle = SC.shade(SC.PAL.gold, 0.12); ctx.fillRect(178, y - 20, 604, 44); }
+        var bought = game.save.shopBought[it.id];
+        UI.text(ctx, (sel ? '▸ ' : '  ') + it.name, 196, y, 16, bought ? '#60666f' : SC.PAL.bone, 'left', sel);
+        UI.text(ctx, bought ? 'VENDIDO' : it.price + ' geo', 760, y, 14, bought ? '#565c66' : SC.PAL.gold, 'right');
+        UI.text(ctx, it.desc, 216, y + 19, 11, '#7d848e');
+      }
+      UI.text(ctx, 'Tu geo: ' + game.player.geo, 196, 430, 14, SC.PAL.gold, 'left', true);
+      UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  ENTER comprar  ·  ESC salir', 764, 430, 11, SC.PAL.ash, 'right');
+    },
+
+    drawGameOver: function (ctx, game) {
+      var a = SC.clamp(game.deathFade, 0, 1);
+      ctx.fillStyle = 'rgba(3,4,8,' + (a * 0.85) + ')'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      if (a < 0.5) return;
+      UI.text(ctx, 'LA SOMBRA TE ENCONTRÓ', SC.VIEW_W / 2, SC.VIEW_H / 2 - 20, 30, '#d9d3c5', 'center', true);
+      UI.text(ctx, 'Tu sombra guarda tu geo. Enfréntala para recuperarlo.', SC.VIEW_W / 2, SC.VIEW_H / 2 + 24, 14, SC.PAL.ash, 'center');
+    },
+
+    drawEnding: function (ctx, game) {
+      var t = game.endingT;
+      ctx.fillStyle = '#080a10'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      var lines = [
+        'El vacío se cierra.',
+        'La lluvia de ceniza cesa por fin.',
+        'El reino olvidado respira.',
+        '',
+        'SUEÑO DE CENIZA',
+        'Tiempo: ' + SC.formatTime(game.save.playTime) + '   ·   Geo: ' + game.player.geo,
+        'Gracias por jugar.',
+        '',
+        'ENTER — volver al título'
+      ];
+      for (var i = 0; i < lines.length; i++) {
+        var a = SC.clamp((t - i * 0.9) * 1.5, 0, 1);
+        if (a <= 0) continue;
+        ctx.globalAlpha = a;
+        UI.text(ctx, lines[i], SC.VIEW_W / 2, 110 + i * 42, i === 4 ? 30 : 16,
+          i === 4 ? SC.PAL.pale : SC.PAL.bone, 'center', i === 4);
+      }
+      ctx.globalAlpha = 1;
+    }
+  };
+
+  SC.UI = UI;
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));

@@ -1,0 +1,86 @@
+(function (SC) {
+  'use strict';
+
+  var KEYS = {
+    ArrowLeft: 'left', KeyA: 'left',
+    ArrowRight: 'right', KeyD: 'right',
+    ArrowUp: 'up', KeyW: 'up',
+    ArrowDown: 'down', KeyS: 'down',
+    Space: 'jump', KeyZ: 'jump',
+    KeyJ: 'attack', KeyX: 'attack',
+    KeyK: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
+    KeyL: 'spell', KeyC: 'spell',
+    KeyH: 'heal', KeyV: 'heal',
+    KeyE: 'interact', Enter: 'interact',
+    KeyM: 'map', Escape: 'pause', KeyP: 'pause',
+    KeyO: 'sound', KeyF: 'fullscreen'
+  };
+
+  var INPUT = {
+    down: {}, pressed: {}, released: {}, rawDown: {},
+    gamepadPrev: {}, anyPressed: false,
+    init: function () { return INPUT; },
+    update: function () {
+      INPUT.pressed = {};
+      INPUT.released = {};
+      INPUT.anyPressed = false;
+      var gp = null;
+      if (typeof navigator !== 'undefined' && navigator.getGamepads) {
+        var pads = navigator.getGamepads();
+        for (var i = 0; i < pads.length; i++) { if (pads[i]) { gp = pads[i]; break; } }
+      }
+      var padState = {};
+      if (gp) {
+        var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+        padState.left = ax < -0.35 || gp.buttons[14] && gp.buttons[14].pressed;
+        padState.right = ax > 0.35 || gp.buttons[15] && gp.buttons[15].pressed;
+        padState.up = ay < -0.45 || gp.buttons[12] && gp.buttons[12].pressed;
+        padState.down = ay > 0.45 || gp.buttons[13] && gp.buttons[13].pressed;
+        padState.jump = gp.buttons[0] && gp.buttons[0].pressed;
+        padState.dash = gp.buttons[1] && gp.buttons[1].pressed || gp.buttons[7] && gp.buttons[7].pressed;
+        padState.attack = gp.buttons[2] && gp.buttons[2].pressed;
+        padState.spell = gp.buttons[3] && gp.buttons[3].pressed;
+        padState.heal = gp.buttons[5] && gp.buttons[5].pressed;
+        padState.interact = gp.buttons[4] && gp.buttons[4].pressed;
+        padState.pause = gp.buttons[9] && gp.buttons[9].pressed;
+        padState.map = gp.buttons[8] && gp.buttons[8].pressed;
+      }
+      var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen'];
+      for (var n = 0; n < names.length; n++) {
+        var name = names[n];
+        var keyboard = !!INPUT.rawDown[name];
+        var gamepad = !!padState[name];
+        var now = keyboard || gamepad;
+        var prev = !!INPUT.down[name];
+        if (now && !prev) { INPUT.pressed[name] = true; INPUT.anyPressed = true; }
+        if (!now && prev) INPUT.released[name] = true;
+        INPUT.down[name] = now;
+      }
+      INPUT.gamepadPrev = padState;
+    },
+    isDown: function (name) { return !!INPUT.down[name]; },
+    justPressed: function (name) { return !!INPUT.pressed[name]; },
+    justReleased: function (name) { return !!INPUT.released[name]; },
+    clear: function () {
+      INPUT.down = {}; INPUT.pressed = {}; INPUT.released = {}; INPUT.rawDown = {};
+    }
+  };
+
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('keydown', function (e) {
+      var name = KEYS[e.code];
+      if (name) {
+        INPUT.rawDown[name] = true;
+        e.preventDefault();
+      }
+      if (e.code === 'Backspace') e.preventDefault();
+    });
+    window.addEventListener('keyup', function (e) {
+      var name = KEYS[e.code];
+      if (name) { INPUT.rawDown[name] = false; e.preventDefault(); }
+    });
+    window.addEventListener('blur', function () { INPUT.clear(); });
+  }
+
+  SC.Input = INPUT;
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));

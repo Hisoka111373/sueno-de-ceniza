@@ -1,0 +1,838 @@
+(function (SC) {
+  'use strict';
+
+  var Ent = SC.Entities;
+  var T = SC.TILE;
+  var SAVE_KEY = 'sueno_de_ceniza_save_v1';
+
+  function Game(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.audio = SC.Audio;
+    this.audio.init();
+    this.mode = 'title';
+    this.time = 0;
+    this.last = 0;
+    this.accum = 0;
+    this.player = null;
+    this.room = null;
+    this.enemies = [];
+    this.bosses = [];
+    this.projectiles = [];
+    this.pickups = [];
+    this.particles = [];
+    this.shade = null;
+    this.activeBoss = null;
+    this.camera = { x: 0, y: 0 };
+    this.shakeT = 0; this.shakeAmp = 0;
+    this.hitStop = 0;
+    this.dialog = null;
+    this.toast = ''; this.toastT = 0;
+    this.prompt = '';
+    this.promptAction = null;
+    this.lockT = 0;
+    this.healPending = 0;
+    this.sitTimer = 0;
+    this.deathFade = 0;
+    this.deathWait = 0;
+    this.endingT = 0;
+    this.save = this.blankSave();
+    this.ui = { index: 0, tab: 0, charmIndex: 0, shopIndex: 0 };
+    this.fromTitle = false;
+    this.titleOptions = [];
+    this.shopItems = [];
+    this.updateTitleOptions();
+    this.bindLoop();
+  }
+
+  Game.prototype.blankSave = function () {
+    return {
+      version: 1, room: 'santuario', x: 4 * T, y: 20 * T,
+      health: 5, maxHealth: 5, soul: 0, maxSoul: 100,
+      geo: 0, nail: 1,
+      abilities: { dash: false, walljump: false, doublejump: false },
+      ownedCharms: [], equipped: [], notches: 3,
+      bench: { room: 'santuario', x: 6 * T, y: 20 * T },
+      discovered: { santuario: true }, defeated: {}, collected: {}, shopBought: {},
+      shade: null, playTime: 0
+    };
+  };
+
+  Game.prototype.hasSave = function () {
+    try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+  };
+
+  Game.prototype.saveGame = function () {
+    if (!this.player || !this.room) return;
+    var p = this.player;
+    this.save.room = this.room.id;
+    this.save.x = p.x; this.save.y = p.y;
+    this.save.health = p.health; this.save.maxHealth = p.maxHealth;
+    this.save.soul = p.soul; this.save.maxSoul = p.maxSoul;
+    this.save.geo = p.geo; this.save.nail = p.nail;
+    this.save.abilities = SC.deepCopy(p.abilities);
+    this.save.ownedCharms = p.ownedCharms.slice();
+    this.save.equipped = p.equipped.slice();
+    this.save.notches = p.notches;
+    if (this.shade && !this.shade.dead) {
+      this.save.shade = { room: this.shade.room, x: this.shade.x, y: this.shade.y, geo: this.shade.geo };
+    } else this.save.shade = null;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) { /* sin almacenamiento */ }
+  };
+
+  Game.prototype.loadSave = function () {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || s.version !== 1) return null;
+      return s;
+    } catch (e) { return null; }
+  };
+
+  Game.prototype.updateTitleOptions = function () {
+    var opts = [];
+    if (this.hasSave()) opts.push({ label: 'CONTINUAR', act: 'continue' });
+    opts.push({ label: 'NUEVA PARTIDA', act: 'new' });
+    opts.push({ label: 'CONTROLES', act: 'help' });
+    this.titleOptions = opts;
+    this.ui.index = SC.clamp(this.ui.index, 0, opts.length - 1);
+  };
+
+  Game.prototype.start = function (fresh) {
+    var s = fresh ? this.blankSave() : this.loadSave();
+    if (!s) s = this.blankSave();
+    this.save = s;
+    this.player = new SC.Player(s.x, s.y);
+    var p = this.player;
+    p.maxHealth = s.maxHealth || 5; p.health = s.health || p.maxHealth;
+    p.maxSoul = s.maxSoul || 100; p.soul = s.soul || 0;
+    p.geo = s.geo || 0; p.nail = s.nail || 1;
+    p.abilities = SC.deepCopy(s.abilities || p.abilities);
+    p.ownedCharms = (s.ownedCharms || []).slice();
+    p.equipped = (s.equipped || []).slice();
+    p.notches = s.notches || 3;
+    this.enterRoom(s.room || 'santuario', { x: s.x, y: s.y }, true);
+    if (s.shade && s.shade.room === this.room.id) {
+      this.shade = new Ent.Shade({ x: s.shade.x, y: s.shade.y, geo: s.shade.geo });
+      this.shade.room = this.room.id;
+    }
+    this.mode = 'play';
+    this.fromTitle = false;
+    this.deathFade = 0;
+    this.endingT = 0;
+    this.toastMessage(fresh ? 'El sueño comienza. Busca el banco y siéntate.' : 'Bienvenido de nuevo.');
+  };
+
+  Game.prototype.enterRoom = function (id, spawn, quiet) {
+    var room = SC.World.get(id) || SC.World.get('santuario');
+    this.room = room;
+    this.save.discovered[id] = true;
+    this.enemies = [];
+    this.bosses = [];
+    this.projectiles = [];
+    this.pickups = [];
+    this.particles = [];
+    this.activeBoss = null;
+    this.shade = null;
+    if (this.save.shade && this.save.shade.room === id) {
+      this.shade = new Ent.Shade({ x: this.save.shade.x, y: this.save.shade.y, geo: this.save.shade.geo });
+      this.shade.room = id;
+    }
+    for (var i = 0; i < room.enemies.length; i++) {
+      var e = room.enemies[i];
+      this.enemies.push(new Ent.Enemy({ kind: e.type, x: e.x, y: e.y, dir: e.dir, w: e.type === 'spitter' ? 24 : 26, h: e.type === 'flyer' ? 22 : 22 }));
+    }
+    for (i = 0; i < room.bosses.length; i++) {
+      var b = room.bosses[i];
+      if (this.save.defeated[b.type]) continue;
+      var boss = new Ent.Boss({ kind: b.type, x: b.x, y: b.y, w: b.type === 'guardian' ? 56 : 48, h: b.type === 'guardian' ? 52 : 46, hp: b.type === 'guardian' ? 20 : b.type === 'warden' ? 26 : 38 });
+      boss.baseY = boss.y;
+      this.bosses.push(boss);
+      this.activeBoss = boss;
+    }
+    for (i = 0; i < room.pickups.length; i++) {
+      var pk = room.pickups[i];
+      if (this.save.collected[id + ':' + pk.x + ':' + pk.y]) continue;
+      this.pickups.push(new Ent.Pickup(pk));
+    }
+    if (spawn) {
+      this.player.x = spawn.x; this.player.y = spawn.y;
+      this.player.vx = 0; this.player.vy = 0;
+      this.player.invuln = Math.max(this.player.invuln, 0.35);
+    }
+    this.player.dead = false;
+    this.player.deathT = 0;
+    this.camera.x = SC.clamp(this.player.x - SC.VIEW_W / 2, 0, Math.max(0, room.w * T - SC.VIEW_W));
+    this.camera.y = SC.clamp(this.player.y - SC.VIEW_H / 2, 0, Math.max(0, room.h * T - SC.VIEW_H));
+    this.audio.setZone(room.zone);
+    this.exitCooldown = 0.45;
+    if (!quiet) this.saveGame();
+  };
+
+  Game.prototype.toastMessage = function (msg, time) {
+    this.toast = msg;
+    this.toastT = time || 3.2;
+  };
+
+  Game.prototype.shake = function (amp) { this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeT = 0.28; };
+
+  Game.prototype.burst = function (x, y, color, count, speed) {
+    for (var i = 0; i < count; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var s = SC.rand(speed * 0.3, speed);
+      this.particles.push(new Ent.Particle({
+        x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+        color: color, size: SC.rand(2, 4), life: SC.rand(0.25, 0.65), gravity: 220, drag: 0.04
+      }));
+    }
+  };
+
+  Game.prototype.spawnProjectile = function (o) { this.projectiles.push(new Ent.Projectile(o)); };
+  Game.prototype.spawnEnemy = function (o) {
+    this.enemies.push(new Ent.Enemy({
+      kind: o.kind, x: o.x, y: o.y, w: 24, h: 22, geo: o.geo === undefined ? 5 : o.geo
+    }));
+  };
+
+  Game.prototype.thornsBurst = function (p) {
+    var dmg = 1;
+    for (var i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      if (!e.dead && SC.dist(p.x, p.y, e.x, e.y) < 48) {
+        e.hurt(dmg, SC.sign(e.x - p.x), 220);
+        this.burst(e.x + 10, e.y + 10, SC.PAL.violet, 5, 90);
+      }
+    }
+    for (i = 0; i < this.bosses.length; i++) {
+      var b = this.bosses[i];
+      if (!b.dead && SC.dist(p.x, p.y, b.x, b.y) < 72) b.hurt(dmg, SC.sign(b.x - p.x), 60);
+    }
+  };
+
+  Game.prototype.checkPlayerAttack = function (p) {
+    var box = p.attackBox();
+    var dmg = p.nail;
+    var hitSomething = false;
+    var i;
+    for (i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      if (e.dead || p.attackHits.indexOf(e) >= 0 || !SC.overlap(box, e.box())) continue;
+      p.attackHits.push(e);
+      e.hurt(dmg, SC.sign(e.x - p.x) || p.dir, 210);
+      p.gainSoul(9);
+      hitSomething = true;
+      this.burst(e.x + e.w / 2, e.y + e.h / 2, SC.PAL.bone, 7, 130);
+      this.audio.play('hit');
+      this.hitStop = 0.045;
+      this.shake(3);
+    }
+    for (i = 0; i < this.bosses.length; i++) {
+      var b = this.bosses[i];
+      if (b.dead || b.intro > 0 || p.attackHits.indexOf(b) >= 0 || !SC.overlap(box, b.box())) continue;
+      p.attackHits.push(b);
+      b.hurt(dmg, SC.sign(b.x - p.x) || p.dir, 45);
+      p.gainSoul(10);
+      hitSomething = true;
+      this.burst(b.x + b.w / 2, b.y + 16, SC.PAL.bone, 8, 140);
+      this.audio.play('hit');
+      this.hitStop = 0.05;
+      this.shake(4);
+      if (b.hp <= 0) this.bossDefeated(b);
+    }
+    for (i = 0; i < this.projectiles.length; i++) {
+      var pr = this.projectiles[i];
+      if (pr.dead || pr.owner !== 'enemy' || !SC.overlap(box, pr)) continue;
+      pr.dead = true;
+      hitSomething = true;
+      p.gainSoul(4);
+      this.burst(pr.x, pr.y, SC.PAL.pale, 6, 100);
+    }
+    if (hitSomething && p.attackKind === 'down') {
+      p.vy = -340;
+      p.jumps = 1;
+      this.audio.play('jump');
+    }
+  };
+
+  Game.prototype.bossDefeated = function (b) {
+    this.save.defeated[b.kind] = true;
+    this.shake(16);
+    this.audio.play('die');
+    this.burst(b.x + b.w / 2, b.y + b.h / 2, SC.PAL.pale, 30, 220);
+    if (b.kind === 'vacio') {
+      this.mode = 'ending';
+      this.endingT = 0;
+      this.audio.stopMusic();
+    } else {
+      this.toastMessage(b.kind === 'guardian' ? 'El guardián ha caído. El paso está abierto.' : 'El velador ha caído. El trono se abre.', 4);
+    }
+    this.saveGame();
+  };
+
+  Game.prototype.applyPickup = function (pk) {
+    var p = this.player;
+    this.save.collected[this.room.id + ':' + pk.x + ':' + pk.y] = true;
+    this.audio.play('pickup');
+    this.burst(pk.x, pk.y, SC.PAL.pale, 14, 120);
+    if (pk.type === 'geo') {
+      p.geo += pk.amount || 25;
+      this.toastMessage('+' + (pk.amount || 25) + ' geo', 1.8);
+    } else if (pk.type === 'dash' || pk.type === 'walljump' || pk.type === 'doublejump') {
+      p.abilities[pk.type] = true;
+      var names = { dash: 'ESPRINTAR (K)', walljump: 'SALTO DE PARED', doublejump: 'DOBLE SALTO' };
+      this.toastMessage('Habilidad obtenida: ' + names[pk.type], 4);
+    } else if (pk.type === 'mask') {
+      p.maxHealth += 1; p.health = p.maxHealth;
+      this.save.maxHealth = p.maxHealth;
+      this.toastMessage('Una máscara más', 3);
+    } else if (pk.type === 'soul') {
+      p.maxSoul += 33; p.soul = p.maxSoul;
+      this.save.maxSoul = p.maxSoul;
+      this.toastMessage('Tu alma crece', 3);
+    } else if (pk.type === 'nail') {
+      p.nail = Math.min(3, p.nail + 1);
+      this.save.nail = p.nail;
+      this.toastMessage('Uña afilada: daño ' + p.nail, 3);
+    } else if (pk.type.indexOf('charm:') === 0) {
+      var id = pk.type.split(':')[1];
+      if (!p.ownsCharm(id)) p.ownedCharms.push(id);
+      if (p.equipped.length < p.notches) p.equipped.push(id);
+      var charmNames = { thorns: 'Espinas', glutton: 'Glotón', longnail: 'Uña larga', swift: 'Ligereza', heart: 'Corazón' };
+      this.toastMessage('Hechizo obtenido: ' + (charmNames[id] || id), 3.6);
+    }
+    this.saveGame();
+  };
+
+  Game.prototype.canPass = function (exit) {
+    if (!exit.requires) return true;
+    if (exit.requires.indexOf('boss') === 0) return !!this.save.defeated[exit.requires.slice(4)];
+    return !!this.player.abilities[exit.requires];
+  };
+
+  Game.prototype.processExits = function () {
+    if (this.exitCooldown > 0) return;
+    var box = this.player.box();
+    for (var i = 0; i < this.room.exits.length; i++) {
+      var ex = this.room.exits[i];
+      if (!ex.to || !SC.overlap(box, ex.rect)) continue;
+      if (!this.canPass(ex)) {
+        if (this.lockT <= 0) { this.toastMessage(ex.lock, 2.6); this.lockT = 2.8; this.audio.play('door'); }
+        this.player.vx *= 0.5;
+        return;
+      }
+      this.audio.play('door');
+      this.save.x = ex.spawn.x; this.save.y = ex.spawn.y;
+      this.enterRoom(ex.to, ex.spawn, false);
+      if (this.player.health <= 0) this.player.health = Math.max(1, this.player.maxHealth);
+      return;
+    }
+  };
+
+  Game.prototype.processHazards = function () {
+    var p = this.player;
+    var box = p.box();
+    for (var i = 0; i < this.room.hazards.length; i++) {
+      var shrink = SC.aabb(this.room.hazards[i].x + 4, this.room.hazards[i].y + 7,
+        this.room.hazards[i].w - 8, this.room.hazards[i].h - 7);
+      if (SC.overlap(box, shrink)) {
+        if (p.damage(1, p.x + p.w / 2 - 4)) {
+          p.vy = -280;
+          this.shake(6);
+          this.burst(p.x + 11, p.y + 30, SC.PAL.red, 8, 120);
+        }
+        break;
+      }
+    }
+  };
+
+  Game.prototype.findInteraction = function () {
+    this.prompt = '';
+    this.promptAction = null;
+    var p = this.player, i;
+    for (i = 0; i < this.room.benches.length; i++) {
+      var b = this.room.benches[i];
+      if (SC.dist(p.x + 11, p.y + 20, b.x + 24, b.y) < 60) {
+        this.prompt = 'E — descansar y guardar';
+        this.promptAction = { type: 'bench', index: i };
+        return;
+      }
+    }
+    for (i = 0; i < this.room.signs.length; i++) {
+      var s = this.room.signs[i];
+      if (SC.dist(p.x + 11, p.y + 18, s.x + 12, s.y + 8) < 62) {
+        this.prompt = 'E — leer';
+        this.promptAction = { type: 'sign', index: i };
+        return;
+      }
+    }
+    for (i = 0; i < this.room.npcs.length; i++) {
+      var n = this.room.npcs[i];
+      if (SC.dist(p.x + 11, p.y + 18, n.x + 12, n.y + 6) < 68) {
+        this.prompt = 'E — hablar con Mora';
+        this.promptAction = { type: 'shop', index: i };
+        return;
+      }
+    }
+  };
+
+  Game.prototype.interact = function () {
+    var a = this.promptAction;
+    if (!a) return;
+    if (a.type === 'bench') {
+      var p = this.player;
+      p.health = p.maxHealth;
+      p.soul = p.maxSoul;
+      p.sitting = true;
+      this.save.bench = { room: this.room.id, x: Math.round(p.x), y: Math.round(p.y) };
+      this.audio.play('bench');
+      this.toastMessage('Descansaste. Progreso guardado.', 2.6);
+      this.sitTimer = 0.75;
+      this.saveGame();
+    } else if (a.type === 'sign') {
+      this.dialog = { text: this.room.signs[a.index].text, t: 0 };
+      this.player.inDialog = true;
+    } else if (a.type === 'shop') {
+      this.buildShop();
+      this.mode = 'shop';
+      this.ui.shopIndex = 0;
+    }
+  };
+
+  Game.prototype.buildShop = function () {
+    var p = this.player;
+    var items = [
+      { id: 'mask', name: 'Máscara de repuesto', price: 150, desc: 'Aumenta tu salud máxima en una máscara.' },
+      { id: 'nail', name: 'Piedra de afilar', price: 200, desc: 'Aumenta el daño de tu uña.' },
+      { id: 'soul', name: 'Vaso de alma', price: 130, desc: 'Aumenta tu alma máxima.' },
+      { id: 'longnail', name: 'Hechizo: uña larga', price: 120, desc: 'Mayor alcance al atacar.' },
+      { id: 'swift', name: 'Hechizo: ligereza', price: 120, desc: 'Recupera el esprint antes.' },
+      { id: 'heart', name: 'Hechizo: corazón', price: 180, desc: 'Una máscara extra al equiparlo.' }
+    ];
+    this.shopItems = items.filter(function (it) { return !this.save.shopBought[it.id]; }, this);
+    if (!this.shopItems.length) this.shopItems = [{ id: 'none', name: 'Nada más en el estante', price: 0, desc: 'Mora se encoge de hombros.' }];
+  };
+
+  Game.prototype.buyItem = function () {
+    var it = this.shopItems[this.ui.shopIndex];
+    if (!it || it.id === 'none') return;
+    var p = this.player;
+    if (p.geo < it.price) { this.toastMessage('No tienes suficiente geo.', 2); this.audio.play('door'); return; }
+    p.geo -= it.price;
+    this.save.shopBought[it.id] = true;
+    if (it.id === 'mask') { p.maxHealth++; p.health = p.maxHealth; this.save.maxHealth = p.maxHealth; }
+    if (it.id === 'nail') { p.nail = Math.min(3, p.nail + 1); this.save.nail = p.nail; }
+    if (it.id === 'soul') { p.maxSoul += 33; p.soul = p.maxSoul; this.save.maxSoul = p.maxSoul; }
+    if (it.id.indexOf('longnail') === 0 || it.id === 'swift' || it.id === 'heart') {
+      if (!p.ownsCharm(it.id)) p.ownedCharms.push(it.id);
+      if (p.equipped.length < p.notches) p.equipped.push(it.id);
+    }
+    this.audio.play('pickup');
+    this.toastMessage('Comprado: ' + it.name, 2.4);
+    this.buildShop();
+    if (!this.shopItems.length || this.shopItems[0].id === 'none') this.ui.shopIndex = 0;
+    this.saveGame();
+  };
+
+  Game.prototype.toggleCharm = function () {
+    var p = this.player;
+    var ids = ['thorns', 'glutton', 'longnail', 'swift', 'heart'];
+    var id = ids[this.ui.charmIndex];
+    if (!p.ownsCharm(id)) { this.toastMessage('Aún no tienes ese hechizo.', 1.8); return; }
+    var at = p.equipped.indexOf(id);
+    if (at >= 0) p.equipped.splice(at, 1);
+    else if (p.equipped.length < p.notches) p.equipped.push(id);
+    else { this.toastMessage('No tienes huecos suficientes.', 1.8); return; }
+    this.audio.play('menu');
+    this.saveGame();
+  };
+
+  Game.prototype.die = function () {
+    var p = this.player;
+    var lostGeo = p.geo;
+    this.shade = new Ent.Shade({ x: p.x, y: p.y, geo: lostGeo });
+    this.shade.room = this.room.id;
+    this.save.shade = {
+      room: this.room.id, x: Math.round(p.x), y: Math.round(p.y),
+      geo: lostGeo
+    };
+    p.geo = 0;
+    this.saveGame();
+    this.mode = 'dead';
+    this.deathFade = 0;
+    this.deathWait = 0;
+  };
+
+  Game.prototype.respawn = function () {
+    var p = this.player;
+    var bench = this.save.bench;
+    p.health = p.maxHealth;
+    p.soul = Math.floor(p.maxSoul * 0.5);
+    p.dead = false;
+    p.deathT = 0;
+    p.invuln = 1.4;
+    this.enterRoom(bench.room, { x: bench.x, y: bench.y - 6 }, true);
+    this.mode = 'play';
+    this.deathFade = 0;
+    this.toastMessage('Despiertas en el banco. Tu sombra te espera.', 3);
+    this.saveGame();
+  };
+
+  Game.prototype.bindLoop = function () {
+    var self = this;
+    function frame(now) {
+      var dt = self.last ? Math.min((now - self.last) / 1000, 0.05) : 0.016;
+      self.last = now;
+      self.update(dt);
+      self.render();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
+    }
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
+  };
+
+  Game.prototype.update = function (dt) {
+    SC.Input.update();
+    this.time += dt;
+    var I = SC.Input;
+    if (this.toastT > 0) this.toastT -= dt;
+    if (this.lockT > 0) this.lockT -= dt;
+    if (this.exitCooldown > 0) this.exitCooldown -= dt;
+    if (this.shakeT > 0) { this.shakeT -= dt; if (this.shakeT <= 0) this.shakeAmp = 0; }
+    if (this.hitStop > 0) { this.hitStop -= dt; return; }
+    this.audio.update(dt);
+
+    if (this.mode === 'title') {
+      if (I.justPressed('up')) { this.ui.index = (this.ui.index + this.titleOptions.length - 1) % this.titleOptions.length; this.audio.play('menu'); }
+      if (I.justPressed('down')) { this.ui.index = (this.ui.index + 1) % this.titleOptions.length; this.audio.play('menu'); }
+      if (I.justPressed('interact') || I.justPressed('jump')) {
+        this.audio.resume();
+        var act = this.titleOptions[this.ui.index].act;
+        if (act === 'new') this.start(true);
+        else if (act === 'continue') this.start(false);
+        else { this.mode = 'pause'; this.fromTitle = true; this.ui.tab = 3; }
+      }
+      if (I.justPressed('sound')) this.audio.toggleMute();
+      return;
+    }
+
+    if (this.mode === 'ending') {
+      this.endingT += dt;
+      if (this.endingT > 3 && I.justPressed('interact')) {
+        this.mode = 'title'; this.ui.index = 0; this.updateTitleOptions(); this.audio.startMusic();
+      }
+      return;
+    }
+
+    if (this.mode === 'dead') {
+      this.deathFade = Math.min(1, this.deathFade + dt * 1.2);
+      this.deathWait += dt;
+      if (this.deathFade >= 1 && (I.justPressed('interact') || I.justPressed('jump') || this.deathWait > 2.2)) this.respawn();
+      return;
+    }
+
+    if (this.mode === 'dialog') {
+      this.dialog.t += dt;
+      if (I.justPressed('interact') || I.justPressed('jump') || I.justPressed('attack')) {
+        if (this.dialog.t < this.dialog.text.length / 48) this.dialog.t = this.dialog.text.length / 48 + 0.01;
+        else { this.dialog = null; this.player.inDialog = false; this.mode = 'play'; }
+      }
+      return;
+    }
+
+    if (this.mode === 'shop') {
+      if (I.justPressed('up')) { this.ui.shopIndex = (this.ui.shopIndex + this.shopItems.length - 1) % this.shopItems.length; this.audio.play('menu'); }
+      if (I.justPressed('down')) { this.ui.shopIndex = (this.ui.shopIndex + 1) % this.shopItems.length; this.audio.play('menu'); }
+      if (I.justPressed('interact')) this.buyItem();
+      if (I.justPressed('pause') || I.justPressed('map')) { this.mode = 'play'; }
+      return;
+    }
+
+    if (this.mode === 'pause') {
+      if (I.justPressed('pause') || I.justPressed('map')) {
+        if (this.fromTitle) { this.mode = 'title'; this.fromTitle = false; }
+        else this.mode = 'play';
+      }
+      if (I.justPressed('left')) { this.ui.tab = (this.ui.tab + 3) % 4; this.audio.play('menu'); }
+      if (I.justPressed('right')) { this.ui.tab = (this.ui.tab + 1) % 4; this.audio.play('menu'); }
+      if (I.justPressed('up')) {
+        if (this.ui.tab === 2) { this.ui.charmIndex = (this.ui.charmIndex + 4) % 5; this.audio.play('menu'); }
+      }
+      if (I.justPressed('down')) {
+        if (this.ui.tab === 2) { this.ui.charmIndex = (this.ui.charmIndex + 1) % 5; this.audio.play('menu'); }
+      }
+      if (I.justPressed('interact') && this.ui.tab === 2) this.toggleCharm();
+      return;
+    }
+
+    if (I.justPressed('sound')) this.audio.toggleMute();
+    if (I.justPressed('pause')) { this.mode = 'pause'; this.ui.tab = 0; return; }
+    if (I.justPressed('map')) { this.mode = 'pause'; this.ui.tab = 0; return; }
+
+    this.save.playTime += dt;
+    if (this.sitTimer > 0) {
+      this.sitTimer -= dt;
+      if (this.sitTimer <= 0) this.player.sitting = false;
+    }
+    var p = this.player;
+    p.update(dt, this);
+    if (this.healPending > 0) {
+      this.healPending -= dt;
+      if (this.healPending <= 0) { p.heal(1); this.burst(p.x + 11, p.y + 16, SC.PAL.pale, 12, 90); }
+    }
+
+    var i;
+    for (i = this.enemies.length - 1; i >= 0; i--) {
+      var e = this.enemies[i];
+      e.update(dt, this);
+      if (e.dead) {
+        p.geo += e.geoValue || 0;
+        p.gainSoul(e.soulValue || 0);
+        this.burst(e.x + 12, e.y + 10, SC.PAL.gold, 6, 100);
+        this.audio.play('geo');
+        this.enemies.splice(i, 1);
+      } else if (SC.overlap(p.box(), e.box())) {
+        if (p.damage(e.contactDamage, e.x + e.w / 2)) this.shake(6);
+      }
+    }
+    for (i = 0; i < this.bosses.length; i++) {
+      var b = this.bosses[i];
+      b.update(dt, this);
+      if (!b.dead && b.intro <= 0 && SC.overlap(p.box(), b.box()) && p.damage(b.contactDamage, b.x + b.w / 2)) this.shake(8);
+    }
+    for (i = this.projectiles.length - 1; i >= 0; i--) {
+      var pr = this.projectiles[i];
+      pr.update(dt, this);
+      if (pr.dead) { this.projectiles.splice(i, 1); continue; }
+      if (pr.owner === 'enemy' && SC.overlap(p.box(), pr)) {
+        if (p.damage(pr.dmg, pr.x + pr.w / 2)) { pr.dead = true; this.projectiles.splice(i, 1); }
+      } else if (pr.owner === 'player') {
+        for (var j = 0; j < this.enemies.length; j++) {
+          var en = this.enemies[j];
+          if (!en.dead && SC.overlap(pr, en.box())) {
+            en.hurt(pr.dmg, SC.sign(pr.vx), 190);
+            p.gainSoul(6);
+            this.burst(pr.x, pr.y, SC.PAL.pale, 6, 110);
+            this.audio.play('hit');
+            if (!pr.pierce) { pr.dead = true; }
+            break;
+          }
+        }
+        if (!pr.dead) {
+          for (j = 0; j < this.bosses.length; j++) {
+            var bo = this.bosses[j];
+            if (!bo.dead && bo.intro <= 0 && SC.overlap(pr, bo.box())) {
+              bo.hurt(pr.dmg, SC.sign(pr.vx), 35);
+              p.gainSoul(7);
+              this.burst(pr.x, pr.y, SC.PAL.pale, 8, 120);
+              this.audio.play('hit');
+              if (bo.hp <= 0) this.bossDefeated(bo);
+              pr.dead = true;
+              break;
+            }
+          }
+        }
+        if (pr.dead) this.projectiles.splice(i, 1);
+      }
+    }
+    if (this.shade) {
+      this.shade.update(dt, this);
+      if (this.shade.dead) {
+        p.geo += this.shade.geo || 0;
+        this.save.shade = null;
+        this.toastMessage('Sombra disuelta. Geo recuperado: ' + (this.shade.geo || 0), 3);
+        this.burst(this.shade.x + 11, this.shade.y + 18, SC.PAL.violet, 20, 150);
+        this.shade = null;
+        this.audio.play('pickup');
+        this.saveGame();
+      } else if (!p.dead && SC.overlap(p.box(), this.shade.box())) {
+        if (p.damage(1, this.shade.x + 11)) this.shake(7);
+      }
+    }
+    for (i = this.pickups.length - 1; i >= 0; i--) {
+      var pk = this.pickups[i];
+      pk.update(dt);
+      if (SC.overlap(SC.aabb(p.x, p.y, p.w, p.h), SC.aabb(pk.x - 6, pk.y - 8, 28, 28))) {
+        this.applyPickup(pk);
+        this.pickups.splice(i, 1);
+      }
+    }
+    for (i = this.particles.length - 1; i >= 0; i--) {
+      this.particles[i].update(dt);
+      if (this.particles[i].dead) this.particles.splice(i, 1);
+    }
+
+    if (!p.dead) {
+      this.processHazards();
+      this.findInteraction();
+      if (I.justPressed('interact')) this.interact();
+      if (this.dialog) { this.mode = 'dialog'; this.player.inDialog = true; }
+      this.processExits();
+    }
+    if (p.dead) { this.die(); return; }
+
+    var targetX = SC.clamp(p.x + p.w / 2 - SC.VIEW_W / 2 + p.vx * 0.18, 0, Math.max(0, this.room.w * T - SC.VIEW_W));
+    var targetY = SC.clamp(p.y + p.h / 2 - SC.VIEW_H / 2, 0, Math.max(0, this.room.h * T - SC.VIEW_H));
+    this.camera.x = SC.lerp(this.camera.x, targetX, 1 - Math.pow(0.001, dt));
+    this.camera.y = SC.lerp(this.camera.y, targetY, 1 - Math.pow(0.004, dt));
+  };
+
+  Game.prototype.drawBackground = function (ctx, cam) {
+    var zone = this.room.zone;
+    var colors = {
+      santuario: ['#101722', '#090c12'], verde: ['#13201d', '#080d0f'], fuente: ['#101d24', '#070d12'],
+      cruce: ['#161a20', '#0a0c11'], niebla: ['#17161f', '#0b0b10'], cripta: ['#14121c', '#08080d'],
+      minas: ['#1d1918', '#0b0909'], cima: ['#1a1d27', '#0b0d14'], archivo: ['#181613', '#0a0908'],
+      fortaleza: ['#17151d', '#08080d'], trono: ['#191327', '#08060e']
+    };
+    var c = colors[zone] || colors.santuario;
+    var g = ctx.createLinearGradient(0, 0, 0, SC.VIEW_H);
+    g.addColorStop(0, c[0]); g.addColorStop(1, c[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+    var off = cam.x * 0.18;
+    ctx.fillStyle = SC.shade(c[0], 0.75);
+    for (var i = 0; i < 9; i++) {
+      var x = ((i * 190 - off) % (this.room.w * T + 380)) - 190;
+      var hgt = 150 + (i * 53) % 190;
+      ctx.beginPath();
+      ctx.moveTo(x, SC.VIEW_H);
+      ctx.lineTo(x + 60, SC.VIEW_H - hgt);
+      ctx.lineTo(x + 120, SC.VIEW_H);
+      ctx.closePath(); ctx.fill();
+    }
+    if (zone === 'verde' || zone === 'fuente' || zone === 'cima') {
+      ctx.strokeStyle = SC.shade(zone === 'cima' ? '#a7c0d0' : '#8ab59a', 0.12);
+      ctx.lineWidth = 2;
+      for (i = 0; i < 16; i++) {
+        var px = ((i * 71 + this.time * (zone === 'cima' ? 44 : 9) - cam.x * 0.4) % (SC.VIEW_W + 100)) - 50;
+        var py = (i * 97 + Math.sin(this.time + i) * 20) % SC.VIEW_H;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 18, py + 6); ctx.stroke();
+      }
+    }
+    if (zone === 'niebla' || zone === 'cripta' || zone === 'trono') {
+      for (i = 0; i < 6; i++) {
+        ctx.fillStyle = SC.shade(zone === 'trono' ? '#8b6fc4' : '#b0b6c4', 0.025 + i * 0.006);
+        var y = 120 + i * 70 + Math.sin(this.time * 0.3 + i) * 12;
+        ctx.fillRect(0, y, SC.VIEW_W, 46);
+      }
+    }
+  };
+
+  Game.prototype.drawRoom = function (ctx, cam) {
+    var room = this.room;
+    var i, s;
+    var palette = {
+      santuario: ['#2a303b', '#4b5666'], verde: ['#2c3a34', '#5b7d66'], fuente: ['#26333a', '#4d6b78'],
+      cruce: ['#2b3038', '#4c5563'], niebla: ['#2a2932', '#4a4959'], cripta: ['#282632', '#51485f'],
+      minas: ['#332d2a', '#5d5048'], cima: ['#2d333e', '#556477'], archivo: ['#302c26', '#5a5044'],
+      fortaleza: ['#2b2933', '#514b5d'], trono: ['#2a2438', '#574568']
+    };
+    var pal = palette[room.zone] || palette.santuario;
+    for (i = 0; i < room.solids.length; i++) {
+      s = room.solids[i];
+      var x = Math.round(s.x - cam.x), y = Math.round(s.y - cam.y);
+      if (x > SC.VIEW_W + 20 || y > SC.VIEW_H + 20 || x + s.w < -20 || y + s.h < -20) continue;
+      ctx.fillStyle = pal[0];
+      ctx.fillRect(x, y, s.w, s.h);
+      ctx.fillStyle = pal[1];
+      ctx.fillRect(x, y, s.w, 3);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      for (var k = 0; k < Math.min(12, Math.floor(s.w / 24)); k++) {
+        var sx = x + 8 + ((k * 37 + Math.floor(s.x)) % Math.max(1, s.w - 16));
+        ctx.fillRect(sx, y + 8 + ((k * 19) % Math.max(1, s.h - 12)), 3, 2);
+      }
+    }
+    ctx.fillStyle = SC.shade(pal[1], 0.7);
+    for (i = 0; i < room.oneway.length; i++) {
+      s = room.oneway[i];
+      ctx.fillRect(Math.round(s.x - cam.x), Math.round(s.y - cam.y), s.w, 5);
+    }
+    for (i = 0; i < room.hazards.length; i++) {
+      s = room.hazards[i];
+      var hx = Math.round(s.x - cam.x), hy = Math.round(s.y - cam.y);
+      ctx.fillStyle = '#aeb7c2';
+      for (var sp = 0; sp < s.w / 12; sp++) {
+        var px = hx + sp * 12;
+        ctx.beginPath(); ctx.moveTo(px, hy + s.h); ctx.lineTo(px + 6, hy); ctx.lineTo(px + 12, hy + s.h); ctx.closePath(); ctx.fill();
+      }
+    }
+    for (i = 0; i < room.benches.length; i++) {
+      var b = room.benches[i], bx = Math.round(b.x - cam.x), by = Math.round(b.y - cam.y);
+      ctx.fillStyle = '#4a3b32'; ctx.fillRect(bx, by - 7, 48, 7);
+      ctx.fillStyle = '#2a231e'; ctx.fillRect(bx + 5, by, 5, 8); ctx.fillRect(bx + 38, by, 5, 8);
+      ctx.fillStyle = SC.shade(SC.PAL.gold, 0.35); ctx.fillRect(bx + 4, by - 9, 40, 2);
+    }
+    for (i = 0; i < room.signs.length; i++) {
+      var sg = room.signs[i], sx = Math.round(sg.x - cam.x), sy = Math.round(sg.y - cam.y);
+      ctx.fillStyle = '#332b24'; ctx.fillRect(sx + 10, sy, 4, 24);
+      ctx.fillStyle = '#595047'; ctx.fillRect(sx + 2, sy - 10, 20, 14);
+      ctx.strokeStyle = '#8a7d6b'; ctx.strokeRect(sx + 2.5, sy - 9.5, 19, 13);
+    }
+    for (i = 0; i < room.npcs.length; i++) {
+      var n = room.npcs[i], nx = Math.round(n.x - cam.x), ny = Math.round(n.y - cam.y);
+      ctx.fillStyle = '#1c1a26';
+      ctx.beginPath(); ctx.ellipse(nx + 12, ny + 14, 13, 18, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#3a3348'; ctx.beginPath(); ctx.arc(nx + 12, ny - 4, 8, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = SC.PAL.gold; ctx.fillRect(nx + 15, ny - 5, 3, 2);
+    }
+    for (i = 0; i < room.exits.length; i++) {
+      var ex = room.exits[i];
+      if (!ex.to) continue;
+      var exr = ex.rect;
+      var ok = this.canPass(ex);
+      ctx.fillStyle = ok ? SC.shade(SC.PAL.pale, 0.07) : SC.shade(SC.PAL.red, 0.10);
+      ctx.fillRect(Math.round(exr.x - cam.x), Math.round(exr.y - cam.y), exr.w, exr.h);
+    }
+  };
+
+  Game.prototype.render = function () {
+    var ctx = this.ctx;
+    ctx.clearRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+    if (!this.room || !this.player) {
+      if (this.mode === 'title') SC.UI.drawTitle(ctx, this);
+      return;
+    }
+    var cam = { x: Math.round(this.camera.x), y: Math.round(this.camera.y) };
+    if (this.shakeT > 0) {
+      cam.x += Math.round(SC.rand(-this.shakeAmp, this.shakeAmp));
+      cam.y += Math.round(SC.rand(-this.shakeAmp, this.shakeAmp));
+    }
+    this.drawBackground(ctx, cam);
+    this.drawRoom(ctx, cam);
+    var i;
+    for (i = 0; i < this.pickups.length; i++) this.pickups[i].draw(ctx, cam);
+    for (i = 0; i < this.enemies.length; i++) this.enemies[i].draw(ctx, cam);
+    for (i = 0; i < this.bosses.length; i++) this.bosses[i].draw(ctx, cam);
+    if (this.shade) this.shade.draw(ctx, cam);
+    if (!this.player.dead || this.deathFade < 0.6) this.player.draw(ctx, cam);
+    for (i = 0; i < this.projectiles.length; i++) this.projectiles[i].draw(ctx, cam);
+    for (i = 0; i < this.particles.length; i++) this.particles[i].draw(ctx, cam);
+
+    ctx.fillStyle = 'rgba(3,5,9,0.18)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+    if (this.mode !== 'title') SC.UI.drawHUD(ctx, this);
+    if (this.activeBoss && !this.activeBoss.dead) SC.UI.drawBoss(ctx, this);
+    SC.UI.drawPrompt(ctx, this);
+    SC.UI.drawToast(ctx, this);
+    SC.UI.drawDialog(ctx, this);
+    if (this.mode === 'pause') SC.UI.drawPause(ctx, this);
+    if (this.mode === 'shop') SC.UI.drawShop(ctx, this);
+    if (this.mode === 'title') {
+      ctx.fillStyle = 'rgba(5,7,12,0.72)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      SC.UI.drawTitle(ctx, this);
+    }
+    if (this.mode === 'dead') SC.UI.drawGameOver(ctx, this);
+    if (this.mode === 'ending') SC.UI.drawEnding(ctx, this);
+  };
+
+  SC.Game = Game;
+  if (typeof window !== 'undefined') {
+    window.addEventListener('load', function () {
+      var canvas = document.getElementById('game');
+      if (!canvas) return;
+      var game = new SC.Game(canvas);
+      window.game = game;
+      canvas.focus();
+      canvas.addEventListener('click', function () { SC.Audio.resume(); canvas.focus(); });
+      window.addEventListener('beforeunload', function () { if (game.mode !== 'title') game.saveGame(); });
+    });
+  }
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
