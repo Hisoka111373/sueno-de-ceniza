@@ -82,18 +82,19 @@ function check(label, cond) {
 check('estado inicial = title', game.mode === 'title');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
-check('contenido amplio', SC.World.ids.length === 32 && SC.WEAPONS.length === 21 &&
-  Object.keys(SC.BOSS_ARCHETYPES).length === 15 && Object.keys(SC.LORE).length === 40);
+check('contenido amplio', SC.World.ids.length === 38 && SC.WEAPONS.length === 30 &&
+  SC.SPELLS.length === 12 && Object.keys(SC.BOSS_ARCHETYPES).length === 21 &&
+  Object.keys(SC.LORE).length === 60);
 press('interact'); release('interact');
 check('nueva partida arranca', game.mode === 'play' && game.room.id === 'santuario');
-check('jugador con 5 máscaras', game.player.health === 5);
+check('jugador con 6 máscaras', game.player.health === 6 && game.player.maxHealth === 6);
 check('arma inicial equipada', game.player.weapon === 'una' && game.player.ownedWeapons.length === 1);
 game.player.ownWeapon('cuchillo');
 game.player.selectWeapon('una');
 press('weapon'); release('weapon');
 check('Q cambia de arma', game.player.weapon === 'cuchillo' && game.player.weaponDef().speed < 0.3);
 game.player.selectWeapon('una');
-check('catálogo de hechizos', SC.SPELLS.length === 6 && game.player.spell === 'espiritu');
+check('catálogo de hechizos', SC.SPELLS.length === 12 && game.player.spell === 'espiritu');
 ['llama', 'rayo', 'escudo', 'parpadeo', 'lluvia'].forEach(id => game.player.ownSpell(id));
 game.player.soul = 100;
 game.player.selectSpell('rayo');
@@ -112,6 +113,20 @@ game.player.soul = 100;
 game.player.selectSpell('lluvia');
 game.castSpell(game.player);
 check('lluvia genera astillas', game.projectiles.filter(p => p.type === 'magic').length >= 10);
+game.projectiles.length = 0;
+game.player.ownSpell('meteoro');
+game.player.soul = 100;
+game.player.spellCd = 0;
+game.player.selectSpell('meteoro');
+check('meteoro lanza fragmentos explosivos', game.castSpell(game.player) &&
+  game.projectiles.filter(p => p.explode > 0).length === 3);
+game.projectiles.length = 0;
+game.player.ownSpell('eco');
+game.player.soul = 100;
+game.player.spellCd = 0;
+game.player.selectSpell('eco');
+check('eco genera ecos teledirigidos', game.castSpell(game.player) &&
+  game.projectiles.filter(p => p.homing > 0).length === 3);
 game.projectiles.length = 0;
 game.player.selectSpell('espiritu');
 game.player.soul = 100;
@@ -141,6 +156,13 @@ game.player.combo = 0;
 game.player.comboT = 0;
 game.player.heavy = false;
 game.player.attackCd = 0;
+game.player.ownWeapon('campana_alma');
+game.player.selectWeapon('campana_alma');
+game.projectiles.length = 0;
+press('attack'); release('attack');
+check('arma radial dispara en círculo', game.projectiles.filter(p => p.type === 'nail').length >= 8);
+game.player.selectWeapon('una');
+game.projectiles.length = 0;
 
 tick(90, ['right']);
 tick(40, ['right', 'jump']);
@@ -203,6 +225,10 @@ game.enterRoom('santuario', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
 game.player.geo = 500;
 game.buildShop();
 game.ui.shopIndex = 0;
+check('tienda paginada', game.shopPages() >= 2 && game.shopVisible().length <= 6);
+game.shopPage = 1;
+check('segunda página de tienda', game.shopVisible().length > 0 && game.shopVisible()[0] !== game.shopItems[0]);
+game.shopPage = 0;
 game.buyItem();
 check('compra realizada', game.player.geo === 350 && game.save.shopBought.mask === true);
 
@@ -239,6 +265,13 @@ check('opción continuar disponible', game.titleOptions.some(o => o.act === 'con
 game.options.difficulty = 'facil';
 game.saveOptions();
 check('opciones persistidas', SC.DIFFICULTY_MULT === 0.55 && !!localStorage.getItem('sueno_de_ceniza_options_v1'));
+game.player.ownedCharms.push('heart');
+game.ui.charmIndex = 4;
+game.toggleCharm();
+check('franja corazón amplía el límite', game.player.healthCap() === game.player.maxHealth + 1);
+game.player.health = game.player.healthCap();
+game.toggleCharm();
+check('retirar corazón ajusta la vida', game.player.health === game.player.maxHealth);
 game.slot = 2;
 game.player.geo = 777;
 game.saveGame();
@@ -290,6 +323,28 @@ nihil.hp = 0;
 game.bossDefeated(nihil);
 check('final verdadero desbloqueado', game.mode === 'ending' && game.endingFinal &&
   game.player.ownedWeapons.includes('espada_trono'));
+game.mode = 'play';
+
+check('puerta del alba bloqueada por Nihil', SC.World.get('camara15').exits.some(e =>
+  e.to === 'alba1' && e.requires === 'boss:nihil'));
+game.enterRoom('alba1', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
+const semilla = game.bosses[0];
+check('jefe del alba presente', !!semilla && semilla.def.name === 'LA SEMILLA GRIS');
+check('salida del alba bloqueada', !game.canPass(SC.World.get('alba1').exits.find(e => e.to === 'alba2')));
+semilla.hp = 0;
+game.bossDefeated(semilla);
+check('salida del alba abierta', game.canPass(SC.World.get('alba1').exits.find(e => e.to === 'alba2')));
+game.enterRoom('alba5', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
+const daga = game.pickups.find(pk => pk.type === 'weapon:daga_bruma');
+check('daga de bruma disponible', !!daga);
+game.applyPickup(daga);
+check('daga de bruma obtenida', game.player.ownedWeapons.includes('daga_bruma'));
+game.enterRoom('alba6', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
+const sol = game.bosses[0];
+sol.hp = 0;
+game.bossDefeated(sol);
+check('final del alba desbloqueado', game.mode === 'ending' && game.endingDawn &&
+  game.player.ownedWeapons.includes('baston_amanecer') && game.player.ownedSpells.includes('aurora'));
 game.mode = 'play';
 
 let badSpawns = 0;

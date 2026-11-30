@@ -25,7 +25,16 @@
     { id: 'escudo', name: 'Escudo del guardián', cls: 'Escudo', dmg: 1, reach: 20, speed: 0.34, kind: 'shield', block: 0.6, color: '#8d97a8', desc: 'Bloquea parte del daño mientras atacas.', price: 0 },
     { id: 'garra', name: 'Garra de sombra', cls: 'Garra', dmg: 2, reach: 26, speed: 0.2, kind: 'melee', lifesteal: 1, color: '#725f96', desc: 'Cada golpe devuelve un poco de alma.', price: 0 },
     { id: 'sierra', name: 'Sierra ósea', cls: 'Especial', dmg: 2, reach: 44, speed: 0.34, kind: 'melee', color: '#c8c0a8', desc: 'Dientes de hueso que barren un arco amplio.', price: 0 },
-    { id: 'espada_trono', name: 'Espada del trono', cls: 'Espada', dmg: 5, reach: 46, speed: 0.4, kind: 'melee', color: '#e5caf7', desc: 'La hoja del último rey. Corta el vacío.', price: 0 }
+    { id: 'espada_trono', name: 'Espada del trono', cls: 'Espada', dmg: 5, reach: 46, speed: 0.4, kind: 'melee', color: '#e5caf7', desc: 'La hoja del último rey. Corta el vacío.', price: 0 },
+    { id: 'varita_escarcha', name: 'Varita de escarcha', cls: 'Magia', dmg: 1, reach: 20, speed: 0.22, kind: 'magic', cost: 14, pspeed: 380, fan: 3, color: '#a7d8f2', desc: 'Tres agujas de frío que barren el camino.', price: 150 },
+    { id: 'arco_aurora', name: 'Arco de aurora', cls: 'Arco', dmg: 2, reach: 20, speed: 0.34, kind: 'projectile', pspeed: 420, fan: 5, pierce: 1, color: '#d9b8ff', desc: 'Cinco flechas de luz que no se detienen.', price: 260 },
+    { id: 'cayado_lunar', name: 'Cayado lunar', cls: 'Magia', dmg: 3, reach: 20, speed: 0.42, kind: 'magic', cost: 33, pspeed: 330, pierce: 2, homing: 0.9, color: '#cdd9e8', desc: 'La luna vieja guía cada disparo hacia su presa.', price: 0 },
+    { id: 'libro_ecos', name: 'Libro de ecos', cls: 'Magia', dmg: 2, reach: 20, speed: 0.46, kind: 'magic', cost: 33, pspeed: 300, fan: 3, pierce: 3, homing: 0.5, color: '#9ad9e0', desc: 'Sus palabras atravesaron siglos y cuerpos.', price: 0 },
+    { id: 'hoz_espiritual', name: 'Hoz espiritual', cls: 'Magia', dmg: 2, reach: 34, speed: 0.28, kind: 'magic', cost: 18, pspeed: 360, pogo: 1.5, color: '#8fc19a', desc: 'Corta hierro y alma; al botar, eleva como ninguna.', price: 0 },
+    { id: 'campana_alma', name: 'Campana de alma', cls: 'Magia', dmg: 2, reach: 20, speed: 0.52, kind: 'magic', cost: 44, pspeed: 290, radial: 8, color: '#e0b661', desc: 'Su tañido sale en todas direcciones a la vez.', price: 0 },
+    { id: 'arco_tormenta', name: 'Arco de tormenta', cls: 'Arco', dmg: 3, reach: 20, speed: 0.42, kind: 'projectile', pspeed: 480, pierce: 3, homing: 0.4, color: '#b9c9ff', desc: 'El rayo aprendió a seguir a quien huye.', price: 0 },
+    { id: 'baston_amanecer', name: 'Bastón del amanecer', cls: 'Magia', dmg: 4, reach: 20, speed: 0.5, kind: 'magic', cost: 55, pspeed: 300, pierce: 4, homing: 1.4, color: '#f0d98d', desc: 'Lo que quedó del primer sol, todavía calculando su rumbo.', price: 0 },
+    { id: 'daga_bruma', name: 'Daga de bruma', cls: 'Magia', dmg: 1, reach: 20, speed: 0.16, kind: 'magic', cost: 12, pspeed: 520, lifesteal: 2, color: '#b9a6ff', desc: 'Tan rápida que roba un poco de alma antes de herir.', price: 0 }
   ];
   SC.weaponById = {};
   for (var wi = 0; wi < SC.WEAPONS.length; wi++) SC.weaponById[SC.WEAPONS[wi].id] = SC.WEAPONS[wi];
@@ -36,7 +45,13 @@
     { id: 'rayo', name: 'Rayo de medianoche', cls: 'Relámpago', cost: 42, dmg: 3, color: '#cdd9e8', desc: 'Encadena a todos los enemigos de una estocada.' },
     { id: 'escudo', name: 'Escudo de alma', cls: 'Defensa', cost: 25, dmg: 0, color: '#8b6fc4', desc: 'Una barrera temporal que devuelve los proyectiles.' },
     { id: 'parpadeo', name: 'Parpadeo', cls: 'Movimiento', cost: 20, dmg: 0, color: '#a493d8', desc: 'Te desplazas un salto hacia delante sin ser tocado.' },
-    { id: 'lluvia', name: 'Lluvia de astillas', cls: 'Invocación', cost: 55, dmg: 2, color: '#b9b2a3', desc: 'Una lluvia de filos cae sobre la sala.' }
+    { id: 'lluvia', name: 'Lluvia de astillas', cls: 'Invocación', cost: 55, dmg: 2, color: '#b9b2a3', desc: 'Una lluvia de filos cae sobre la sala.' },
+    { id: 'vendaval', name: 'Vendaval de ceniza', cls: 'Viento', cost: 28, dmg: 1, color: '#a7c0d0', desc: 'Arrastra, aturde y te levanta un poco del suelo.' },
+    { id: 'ancla', name: 'Ancla de alma', cls: 'Sujeción', cost: 35, dmg: 2, color: '#8d97a8', desc: 'Clava a todo lo cercano y te vuelve intocable un instante.' },
+    { id: 'meteoro', name: 'Meteoro de vidrio', cls: 'Invocación', cost: 50, dmg: 4, color: '#e0a35b', desc: 'Tres fragmentos caen y estallan al romperse.' },
+    { id: 'sangre', name: 'Sangre de recuerdo', cls: 'Curación', cost: 33, dmg: 0, color: '#c96a70', desc: 'Cambia alma por una máscara al instante.' },
+    { id: 'eco', name: 'Eco perseguidor', cls: 'Proyectil', cost: 40, dmg: 2, color: '#9ad9e0', desc: 'Tres ecos que giran hacia quien te hirió.' },
+    { id: 'aurora', name: 'Aurora de doce filos', cls: 'Invocación', cost: 60, dmg: 3, color: '#d9b8ff', desc: 'Doce filos nacen de tu pecho en círculo.' }
   ];
   SC.spellById = {};
   for (var spi = 0; spi < SC.SPELLS.length; spi++) SC.spellById[SC.SPELLS[spi].id] = SC.SPELLS[spi];
@@ -81,7 +96,27 @@
     camara12: { title: 'XII. La llorona', chapter: 4, text: 'Lloró tanto que el suelo se volvió resbaladizo. Nadie supo si lloraba por el reino o por sí misma.' },
     camara13: { title: 'XIII. Rey sin rostro', chapter: 4, text: 'Se puso la corona del trono vacío y descubrió que pesaba más de lo que podía soportar.' },
     camara14: { title: 'XIV. Dragón de polvo', chapter: 4, text: 'No escupía fuego, escupía el polvo de todos los libros quemados.' },
-    camara15: { title: 'XV. Nihil', chapter: 5, text: 'El último eco. No era el final del sueño: era el momento en que alguien se atreve a contarlo.' }
+    camara15: { title: 'XV. Nihil', chapter: 5, text: 'El último eco. No era el final del sueño: era el momento en que alguien se atreve a contarlo.' },
+    alba1: { title: 'XVI. La semilla gris', chapter: 6, text: 'Bajo el último eco había una semilla. No crecía hacia la luz: crecía hacia quien recordaba.' },
+    alba2: { title: 'XVII. El invernadero', chapter: 6, text: 'Las plantas allí no tenían hojas, solo nombres. Si las leías en voz alta, respondían.' },
+    alba3: { title: 'XVIII. El horno sin fuego', chapter: 6, text: 'Calentaba recuerdos para hacerlos maleables. Todo lo que salía de allí volvía torcido.' },
+    alba4: { title: 'XIX. El coro mudo', chapter: 6, text: 'Cantaban con la boca cerrada. El sonido vivía en las paredes y solo se oía al irse.' },
+    alba5: { title: 'XX. La biblioteca andante', chapter: 6, text: 'Los libros caminaban de noche para cambiar de lugar. Nadie supo si buscaban lector o huían de él.' },
+    alba6: { title: 'XXI. El sol mentiroso', chapter: 7, text: 'Prometió un amanecer. Era un reflejo cansado, pero brilló lo suficiente para que alguien lo creyera.' },
+    magia1: { title: 'Bastones de alma', chapter: 2, text: 'El alma no se gasta: se presta. Los bastones solo recuerdan a quién perteneció.' },
+    magia2: { title: 'El coste de la luz', chapter: 2, text: 'Cada hechizo deja un hueco más pequeño. Con suficientes huecos, uno se vuelve ventana.' },
+    magia3: { title: 'Auras y ecos', chapter: 4, text: 'Los ecos no repiten palabras: repiten intenciones. Por eso a veces mienten sin querer.' },
+    magia4: { title: 'Armas que piensan', chapter: 6, text: 'Las últimas armas no obedecen la mano. Obedecen al recuerdo de quien las sostenía.' },
+    mora: { title: 'Mora, la recolectora', chapter: 1, text: 'Compraba recuerdos pequeños y vendía herramientas grandes. Nunca preguntaba de dónde venía el geo.' },
+    semilla: { title: 'La semilla del despertar', chapter: 6, text: 'No era una semilla de planta. Era una semilla de frase: "todavía hay algo que contar".' },
+    invernadero: { title: 'El invernadero de nombres', chapter: 6, text: 'Cada maceta guardaba un nombre que nadie pronunció. Al regarlas, brotaban como flores mudas.' },
+    forja2: { title: 'La forja sin fuego', chapter: 6, text: 'Allí no se templaba metal: se templaba la paciencia. Lo que salía rajado era lo único sincero.' },
+    coro: { title: 'El coro sin boca', chapter: 6, text: 'Cantaban para no olvidar la melodía. Con el tiempo, la melodía los olvidó a ellos.' },
+    biblioteca: { title: 'La biblioteca que camina', chapter: 6, text: 'Los estantes se movían cuando nadie miraba. Los libros buscaban una página en blanco donde empezar de nuevo.' },
+    sol: { title: 'El sol que mintió', chapter: 7, text: 'No era un sol, era el último reflejo en una cuchara. Aun así, dio sombra a quienes la necesitaban.' },
+    despertar2: { title: 'Despertar dos veces', chapter: 7, text: 'La primera vez abres los ojos. La segunda decides qué hacer con lo que viste.' },
+    ecos2: { title: 'Ecos que se quedan', chapter: 4, text: 'Algunos ecos se quedan porque nadie les dijo que ya podían irse.' },
+    aurora2: { title: 'La aurora de ceniza', chapter: 7, text: 'No era luz nueva. Era toda la luz antigua aceptando que ya no volvería.' }
   };
 
   SC.STORY = [
@@ -91,7 +126,11 @@
     { id: 'cap3', title: 'Capítulo III · El trono vacío', text: 'El Velador ha muerto. El Trono no sostiene a un rey, sostiene el hueco que dejó al marcharse.', req: 'bossWarden' },
     { id: 'cap4', title: 'Capítulo IV · El último rey', text: 'El Vacío se disuelve. Detrás de él aparecen quince puertas que nadie había visto antes.', req: 'bossVacio' },
     { id: 'cap5', title: 'Capítulo V · Las cámaras', text: 'Cada cámara es un eco que no quiso morir. Matarlos no los borra: los devuelve al sueño que los creó.', req: 'bossCarcelero' },
-    { id: 'final', title: 'Final · Contar el sueño', text: 'Nihil solo quería que alguien recordara todo, incluso lo feo. Ahora eres tú quien lo lleva.', req: 'bossNihil' }
+    { id: 'final', title: 'Final · Contar el sueño', text: 'Nihil solo quería que alguien recordara todo, incluso lo feo. Ahora eres tú quien lo lleva.', req: 'bossNihil' },
+    { id: 'acto3', title: 'Capítulo VI · Lo que quedó debajo', text: 'Cuando el último eco se calla, queda una semilla. De ella crecen seis pruebas que no eran del rey: eran del sueño mismo.', req: 'bossNihil' },
+    { id: 'cap7', title: 'Capítulo VII · Jardines de ceniza', text: 'La semilla gris florece en nombres. El horno, el coro y la biblioteca te devuelven pedazos que creías perdidos.', req: 'bossAlba1' },
+    { id: 'cap8', title: 'Capítulo VIII · El sol prestado', text: 'La biblioteca andante te entrega la última página. Lo que parece un amanecer podría ser solo un reflejo... y eso también cuenta.', req: 'bossAlba3' },
+    { id: 'final2', title: 'Final verdadero · La luz que se queda', text: 'No despertaste para volver atrás. Despertaste para cargar con todo lo que otros olvidaron y aún así seguir caminando.', req: 'bossAlba6' }
   ];
 
   SC.BOSS_ARCHETYPES = {
@@ -109,12 +148,30 @@
     llorona: { name: 'LA LLORONA', hp: 26, speed: 48, patterns: ['tears', 'teleport'], color: '#343b4c', eye: '#9fc3e0', w: 46, h: 46, reward: 'latigo', lore: 'camara12' },
     rey: { name: 'REY SIN ROSTRO', hp: 36, speed: 48, patterns: ['charge', 'fan', 'slam'], color: '#423a4e', eye: '#e5caf7', w: 56, h: 54, reward: 'cetro', lore: 'camara13' },
     dragon: { name: 'DRAGÓN DE POLVO', hp: 38, speed: 54, patterns: ['dive', 'fan', 'shock'], color: '#4a3f3a', eye: '#f0a070', w: 60, h: 48, reward: 'espada_luna', lore: 'camara14' },
-    nihil: { name: 'NIHIL, ÚLTIMO ECO', hp: 44, speed: 58, patterns: ['fan', 'charge', 'slam', 'web', 'clone', 'tears'], color: '#2f2842', eye: '#d9b8ff', w: 58, h: 56, reward: 'espada_trono', lore: 'nihil', phases: 3 }
+    nihil: { name: 'NIHIL, ÚLTIMO ECO', hp: 44, speed: 58, patterns: ['fan', 'charge', 'slam', 'web', 'clone', 'tears'], color: '#2f2842', eye: '#d9b8ff', w: 58, h: 56, reward: 'espada_trono', lore: 'nihil', phases: 3 },
+    alba1: { name: 'LA SEMILLA GRIS', hp: 42, speed: 44, patterns: ['leap', 'fan'], color: '#4a4d3e', eye: '#c8d98a', w: 52, h: 48, reward: 'cayado_lunar', lore: 'alba1' },
+    alba2: { name: 'EL INVERNADERO', hp: 46, speed: 40, patterns: ['summon', 'web', 'shock'], color: '#3e4d3f', eye: '#a7d8b2', w: 50, h: 50, reward: 'libro_ecos', spell: 'sangre', lore: 'alba2' },
+    alba3: { name: 'HORNO SIN FUEGO', hp: 50, speed: 46, patterns: ['charge', 'meteor', 'slam'], color: '#57463c', eye: '#f0a070', w: 56, h: 50, reward: 'hoz_espiritual', lore: 'alba3' },
+    alba4: { name: 'EL CORO MUDO', hp: 54, speed: 50, patterns: ['laser', 'fan', 'whirl'], color: '#3f4358', eye: '#e5caf7', w: 50, h: 52, reward: 'campana_alma', spell: 'eco', lore: 'alba4' },
+    alba5: { name: 'BIBLIOTECA ANDANTE', hp: 58, speed: 54, patterns: ['teleport', 'web', 'laser', 'clone'], color: '#4a4034', eye: '#d7c98e', w: 54, h: 54, reward: 'arco_tormenta', lore: 'alba5' },
+    alba6: { name: 'EL SOL MENTIROSO', hp: 70, speed: 60, patterns: ['fan', 'leap', 'laser', 'meteor', 'whirl', 'clone'], color: '#6a5a3e', eye: '#fff0a8', w: 62, h: 58, reward: 'baston_amanecer', lore: 'alba6', spell: 'aurora', phases: 3 }
   };
 
   function addToRoom(id, data) {
     var r = W.get(id);
     if (!r) return;
+    if (data.solids) r.solids = r.solids.concat(data.solids.map(function (s) { return W.rect(s[0], s[1], s[2], s[3]); }));
+    if (data.oneway) r.oneway = r.oneway.concat(data.oneway.map(function (s) { return W.rect(s[0], s[1], s[2], s[3]); }));
+    if (data.enemies) r.enemies = r.enemies.concat(data.enemies.map(function (e) {
+      return {
+        type: e.type, x: e.x * T, y: e.y * T, dir: e.dir || 1,
+        hp: e.hp || 1, damage: e.damage || 1, soul: e.soul || 1,
+        geo: e.geo === undefined ? 5 : e.geo
+      };
+    }));
+    if (data.pickups) r.pickups = r.pickups.concat(data.pickups.map(function (p) {
+      return { type: p.type, x: p.x * T, y: p.y * T, amount: p.amount || 0 };
+    }));
     if (data.lore) r.lore = r.lore.concat(data.lore);
     if (data.signs) r.signs = r.signs.concat(data.signs.map(function (s) {
       return { x: s.x * T, y: s.y * T, text: s.text };
@@ -169,6 +226,89 @@
     benches: [{ x: 6, y: 22 }],
     signs: [{ x: 24, y: 19, text: 'Cuando el Vacío caiga, mira hacia arriba. Siempre hay otra puerta.' }]
   });
+
+  var expansions = {
+    santuario: {
+      oneway: [[12, 13, 6, 1], [34, 11, 6, 1]],
+      enemies: [
+        { type: 'crawler', x: 30, y: 20, hp: 2, soul: 2, geo: 10 },
+        { type: 'flyer', x: 24, y: 8, hp: 2, soul: 2, geo: 14 }
+      ],
+      pickups: [{ type: 'soul', x: 16, y: 11 }, { type: 'geo', amount: 60, x: 36, y: 9 }]
+    },
+    verde: {
+      oneway: [[10, 12, 6, 1], [32, 10, 5, 1]],
+      enemies: [
+        { type: 'hopper', x: 18, y: 20, hp: 2, soul: 2, geo: 10 },
+        { type: 'wisp', x: 42, y: 8, hp: 2, soul: 2, geo: 14 }
+      ],
+      pickups: [{ type: 'geo', amount: 70, x: 12, y: 10 }, { type: 'soul', x: 34, y: 8 }]
+    },
+    fuente: {
+      oneway: [[8, 12, 5, 1], [26, 9, 6, 1]],
+      enemies: [
+        { type: 'spitter', x: 39, y: 20, hp: 2, soul: 2, geo: 12 },
+        { type: 'wisp', x: 44, y: 7, hp: 2, soul: 2, geo: 14 }
+      ],
+      pickups: [{ type: 'geo', amount: 80, x: 10, y: 10 }]
+    },
+    cruce: {
+      oneway: [[10, 10, 5, 1], [32, 7, 5, 1]],
+      enemies: [
+        { type: 'sentinel', x: 44, y: 20, hp: 3, soul: 2, geo: 18 },
+        { type: 'flyer', x: 16, y: 7, hp: 2, geo: 12 }
+      ],
+      pickups: [{ type: 'soul', x: 12, y: 8 }, { type: 'geo', amount: 90, x: 34, y: 5 }]
+    },
+    niebla: {
+      oneway: [[14, 11, 6, 1], [30, 13, 5, 1]],
+      enemies: [{ type: 'wisp', x: 20, y: 8, hp: 2, soul: 2, geo: 14 }],
+      pickups: [{ type: 'geo', amount: 100, x: 16, y: 9 }]
+    },
+    cripta: {
+      oneway: [[12, 11, 6, 1], [30, 10, 5, 1]],
+      enemies: [
+        { type: 'sentinel', x: 12, y: 20, hp: 3, soul: 2, geo: 18 },
+        { type: 'wisp', x: 34, y: 8, hp: 2, soul: 2, geo: 14 }
+      ],
+      pickups: [{ type: 'soul', x: 14, y: 9 }, { type: 'geo', amount: 110, x: 32, y: 8 }]
+    },
+    minas: {
+      oneway: [[8, 13, 5, 1], [26, 12, 5, 1], [40, 11, 5, 1]],
+      enemies: [
+        { type: 'sentinel', x: 20, y: 20, hp: 3, soul: 2, geo: 18 },
+        { type: 'wisp', x: 38, y: 9, hp: 2, soul: 2, geo: 14 }
+      ],
+      pickups: [{ type: 'mask', x: 44, y: 9 }, { type: 'geo', amount: 120, x: 28, y: 10 }]
+    },
+    cima: {
+      oneway: [[12, 11, 5, 1], [28, 8, 5, 1], [40, 6, 5, 1]],
+      enemies: [
+        { type: 'wisp', x: 26, y: 6, hp: 2, soul: 2, geo: 14 },
+        { type: 'flyer', x: 34, y: 5, hp: 2, geo: 12 }
+      ],
+      pickups: [{ type: 'mask', x: 44, y: 5 }, { type: 'soul', x: 14, y: 9 }]
+    },
+    archivo: {
+      oneway: [[18, 10, 5, 1], [36, 9, 5, 1]],
+      enemies: [
+        { type: 'sentinel', x: 22, y: 20, hp: 3, soul: 2, geo: 18 },
+        { type: 'wisp', x: 40, y: 8, hp: 2, soul: 2, geo: 14 }
+      ],
+      pickups: [{ type: 'geo', amount: 160, x: 20, y: 8 }]
+    },
+    fortaleza: {
+      oneway: [[14, 12, 6, 1], [28, 13, 6, 1]],
+      enemies: [{ type: 'sentinel', x: 16, y: 20, hp: 3, soul: 2, geo: 18 }],
+      pickups: [{ type: 'mask', x: 30, y: 11 }]
+    },
+    trono: {
+      oneway: [[12, 11, 6, 1], [30, 10, 6, 1]],
+      enemies: [{ type: 'wisp', x: 24, y: 7, hp: 3, soul: 3, geo: 20 }],
+      pickups: [{ type: 'soul', x: 14, y: 9 }]
+    }
+  };
+  for (var expId in expansions) addToRoom(expId, expansions[expId]);
 
   function roomGeometry(kind, hasBottom) {
     var solids = [], floors = [[0, 22, 48, 2]], hazards = [];
@@ -226,6 +366,15 @@
     if (side === 'left') return { x: 44, y: 20 };
     if (side === 'top') return { x: 12, y: 19 };
     return { x: 12, y: 3 };
+  }
+
+  function roomExit(side, to, spawn, requires, lock) {
+    return {
+      side: side, to: to,
+      pos: (side === 'left' || side === 'right') ? 17 : 24, span: 4,
+      spawn: spawn, requires: requires || null,
+      lock: lock || 'No puedes pasar todavía.'
+    };
   }
 
   for (var ci = 0; ci < chamberData.length; ci++) {
@@ -288,6 +437,59 @@
 
   var trono = W.get('trono');
   trono.exits.push(makeExit('top', 'camara1', { x: 12, y: 19 }, 'boss:vacio', 'El Vacío todavía te mira.'));
+
+  var dawnData = [
+    { id: 'alba1', name: 'Alba I · La Semilla', mx: 11, my: 2, step: 'top', kind: 'arena', boss: 'alba1', lore: 'semilla' },
+    { id: 'alba2', name: 'Alba II · El Invernadero', mx: 11, my: 1, step: 'right', kind: 'pillars', boss: 'alba2', lore: 'invernadero' },
+    { id: 'alba3', name: 'Alba III · El Horno', mx: 12, my: 1, step: 'right', kind: 'gauntlet', boss: 'alba3', lore: 'forja2' },
+    { id: 'alba4', name: 'Alba IV · El Coro', mx: 13, my: 1, step: 'bottom', kind: 'tower', boss: 'alba4', lore: 'coro' },
+    { id: 'alba5', name: 'Alba V · La Biblioteca', mx: 13, my: 2, step: 'left', kind: 'pillars', boss: 'alba5', lore: 'biblioteca' },
+    { id: 'alba6', name: 'Alba VI · El Sol Prestado', mx: 12, my: 2, step: null, kind: 'arena', boss: 'alba6', lore: 'sol' }
+  ];
+  var dawnExtra = {
+    alba1: { mask: true, geo: 140 },
+    alba2: { spell: 'sangre', geo: 160 },
+    alba3: { mask: true, geo: 180 },
+    alba4: { spell: 'eco', geo: 200 },
+    alba5: { weapon: 'daga_bruma', geo: 220 },
+    alba6: { mask: true, geo: 300 }
+  };
+  var prevId = 'camara15';
+  var prevSide = 'right';
+  for (var di = 0; di < dawnData.length; di++) {
+    var d = dawnData[di];
+    var dArch = SC.BOSS_ARCHETYPES[d.boss];
+    var dGeo = roomGeometry(d.kind, di > 0 && opposite[prevSide] === 'bottom');
+    var dCfg = {
+      id: d.id, name: d.name, zone: 'alba', mapX: d.mx, mapY: d.my,
+      solids: dGeo.solids, floors: dGeo.floors, hazards: dGeo.hazards,
+      benches: [{ x: 4, y: 22 }],
+      enemies: [
+        { type: 'wisp', x: 20, y: 8, hp: 2, soul: 2, geo: 14 },
+        { type: 'sentinel', x: 28, y: 20, hp: 3, soul: 2, geo: 18 }
+      ],
+      bosses: [{ type: d.boss, x: 36, y: 17 }],
+      pickups: [{ type: 'geo', amount: dawnExtra[d.id].geo, x: 12, y: 17 }],
+      signs: [{ x: 6, y: 19, text: dArch.name + '. ' + SC.LORE[d.lore].text }],
+      lore: [d.lore, 'magia4', 'despertar2'],
+      decor: 'alba',
+      exits: [roomExit(opposite[prevSide], prevId, spawnFor(opposite[prevSide]))]
+    };
+    var extra = dawnExtra[d.id];
+    if (extra.mask) dCfg.pickups.push({ type: 'mask', x: 16, y: 12 });
+    if (extra.weapon) dCfg.pickups.push({ type: 'weapon:' + extra.weapon, x: 30, y: 12 });
+    if (extra.spell) dCfg.pickups.push({ type: 'spell:' + extra.spell, x: 40, y: 15 });
+    if (d.step) {
+      dCfg.exits.push(roomExit(d.step, dawnData[di + 1].id, spawnFor(d.step),
+        'boss:' + d.boss, dArch.name + ' aún resiste.'));
+    }
+    W.add(W.makeRoom(dCfg));
+    prevId = d.id;
+    prevSide = d.step || prevSide;
+  }
+  var camara15 = W.get('camara15');
+  camara15.exits.push(makeExit('right', 'alba1', { x: 4, y: 20 }, 'boss:nihil', 'Nihil aún te mira.'));
+  SC.DAWN = dawnData;
 
   var secretData = [
     { id: 'secreto1', name: 'Hueco del Santuario', mx: 11, my: 4, from: 'santuario', back: { x: 44, y: 19 }, weapon: 'lanza_vacio', spell: 'escudo', lore: 'secretos', geo: 120 },

@@ -2,7 +2,7 @@
 
 Un **Metroidvania original** para el navegador, inspirado en la atmósfera y las mecánicas de Hollow Knight. No usa arte, música ni código de Hollow Knight: todo el dibujo, el sonido y los niveles se generan por código (Canvas 2D + WebAudio), sin dependencias externas.
 
-> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original y se ha ampliado respecto a la primera versión: más salas, jefes, armas, secretos, lore y menús. Versión actual: **0.0**.
+> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original. Esta versión amplía la campaña con el **Acto III**: 38 salas, 30 armas, 12 hechizos, 24 jefes, 6 enemigos, 60 entradas de lore y tres finales. Versión actual: **0.0** (paquete ampliado).
 
 ## Jugar
 
@@ -46,27 +46,27 @@ El progreso se guarda en `localStorage` del navegador. Compatible con mando (Gam
 - **Partidas:** 3 ranuras independientes; cada una se puede continuar, empezar o borrar.
 - **Opciones:** música, efectos, sacudida de cámara, dificultad y pistas.
 - **Pausa:** mapa, inventario, armas, hechizos, historia/lore, opciones y controles.
-- **Códex:** capítulos de la historia y 40 entradas de lore que se desbloquean al explorar.
+- **Códex:** capítulos de la historia y 60 entradas de lore que se desbloquean al explorar.
 
 ## Sistemas incluidos
 
-- **Exploración entrelazada:** 32 salas: las 11 originales, 15 cámaras del vacío y 6 salas secretas. Puertas que exigen habilidades o jefes vencidos.
+- **Exploración entrelazada:** 38 salas: las 11 originales, 15 cámaras del vacío, 6 secretos y 6 del Alba. Puertas que exigen habilidades o jefes vencidos; bancos en cada tramo y pistas en los letreros.
 - **Movimiento:** salto variable, coyote time, buffer de salto, doble salto, salto de pared, esprint, pogo y cancelación de caída.
-- **Combate:** 21 armas repartidas en 10 clases (uña, dagas, espadas, hachas, lanzas, arcos, bastones, martillos, hoz, puños, látigo, arrojadizas, escudo y espada final), con daño, alcance, velocidad, coste de alma, perforación, robo de alma y pogo propios. Cada 3 golpes se ejecuta un ataque pesado; el parry devuelve proyectiles, aturde enemigos y cancela ataques de jefe.
-- **Hechizos:** 6 hechizos originales (espíritu, llama, rayo, escudo, parpadeo y lluvia), curación y 3 huecos de franjas.
-- **Progresión:** 3 habilidades, máscaras y vasos de alma, geo y tienda ampliada con armas y hechizos.
-- **Jefes:** 3 jefes originales + 15 jefes de las cámaras, con 12 patrones de ataque y hasta 3 fases. Cada cámara concede un arma nueva.
-- **Enemigos:** cuatro tipos con IA distinta (caminante, saltador, volador, escupidor) y sombras del jugador.
+- **Combate:** 30 armas repartidas en 15 clases (cuerpo a cuerpo, cuchillo, espada, hacha, lanza, arco, magia, martillo, hoz, puño, látigo, arrojadiza, escudo, garra y especial), con daño, alcance, velocidad, coste de alma, perforación, homing, disparo radial, robo de alma y pogo propios. Cada 3 golpes se ejecuta un ataque pesado; el parry devuelve proyectiles, aturde enemigos y cancela ataques de jefe.
+- **Hechizos:** 12 hechizos originales (espíritu, llama, rayo, escudo, parpadeo, lluvia, vendaval, ancla, meteoro, sangre, eco y aurora), curación y 3 huecos de franjas.
+- **Progresión:** 3 habilidades, máscaras y vasos de alma, geo y tienda paginada con armas y hechizos. La franja Corazón amplía el límite de vida.
+- **Jefes:** 3 jefes originales + 15 de las cámaras + 6 del Alba (21 arquetipos con patrones propios), con 17 patrones de ataque y hasta 3 fases. Los jefes conceden armas y los del Alba también hechizos.
+- **Enemigos:** seis tipos con IA distinta (caminante, saltador, volador, escupidor, wisp y centinela), con vida, daño, alma y geo configurables, además de las sombras del jugador.
 - **Bancos y sombras:** guarda, cura y decide dónde renacer. Al morir, tu sombra guarda tu geo y hay que derrotarla.
 - **Secretos:** paredes interactuables que abren salas ocultas con armas, geo, máscaras y lore.
-- **Interfaz:** HUD con arma equipada, mapa adaptable, menús completos, diálogos, tienda, barra de jefe, título, muerte y dos finales.
+- **Interfaz:** HUD con arma equipada, mapa adaptable, menús completos, diálogos, tienda paginada, barra de jefe, título, muerte y tres finales.
 - **Audio y ambiente:** música procedural por zona, efectos sintetizados, partículas, parallax y niebla por sala.
 
 ## Recorrido
 
 Campaña principal: `Santuario → Sendero Verde → Fuente Sumergida → Cruce de Raíces → Cima Ventosa → Archivo → Niebla → Cripta → Minas → Fortaleza → Trono`.
 
-Tras derrotar a El Vacío se abre el **Acto II**: quince cámaras y quince jefes, desde `El Carcelero` hasta `Nihil, el Último Eco`. Cada jefe concede un arma y los secretos esconden las cinco armas restantes. El final de Nihil desbloquea el **final verdadero**.
+Tras derrotar a El Vacío se abre el **Acto II**: quince cámaras y quince jefes, desde `El Carcelero` hasta `Nihil, el Último Eco`. Cada jefe concede un arma y los secretos esconden las cinco armas restantes. Al vencer a Nihil se abre el **Acto III**: seis pruebas del Alba, desde `La Semilla Gris` hasta `El Sol Mentiroso`, que conceden hechizos, armas mágicas y el **final del alba**.
 
 El esprint está en el Sendero, el doble salto en el Cruce y el salto de pared en la Fuente.
 
@@ -80,7 +80,7 @@ SC_SMOKE_INLINE=juego/index.html node tools/smoke.js
 unzip -t juego-v0.0.zip
 ```
 
-El smoke test simula teclado, guardado en 3 ranuras, opciones, tienda, diálogos, armas, 6 hechizos, parry, secretos, jefes, muerte, renacimiento y las 32 salas con un canvas y `localStorage` falsos. La segunda pasada ejecuta el mismo test sobre los módulos incrustados en `juego/index.html`.
+El smoke test simula teclado, guardado en 3 ranuras, opciones, tienda paginada, diálogos, armas, 12 hechizos, parry, secretos, jefes, muerte, renacimiento, los tres finales y las 38 salas con un canvas y `localStorage` falsos. La segunda pasada ejecuta el mismo test sobre los módulos incrustados en `juego/index.html`.
 
 ## Licencia
 

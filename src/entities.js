@@ -86,8 +86,11 @@
     this.baseY = this.y;
     this.contactDamage = o.damage || 1;
     this.soulValue = o.soul || 1;
-    this.geoValue = o.geo || 5;
+    this.geoValue = o.geo === undefined ? 5 : o.geo;
     this.shotTimer = SC.rand(0.6, 1.6);
+    this.chargeT = 0;
+    this.chargeCd = SC.rand(0.8, 1.8);
+    this.dashT = 0;
     this.anim = SC.rand(0, 6);
   }
   Enemy.prototype = Object.create(Actor.prototype);
@@ -142,6 +145,36 @@
           game.audio.play('spell');
         }
         break;
+      case 'wisp':
+        this.vx = SC.approach(this.vx, SC.clamp((p.x - this.x) * 3.1, -165, 165), 340 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((p.y - 8 - this.y) * 3.1, -150, 150), 340 * dt);
+        if (this.aggro > 0 && dist < 210) {
+          this.dashT = (this.dashT || 0) - dt;
+          if (this.dashT <= 0) {
+            this.dashT = SC.rand(1.3, 2.1);
+            this.vx = SC.sign(dx || this.dir) * 250;
+            this.vy = SC.sign(dy) * 90;
+            game.burst(this.x + 12, this.y + 10, '#b9a6ff', 6, 90);
+          }
+        }
+        break;
+      case 'sentinel':
+        if (this.chargeT > 0) {
+          this.chargeT -= dt;
+          this.vx = this.dir * 230;
+        } else {
+          this.vx = this.dir * 34;
+          if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+          if (this.chargeCd > 0) this.chargeCd -= dt;
+          else if (this.aggro > 0 && Math.abs(dy) < 46 && dist < 260) {
+            this.dir = SC.sign(dx) || this.dir;
+            this.chargeT = 0.55;
+            this.chargeCd = SC.rand(1.6, 2.4);
+            game.audio.play('roar');
+          }
+        }
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        break;
     }
     Physics.move(this, room, dt);
     if (this.y > room.h * SC.TILE + 100 || this.y < -200) this.dead = true;
@@ -177,6 +210,26 @@
       ctx.beginPath(); ctx.ellipse(-9, -4 - flap, 9, 4, -0.5, 0, 6.283); ctx.fill();
       ctx.beginPath(); ctx.ellipse(9, -4 - flap, 9, 4, 0.5, 0, 6.283); ctx.fill();
       ctx.fillStyle = '#f0d98d'; ctx.fillRect(4, -2, 3, 2);
+    } else if (this.kind === 'wisp') {
+      ctx.fillStyle = c || '#5b527e';
+      ctx.beginPath(); ctx.arc(0, 0, 10 + Math.sin(this.anim * 3) * 1.5, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#b9a6ff';
+      ctx.beginPath(); ctx.arc(3, -2, 4, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = SC.shade('#b9a6ff', 0.35); ctx.lineWidth = 1;
+      for (var wi = 0; wi < 4; wi++) {
+        var wa = this.anim * 2 + wi * Math.PI / 2;
+        ctx.beginPath(); ctx.moveTo(Math.cos(wa) * 8, Math.sin(wa) * 8);
+        ctx.lineTo(Math.cos(wa) * 15, Math.sin(wa) * 15); ctx.stroke();
+      }
+    } else if (this.kind === 'sentinel') {
+      ctx.fillStyle = c || '#4b4a46';
+      ctx.fillRect(-13, -6, 26, 19);
+      ctx.fillStyle = c || '#6d6a5e';
+      ctx.fillRect(-11, -12, 22, 9);
+      ctx.fillStyle = this.chargeT > 0 && this.chargeT < 1.4 ? '#ff9d7a' : '#d8c47e';
+      ctx.fillRect(5, -10, 4, 3);
+      ctx.strokeStyle = '#2a2926'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, -6); ctx.lineTo(-19, -14); ctx.stroke();
     } else {
       ctx.fillStyle = c || '#3b3430';
       ctx.beginPath(); ctx.ellipse(0, 6, 11, 10, 0, 0, 6.283); ctx.fill();
@@ -253,8 +306,8 @@
         });
       }
       game.audio.play('spell');
-    } else if (name === 'spin') {
-      var count = this.phase >= 2 ? 12 : 8;
+    } else if (name === 'spin' || name === 'whirl') {
+      var count = name === 'whirl' ? (this.phase >= 2 ? 20 : 14) : (this.phase >= 2 ? 12 : 8);
       for (var si = 0; si < count; si++) {
         var a2 = (si / count) * Math.PI * 2 + this.anim;
         game.spawnProjectile({
@@ -305,6 +358,32 @@
     } else if (name === 'shield') {
       this.shieldT = 2.1;
       game.audio.play('roar');
+    } else if (name === 'leap') {
+      this.dir = SC.sign(p.x - this.x) || 1;
+      this.vx = this.dir * (this.phase >= 2 ? 230 : 180);
+      this.vy = -430;
+      game.audio.play('dash');
+    } else if (name === 'laser') {
+      var ly = this.y + this.h / 2;
+      game.spawnProjectile({
+        x: this.x + (p.x > this.x ? this.w : -30), y: ly - 7,
+        vx: (p.x > this.x ? 1 : -1) * 560, vy: 0,
+        dmg: 1, type: 'void', owner: 'enemy', life: 2.2,
+        w: 30, h: 14, gravity: 0, color: this.def ? this.def.eye : '#d9b8ff'
+      });
+      game.shake(5);
+      game.audio.play('thunder');
+    } else if (name === 'meteor') {
+      var countM = this.phase >= 2 ? 9 : 6;
+      for (var mi = 0; mi < countM; mi++) {
+        game.spawnProjectile({
+          x: SC.rand(60, game.room.w * SC.TILE - 60), y: SC.rand(-180, -20),
+          vx: SC.rand(-30, 30), vy: SC.rand(120, 240),
+          dmg: 1, type: 'void', owner: 'enemy', life: 5,
+          gravity: 280, w: 16, h: 18
+        });
+      }
+      game.audio.play('fire');
     } else if (name === 'tears') {
       for (var ti = 0; ti < (this.phase >= 3 ? 16 : 10); ti++) {
         game.spawnProjectile({
@@ -375,6 +454,23 @@
         }
       } else if (this.attack === 'dive') {
         if (this.onGround || this.attackT > 0.9) { this.attack = null; this.vx = 0; }
+      } else if (this.attack === 'leap') {
+        this.vx = SC.approach(this.vx, this.dir * (this.phase >= 2 ? 260 : 200), 420 * dt);
+        if ((this.onGround && this.attackT > 0.3) || this.attackT > 1.7) {
+          game.shake(11);
+          game.audio.play('hit');
+          for (var lk = -1; lk <= 1; lk += 2) {
+            for (var lq = 0; lq < (this.phase >= 2 ? 3 : 2); lq++) {
+              game.spawnProjectile({
+                x: this.x + this.w / 2 + lk * (26 + lq * 46), y: room.h * SC.TILE - 32 - lq * 22,
+                vx: lk * (190 + lq * 34), vy: -24, dmg: 1,
+                type: 'shock', owner: 'enemy', life: 2, gravity: 0
+              });
+            }
+          }
+          this.attack = null;
+          this.vx = 0;
+        }
       } else if (this.attack === 'burrow') {
         this.hidden = true;
         if (this.attackT > 0.7) {
@@ -446,12 +542,32 @@
     this.dead = false;
     this.age = 0;
     this.pierce = o.pierce || 0;
+    this.homing = o.homing || 0;
+    this.explode = o.explode || 0;
     this.color = o.color || null;
   }
   Projectile.prototype.update = function (dt, game) {
     this.age += dt;
     this.life -= dt;
     if (this.life <= 0) { this.dead = true; return; }
+    if (this.homing > 0 && this.owner === 'player') {
+      var best = null, bestD = 300 * 300;
+      var list = game.enemies.concat(game.bosses);
+      for (var ti = 0; ti < list.length; ti++) {
+        var cand = list[ti];
+        if (cand.dead || cand.intro > 0) continue;
+        var dd = (cand.x + cand.w / 2 - this.x) * (cand.x + cand.w / 2 - this.x) +
+          (cand.y + cand.h / 2 - this.y) * (cand.y + cand.h / 2 - this.y);
+        if (dd < bestD) { bestD = dd; best = cand; }
+      }
+      if (best) {
+        var speed = Math.hypot(this.vx, this.vy) || 1;
+        var ang = Math.atan2(best.y + best.h / 2 - this.y, best.x + best.w / 2 - this.x);
+        var k = SC.clamp(this.homing * dt * 4, 0, 0.4);
+        this.vx = SC.lerp(this.vx, Math.cos(ang) * speed, k);
+        this.vy = SC.lerp(this.vy, Math.sin(ang) * speed, k);
+      }
+    }
     this.vy += this.gravity * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
