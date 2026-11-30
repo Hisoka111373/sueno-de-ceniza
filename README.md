@@ -2,13 +2,13 @@
 
 Un **Metroidvania original** para el navegador, inspirado en la atmósfera y las mecánicas de Hollow Knight. No usa arte, música ni código de Hollow Knight: todo el dibujo, el sonido y los niveles se generan por código (Canvas 2D + WebAudio), sin dependencias externas.
 
-> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original. Esta versión amplía la campaña con el **Acto III**: 38 salas, 30 armas, 12 hechizos, 24 jefes, 6 enemigos, 60 entradas de lore y tres finales. Versión actual: **0.0** (paquete ampliado).
+> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original. Esta versión amplía la campaña con el **Acto III**: 38 salas, 30 armas, 12 hechizos, 24 jefes, 6 enemigos, 60 entradas de lore y tres finales. Versión actual: **0.1**.
 
 ## Jugar
 
 [Jugar en GitHub Pages](https://Hisoka111373.github.io/sueno-de-ceniza/)
 
-Abre `index.html` en cualquier navegador moderno. La versión `v0.0` también está empaquetada en `juego/index.html` (un solo archivo, sin dependencias) y en `juego-v0.0.zip`.
+Abre `index.html` en cualquier navegador moderno. La versión `v0.1` está empaquetada en `juego/index.html` (un solo archivo, sin dependencias), en `juego-v0.1.zip` (incluye el HTML y el APK) y como APK instalable en `juego/SuenoDeCeniza-v0.1.apk`.
 
 Para servirla localmente:
 
@@ -18,7 +18,18 @@ python3 -m http.server 8000
 # http://localhost:8000
 ```
 
-El progreso se guarda en `localStorage` del navegador. Compatible con mando (Gamepad API).
+El progreso se guarda en `localStorage` del navegador. Compatible con mando (Gamepad API) y con controles táctiles en pantalla en móviles/tablets.
+
+### Android
+
+El APK `juego/SuenoDeCeniza-v0.1.apk` es un WebView firmado en modo debug: se instala con «Orígenes desconocidos» y no necesita Google Play. El proyecto mínimo para reconstruirlo está en `android/`, con Gradle 7.5, AGP 7.4.2 y SDK 33. Desde la raíz:
+
+```bash
+node tools/build.js
+cp juego/index.html android/app/src/main/assets/index.html
+ANDROID_HOME=/ruta/al/sdk /ruta/a/gradle-7.5/bin/gradle -p android assembleDebug
+cp android/app/build/outputs/apk/debug/app-debug.apk juego/SuenoDeCeniza-v0.1.apk
+```
 
 ## Controles
 
@@ -39,6 +50,7 @@ El progreso se guarda en `localStorage` del navegador. Compatible con mando (Gam
 | Pantalla completa | `U` | — |
 | Silenciar | `O` | — |
 | Borrar partida (menú de partidas) | `R` | — |
+| Controles táctiles | D-pad + botones en pantalla | — |
 
 ## Menús
 
@@ -77,7 +89,7 @@ node --check src/*.js tools/*.js
 node tools/smoke.js
 node tools/build.js
 SC_SMOKE_INLINE=juego/index.html node tools/smoke.js
-unzip -t juego-v0.0.zip
+unzip -t juego-v0.1.zip
 ```
 
 El smoke test simula teclado, guardado en 3 ranuras, opciones, tienda paginada, diálogos, armas, 12 hechizos, parry, secretos, jefes, muerte, renacimiento, los tres finales y las 38 salas con un canvas y `localStorage` falsos. La segunda pasada ejecuta el mismo test sobre los módulos incrustados en `juego/index.html`.

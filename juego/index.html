@@ -47,20 +47,85 @@ body { display: flex; align-items: center; justify-content: center; }
   mix-blend-mode: overlay;
 }
 
+#touch { display: none; position: absolute; inset: 0; pointer-events: none; }
+body.touch #touch { display: block; }
+#touch .touch-btn {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border: 1px solid rgba(216,210,192,.35);
+  background: rgba(12,18,26,.42);
+  color: rgba(230,225,210,.82);
+  font: 700 clamp(8px, 1.5vw, 14px)/1 "Trebuchet MS", system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-shadow: 0 2px 10px rgba(0,0,0,.45);
+}
+#touch .touch-btn.active { background: rgba(122,214,208,.34); border-color: rgba(122,214,208,.8); color: #fff; }
+.touch-dpad { position: absolute; left: 3%; bottom: 5%; width: 30%; height: 38%; }
+.touch-dpad .dpad-btn { position: absolute; border-radius: 10px; font-size: clamp(12px, 2.4vw, 20px); }
+.touch-dpad .up { left: 36%; top: 0; width: 28%; height: 34%; }
+.touch-dpad .down { left: 36%; bottom: 0; width: 28%; height: 34%; }
+.touch-dpad .left { left: 4%; top: 33%; width: 28%; height: 34%; }
+.touch-dpad .right { right: 4%; top: 33%; width: 28%; height: 34%; }
+.touch-actions {
+  position: absolute;
+  right: 2.5%;
+  bottom: 5%;
+  width: 42%;
+  height: 30%;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 2%;
+}
+.touch-actions .act-btn { border-radius: 50%; }
+.touch-actions .jump { background: rgba(122,214,208,.20); }
+.touch-actions .attack { background: rgba(224,182,97,.20); }
+.touch-actions .spell { background: rgba(139,111,196,.22); }
+.touch-actions .heal { background: rgba(209,91,99,.20); }
+.touch-actions .pause { background: rgba(90,96,110,.28); }
+.touch-actions .map { background: rgba(80,120,150,.24); }
+
 </style>
-  <meta name="sueno-de-ceniza-version" content="0.0">
+  <meta name="sueno-de-ceniza-version" content="0.1">
   </head>
 <body>
 <main id="frame">
   <canvas id="game" width="960" height="540" tabindex="0" aria-label="Sueño de Ceniza, juego de plataformas"></canvas>
   <div id="vignette" aria-hidden="true"></div>
   <div id="scanlines" aria-hidden="true"></div>
+  <div id="touch" aria-hidden="true">
+    <div class="touch-dpad">
+      <button class="touch-btn dpad-btn up" data-action="up" tabindex="-1">▲</button>
+      <button class="touch-btn dpad-btn left" data-action="left" tabindex="-1">◀</button>
+      <button class="touch-btn dpad-btn right" data-action="right" tabindex="-1">▶</button>
+      <button class="touch-btn dpad-btn down" data-action="down" tabindex="-1">▼</button>
+    </div>
+    <div class="touch-actions">
+      <button class="touch-btn act-btn jump" data-action="jump" tabindex="-1">SALTO</button>
+      <button class="touch-btn act-btn attack" data-action="attack" tabindex="-1">ATAQUE</button>
+      <button class="touch-btn act-btn dash" data-action="dash" tabindex="-1">DASH</button>
+      <button class="touch-btn act-btn spell" data-action="spell" tabindex="-1">MAGIA</button>
+      <button class="touch-btn act-btn heal" data-action="heal" tabindex="-1">CURAR</button>
+      <button class="touch-btn act-btn interact" data-action="interact" tabindex="-1">E</button>
+      <button class="touch-btn act-btn parry" data-action="parry" tabindex="-1">PARRY</button>
+      <button class="touch-btn act-btn weapon" data-action="weapon" tabindex="-1">ARMA</button>
+      <button class="touch-btn act-btn spellcycle" data-action="spellcycle" tabindex="-1">T</button>
+      <button class="touch-btn act-btn pause" data-action="pause" tabindex="-1">II</button>
+      <button class="touch-btn act-btn map" data-action="map" tabindex="-1">MAPA</button>
+    </div>
+  </div>
 </main>
 <noscript>Este juego necesita JavaScript habilitado.</noscript>
 <script>
 (function (SC) {
   'use strict';
 
+  SC.VERSION = '0.1';
   SC.TILE = 24;
   SC.VIEW_W = 960;
   SC.VIEW_H = 540;
@@ -448,6 +513,35 @@ body { display: flex; align-items: center; justify-content: center; }
     });
     window.addEventListener('blur', function () { INPUT.clear(); });
   }
+
+  function bindTouch() {
+    if (typeof document === 'undefined' || !document.getElementById || !document.querySelectorAll) return;
+    var root = document.getElementById('touch');
+    if (!root) return;
+    if (document.body && document.body.classList) document.body.classList.add('touch');
+    var nodes = root.querySelectorAll('[data-action]');
+    for (var i = 0; i < nodes.length; i++) {
+      (function (node) {
+        var action = node.getAttribute('data-action');
+        if (!action) return;
+        function set(on) {
+          INPUT.rawDown[action] = on;
+          if (node.classList) node.classList.toggle('active', on);
+        }
+        node.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          if (node.setPointerCapture) { try { node.setPointerCapture(e.pointerId); } catch (err) { /* ignorar */ } }
+          set(true);
+        });
+        var ends = ['pointerup', 'pointercancel', 'lostpointercapture'];
+        for (var j = 0; j < ends.length; j++) {
+          node.addEventListener(ends[j], function (e) { e.preventDefault(); set(false); });
+        }
+      })(nodes[i]);
+    }
+  }
+
+  bindTouch();
 
   SC.Input = INPUT;
 })(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
@@ -2775,6 +2869,7 @@ body { display: flex; align-items: center; justify-content: center; }
       ctx.fillStyle = 'rgba(8,10,15,0.45)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
       UI.text(ctx, 'SUEÑO DE CENIZA', SC.VIEW_W / 2, 138, 52, '#e6e1d2', 'center', true);
       UI.text(ctx, 'un metroidvania de cenizas y sombras', SC.VIEW_W / 2, 185, 15, SC.shade(SC.PAL.pale, 0.75), 'center');
+      UI.text(ctx, 'v' + SC.VERSION + ' · ACTO III', SC.VIEW_W / 2, 210, 11, SC.shade(SC.PAL.gold, 0.75), 'center');
       var opts = game.titleOptions;
       for (var o = 0; o < opts.length; o++) {
         var sel = o === game.ui.index;

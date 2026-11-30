@@ -12,6 +12,27 @@
   <canvas id="game" width="960" height="540" tabindex="0" aria-label="Sueño de Ceniza, juego de plataformas"></canvas>
   <div id="vignette" aria-hidden="true"></div>
   <div id="scanlines" aria-hidden="true"></div>
+  <div id="touch" aria-hidden="true">
+    <div class="touch-dpad">
+      <button class="touch-btn dpad-btn up" data-action="up" tabindex="-1">▲</button>
+      <button class="touch-btn dpad-btn left" data-action="left" tabindex="-1">◀</button>
+      <button class="touch-btn dpad-btn right" data-action="right" tabindex="-1">▶</button>
+      <button class="touch-btn dpad-btn down" data-action="down" tabindex="-1">▼</button>
+    </div>
+    <div class="touch-actions">
+      <button class="touch-btn act-btn jump" data-action="jump" tabindex="-1">SALTO</button>
+      <button class="touch-btn act-btn attack" data-action="attack" tabindex="-1">ATAQUE</button>
+      <button class="touch-btn act-btn dash" data-action="dash" tabindex="-1">DASH</button>
+      <button class="touch-btn act-btn spell" data-action="spell" tabindex="-1">MAGIA</button>
+      <button class="touch-btn act-btn heal" data-action="heal" tabindex="-1">CURAR</button>
+      <button class="touch-btn act-btn interact" data-action="interact" tabindex="-1">E</button>
+      <button class="touch-btn act-btn parry" data-action="parry" tabindex="-1">PARRY</button>
+      <button class="touch-btn act-btn weapon" data-action="weapon" tabindex="-1">ARMA</button>
+      <button class="touch-btn act-btn spellcycle" data-action="spellcycle" tabindex="-1">T</button>
+      <button class="touch-btn act-btn pause" data-action="pause" tabindex="-1">II</button>
+      <button class="touch-btn act-btn map" data-action="map" tabindex="-1">MAPA</button>
+    </div>
+  </div>
 </main>
 <noscript>Este juego necesita JavaScript habilitado.</noscript>
 <script src="src/utils.js"></script>

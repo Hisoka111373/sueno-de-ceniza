@@ -140,6 +140,7 @@
       ctx.fillStyle = 'rgba(8,10,15,0.45)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
       UI.text(ctx, 'SUEÑO DE CENIZA', SC.VIEW_W / 2, 138, 52, '#e6e1d2', 'center', true);
       UI.text(ctx, 'un metroidvania de cenizas y sombras', SC.VIEW_W / 2, 185, 15, SC.shade(SC.PAL.pale, 0.75), 'center');
+      UI.text(ctx, 'v' + SC.VERSION + ' · ACTO III', SC.VIEW_W / 2, 210, 11, SC.shade(SC.PAL.gold, 0.75), 'center');
       var opts = game.titleOptions;
       for (var o = 0; o < opts.length; o++) {
         var sel = o === game.ui.index;

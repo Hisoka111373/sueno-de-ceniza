@@ -86,5 +86,34 @@
     window.addEventListener('blur', function () { INPUT.clear(); });
   }
 
+  function bindTouch() {
+    if (typeof document === 'undefined' || !document.getElementById || !document.querySelectorAll) return;
+    var root = document.getElementById('touch');
+    if (!root) return;
+    if (document.body && document.body.classList) document.body.classList.add('touch');
+    var nodes = root.querySelectorAll('[data-action]');
+    for (var i = 0; i < nodes.length; i++) {
+      (function (node) {
+        var action = node.getAttribute('data-action');
+        if (!action) return;
+        function set(on) {
+          INPUT.rawDown[action] = on;
+          if (node.classList) node.classList.toggle('active', on);
+        }
+        node.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          if (node.setPointerCapture) { try { node.setPointerCapture(e.pointerId); } catch (err) { /* ignorar */ } }
+          set(true);
+        });
+        var ends = ['pointerup', 'pointercancel', 'lostpointercapture'];
+        for (var j = 0; j < ends.length; j++) {
+          node.addEventListener(ends[j], function (e) { e.preventDefault(); set(false); });
+        }
+      })(nodes[i]);
+    }
+  }
+
+  bindTouch();
+
   SC.Input = INPUT;
 })(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
