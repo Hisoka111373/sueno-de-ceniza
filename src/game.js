@@ -57,6 +57,7 @@
       health: 5, maxHealth: 5, soul: 0, maxSoul: 100,
       geo: 0, nail: 1,
       ownedWeapons: ['una'], weapon: 'una',
+      ownedSpells: ['espiritu'], spell: 'espiritu',
       abilities: { dash: false, walljump: false, doublejump: false },
       ownedCharms: [], equipped: [], notches: 3,
       bench: { room: 'santuario', x: 6 * T, y: 20 * T },
@@ -105,6 +106,8 @@
     this.save.geo = p.geo; this.save.nail = p.nail;
     this.save.ownedWeapons = p.ownedWeapons.slice();
     this.save.weapon = p.weapon;
+    this.save.ownedSpells = p.ownedSpells.slice();
+    this.save.spell = p.spell;
     this.save.abilities = SC.deepCopy(p.abilities);
     this.save.ownedCharms = p.ownedCharms.slice();
     this.save.equipped = p.equipped.slice();
@@ -153,6 +156,10 @@
     if (p.ownedWeapons.indexOf('una') < 0) p.ownedWeapons.unshift('una');
     if (!p.selectWeapon(s.weapon || p.ownedWeapons[0])) p.selectWeapon('una');
     p.weaponIndex = p.ownedWeapons.indexOf(p.weapon);
+    p.ownedSpells = (s.ownedSpells || ['espiritu']).slice();
+    if (p.ownedSpells.indexOf('espiritu') < 0) p.ownedSpells.unshift('espiritu');
+    if (!p.selectSpell(s.spell || p.ownedSpells[0])) p.selectSpell('espiritu');
+    p.spellIndex = p.ownedSpells.indexOf(p.spell);
     p.abilities = SC.deepCopy(s.abilities || p.abilities);
     p.ownedCharms = (s.ownedCharms || []).slice();
     p.equipped = (s.equipped || []).slice();
@@ -290,6 +297,144 @@
     }));
   };
 
+  Game.prototype.castSpell = function (p) {
+    var sp = p.spellDef();
+    if (!sp || p.soul < sp.cost) {
+      this.toastMessage('Alma insuficiente.', 1.4);
+      return false;
+    }
+    p.soul -= sp.cost;
+    p.spellCd = 0.55;
+    var dmg = sp.dmg + p.nail - 1;
+    var cx = p.x + p.w / 2 + p.dir * 12;
+    var cy = p.y + 12;
+    var i, a, en, bo, tx;
+    if (sp.id === 'espiritu') {
+      this.spawnProjectile({ x: cx, y: cy, vx: p.dir * 420, vy: 0, dmg: dmg, type: 'nail', owner: 'player', life: 1.8, w: 18, h: 16, color: sp.color });
+      this.audio.play('spell');
+    } else if (sp.id === 'llama') {
+      for (i = -1; i <= 1; i++) {
+        this.spawnProjectile({
+          x: cx, y: cy + i * 5, vx: p.dir * (350 + i * 25), vy: i * 80,
+          dmg: dmg, type: 'fire', owner: 'player', life: 1.5, w: 18, h: 18,
+          gravity: 120, pierce: 1, color: sp.color
+        });
+      }
+      this.audio.play('fire');
+    } else if (sp.id === 'rayo') {
+      for (i = 0; i < this.enemies.length; i++) {
+        en = this.enemies[i];
+        tx = (en.x + en.w / 2 - cx) * p.dir;
+        if (en.dead || tx < -30 || tx > 360 || Math.abs(en.y - p.y) > 110) continue;
+        en.hurt(dmg, p.dir, 260);
+        en.stun = Math.max(en.stun, 0.6);
+        en.flash = 0.2;
+        this.burst(en.x + 12, en.y + 10, sp.color, 9, 140);
+      }
+      for (i = 0; i < this.bosses.length; i++) {
+        bo = this.bosses[i];
+        tx = (bo.x + bo.w / 2 - cx) * p.dir;
+        if (bo.dead || tx < -40 || tx > 380 || Math.abs(bo.y - p.y) > 130) continue;
+        bo.hurt(dmg, p.dir, 60);
+        bo.stun = Math.max(bo.stun, 0.45);
+        bo.flash = 0.2;
+        this.burst(bo.x + bo.w / 2, bo.y + 16, sp.color, 11, 150);
+        if (bo.hp <= 0) this.bossDefeated(bo);
+      }
+      this.burst(cx, cy, sp.color, 16, 190);
+      this.shake(5);
+      this.audio.play('thunder');
+    } else if (sp.id === 'escudo') {
+      p.spellShieldT = 3.2;
+      for (i = 0; i < this.projectiles.length; i++) {
+        var pr = this.projectiles[i];
+        if (pr.dead || pr.owner !== 'enemy' || SC.dist(pr.x, pr.y, p.x + 11, p.y + 17) > 120) continue;
+        pr.owner = 'player'; pr.vx *= -1.5; pr.vy *= -1;
+        pr.color = sp.color; pr.dmg = Math.max(2, dmg); pr.life = 2.2;
+      }
+      this.audio.play('barrier');
+    } else if (sp.id === 'parpadeo') {
+      var dest = p.x;
+      for (i = 0; i < 14; i++) {
+        var testX = dest + p.dir * 10;
+        var box = SC.aabb(testX, p.y, p.w, p.h);
+        var blocked = false;
+        for (var s = 0; s < this.room.solids.length; s++) {
+          if (SC.overlap(box, this.room.solids[s])) { blocked = true; break; }
+        }
+        if (blocked) break;
+        dest = testX;
+      }
+      this.burst(p.x + 11, p.y + 17, sp.color, 12, 120);
+      p.x = SC.clamp(dest, 8, this.room.w * T - p.w - 8);
+      p.invuln = Math.max(p.invuln, 0.38);
+      this.burst(p.x + 11, p.y + 17, sp.color, 12, 120);
+      this.audio.play('blink');
+    } else if (sp.id === 'lluvia') {
+      for (i = 0; i < 10; i++) {
+        this.spawnProjectile({
+          x: this.camera.x + SC.rand(40, SC.VIEW_W - 40), y: this.camera.y - SC.rand(0, 160),
+          vx: SC.rand(-25, 25), vy: SC.rand(220, 300), dmg: dmg,
+          type: 'magic', owner: 'player', life: 3.2, w: 12, h: 20,
+          gravity: 170, color: sp.color
+        });
+      }
+      this.audio.play('spell');
+    }
+    this.toastMessage(sp.name, 1.3);
+    return true;
+  };
+
+  Game.prototype.onParry = function (p, fromX, dmg) {
+    p.parryT = 0;
+    p.parrySuccessT = 0.3;
+    p.invuln = Math.max(p.invuln, 0.22);
+    p.gainSoul(16);
+    this.hitStop = 0.08;
+    this.shake(4);
+    this.audio.play('parry');
+    this.burst(p.x + 11 + p.dir * 16, p.y + 16, SC.PAL.gold, 14, 160);
+    var i, target, tx;
+    for (i = 0; i < this.projectiles.length; i++) {
+      var pr = this.projectiles[i];
+      if (pr.dead || pr.owner !== 'enemy') continue;
+      if (SC.dist(pr.x, pr.y, p.x + 11, p.y + 17) > 130) continue;
+      tx = (pr.x - (p.x + 11)) * p.dir;
+      if (tx < -40) continue;
+      pr.owner = 'player';
+      pr.vx = -Math.abs(pr.vx || 180) * p.dir * 1.45;
+      pr.vy = -Math.abs(pr.vy || 0) * 0.6;
+      pr.dmg = Math.max(2, dmg + 1);
+      pr.type = 'nail';
+      pr.color = SC.PAL.gold;
+      pr.life = 2.4;
+      pr.pierce = Math.max(pr.pierce || 0, 1);
+    }
+    for (i = 0; i < this.enemies.length; i++) {
+      target = this.enemies[i];
+      tx = (target.x - p.x) * p.dir;
+      if (target.dead || tx < -36 || tx > 100 || Math.abs(target.y - p.y) > 70) continue;
+      target.stun = Math.max(target.stun, 0.65);
+      target.flash = 0.18;
+      target.hurt(1, p.dir, 260);
+      p.gainSoul(6);
+      this.burst(target.x + 12, target.y + 10, SC.PAL.gold, 8, 120);
+    }
+    for (i = 0; i < this.bosses.length; i++) {
+      target = this.bosses[i];
+      tx = (target.x - p.x) * p.dir;
+      if (target.dead || target.intro > 0 || tx < -50 || tx > 120 || Math.abs(target.y - p.y) > 90) continue;
+      target.stun = Math.max(target.stun, 0.42);
+      target.flash = 0.18;
+      if (target.attack) { target.attack = null; target.nextAttack += 0.7; }
+      target.hurt(1, p.dir, 40);
+      p.gainSoul(12);
+      this.burst(target.x + target.w / 2, target.y + 16, SC.PAL.gold, 10, 130);
+      if (target.hp <= 0) this.bossDefeated(target);
+    }
+    this.toastMessage('Parry perfecto', 1.2);
+  };
+
   Game.prototype.thornsBurst = function (p) {
     var dmg = 1;
     for (var i = 0; i < this.enemies.length; i++) {
@@ -308,7 +453,7 @@
   Game.prototype.checkPlayerAttack = function (p) {
     var box = p.attackBox();
     var w = p.weaponDef();
-    var dmg = w.dmg + p.nail - 1;
+    var dmg = (w.dmg + p.nail - 1) * (p.heavy ? 1.6 : 1);
     var hitSomething = false;
     var i;
     for (i = 0; i < this.enemies.length; i++) {
@@ -407,6 +552,14 @@
       } else {
         p.geo += 40;
         this.toastMessage('Ya tenías esa arma. +40 geo', 2.2);
+      }
+    } else if (pk.type.indexOf('spell:') === 0) {
+      var spellId = pk.type.split(':')[1];
+      if (p.ownSpell(spellId)) {
+        this.toastMessage('Nuevo hechizo: ' + SC.spellById[spellId].name + ' (T para cambiar)', 4);
+      } else {
+        p.gainSoul(30);
+        this.toastMessage('Ya conocías ese hechizo. +30 alma', 2.2);
       }
     } else if (pk.type.indexOf('charm:') === 0) {
       var id = pk.type.split(':')[1];
@@ -544,6 +697,13 @@
         items.push({ id: 'weapon:' + wp.id, name: wp.name, price: wp.price, desc: wp.desc, cls: wp.cls });
       }
     }
+    var spellPrices = { llama: 120, rayo: 180, escudo: 110, parpadeo: 130, lluvia: 210 };
+    for (var spi = 0; spi < SC.SPELLS.length; spi++) {
+      var sp = SC.SPELLS[spi];
+      if (spellPrices[sp.id] && p.ownedSpells.indexOf(sp.id) < 0) {
+        items.push({ id: 'spell:' + sp.id, name: sp.name, price: spellPrices[sp.id], desc: sp.desc, cls: sp.cls });
+      }
+    }
     this.shopItems = items.filter(function (it) { return !this.save.shopBought[it.id]; }, this);
     if (!this.shopItems.length) this.shopItems = [{ id: 'none', name: 'Nada más en el estante', price: 0, desc: 'Mora se encoge de hombros.' }];
   };
@@ -563,6 +723,7 @@
       if (p.equipped.length < p.notches) p.equipped.push(it.id);
     }
     if (it.id.indexOf('weapon:') === 0) p.ownWeapon(it.id.split(':')[1]);
+    if (it.id.indexOf('spell:') === 0) p.ownSpell(it.id.split(':')[1]);
     this.audio.play('pickup');
     this.toastMessage('Comprado: ' + it.name, 2.4);
     this.buildShop();
@@ -871,45 +1032,7 @@
   };
 
   Game.prototype.drawBackground = function (ctx, cam) {
-    var zone = this.room.zone;
-    var colors = {
-      santuario: ['#101722', '#090c12'], verde: ['#13201d', '#080d0f'], fuente: ['#101d24', '#070d12'],
-      cruce: ['#161a20', '#0a0c11'], niebla: ['#17161f', '#0b0b10'], cripta: ['#14121c', '#08080d'],
-      minas: ['#1d1918', '#0b0909'], cima: ['#1a1d27', '#0b0d14'], archivo: ['#181613', '#0a0908'],
-      fortaleza: ['#17151d', '#08080d'], trono: ['#191327', '#08060e'],
-      camaras: ['#171326', '#08060f'], secreto: ['#121a20', '#070b10']
-    };
-    var c = colors[zone] || colors.santuario;
-    var g = ctx.createLinearGradient(0, 0, 0, SC.VIEW_H);
-    g.addColorStop(0, c[0]); g.addColorStop(1, c[1]);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
-    var off = cam.x * 0.18;
-    ctx.fillStyle = SC.shade(c[0], 0.75);
-    for (var i = 0; i < 9; i++) {
-      var x = ((i * 190 - off) % (this.room.w * T + 380)) - 190;
-      var hgt = 150 + (i * 53) % 190;
-      ctx.beginPath();
-      ctx.moveTo(x, SC.VIEW_H);
-      ctx.lineTo(x + 60, SC.VIEW_H - hgt);
-      ctx.lineTo(x + 120, SC.VIEW_H);
-      ctx.closePath(); ctx.fill();
-    }
-    if (zone === 'verde' || zone === 'fuente' || zone === 'cima') {
-      ctx.strokeStyle = SC.shade(zone === 'cima' ? '#a7c0d0' : '#8ab59a', 0.12);
-      ctx.lineWidth = 2;
-      for (i = 0; i < 16; i++) {
-        var px = ((i * 71 + this.time * (zone === 'cima' ? 44 : 9) - cam.x * 0.4) % (SC.VIEW_W + 100)) - 50;
-        var py = (i * 97 + Math.sin(this.time + i) * 20) % SC.VIEW_H;
-        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 18, py + 6); ctx.stroke();
-      }
-    }
-    if (zone === 'niebla' || zone === 'cripta' || zone === 'trono') {
-      for (i = 0; i < 6; i++) {
-        ctx.fillStyle = SC.shade(zone === 'trono' ? '#8b6fc4' : '#b0b6c4', 0.025 + i * 0.006);
-        var y = 120 + i * 70 + Math.sin(this.time * 0.3 + i) * 12;
-        ctx.fillRect(0, y, SC.VIEW_W, 46);
-      }
-    }
+    SC.Art.drawBackground(ctx, this, cam);
   };
 
   Game.prototype.drawRoom = function (ctx, cam) {
@@ -924,18 +1047,7 @@
     };
     var pal = palette[room.zone] || palette.santuario;
     for (i = 0; i < room.solids.length; i++) {
-      s = room.solids[i];
-      var x = Math.round(s.x - cam.x), y = Math.round(s.y - cam.y);
-      if (x > SC.VIEW_W + 20 || y > SC.VIEW_H + 20 || x + s.w < -20 || y + s.h < -20) continue;
-      ctx.fillStyle = pal[0];
-      ctx.fillRect(x, y, s.w, s.h);
-      ctx.fillStyle = pal[1];
-      ctx.fillRect(x, y, s.w, 3);
-      ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      for (var k = 0; k < Math.min(12, Math.floor(s.w / 24)); k++) {
-        var sx = x + 8 + ((k * 37 + Math.floor(s.x)) % Math.max(1, s.w - 16));
-        ctx.fillRect(sx, y + 8 + ((k * 19) % Math.max(1, s.h - 12)), 3, 2);
-      }
+      SC.Art.drawSolid(ctx, room.solids[i], pal, cam, this.time, room.zone);
     }
     ctx.fillStyle = SC.shade(pal[1], 0.7);
     for (i = 0; i < room.oneway.length; i++) {

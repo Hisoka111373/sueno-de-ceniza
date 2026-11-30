@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'input', 'audio', 'world', 'content', 'entities', 'player', 'ui', 'game'];
+const files = ['utils', 'art', 'input', 'audio', 'world', 'content', 'entities', 'player', 'ui', 'game'];
 
 const noop = () => {};
 const ctxMethods = [
@@ -35,9 +35,21 @@ global.localStorage = {
 };
 
 const context = vm.createContext(global);
-for (const name of files) {
-  const file = path.join(root, 'src', name + '.js');
-  vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
+const inlineFile = process.env.SC_SMOKE_INLINE;
+if (inlineFile) {
+  const file = path.join(root, inlineFile);
+  const html = fs.readFileSync(file, 'utf8');
+  const tags = html.match(/<script>[\s\S]*?<\/script>/g) || [];
+  if (tags.length !== files.length) throw new Error('FALLO: número de módulos inline incorrecto');
+  tags.forEach((tag, i) => {
+    const code = tag.slice('<script>'.length, -'</script>'.length);
+    vm.runInContext(code, context, { filename: file + '#' + (i + 1) });
+  });
+} else {
+  for (const name of files) {
+    const file = path.join(root, 'src', name + '.js');
+    vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
+  }
 }
 
 const SC = global.SC;
@@ -81,6 +93,54 @@ game.player.selectWeapon('una');
 press('weapon'); release('weapon');
 check('Q cambia de arma', game.player.weapon === 'cuchillo' && game.player.weaponDef().speed < 0.3);
 game.player.selectWeapon('una');
+check('catálogo de hechizos', SC.SPELLS.length === 6 && game.player.spell === 'espiritu');
+['llama', 'rayo', 'escudo', 'parpadeo', 'lluvia'].forEach(id => game.player.ownSpell(id));
+game.player.soul = 100;
+game.player.selectSpell('rayo');
+check('rayo lanzado', game.castSpell(game.player) && game.player.soul === 58 && game.player.spellCd > 0);
+game.player.spellCd = 0;
+game.player.selectSpell('escudo');
+game.castSpell(game.player);
+check('escudo de alma activo', game.player.spellShieldT > 0);
+game.player.spellCd = 0;
+game.player.selectSpell('parpadeo');
+const blinkX = game.player.x;
+game.castSpell(game.player);
+check('parpadeo desplaza', Math.abs(game.player.x - blinkX) > 30);
+game.player.spellCd = 0;
+game.player.soul = 100;
+game.player.selectSpell('lluvia');
+game.castSpell(game.player);
+check('lluvia genera astillas', game.projectiles.filter(p => p.type === 'magic').length >= 10);
+game.projectiles.length = 0;
+game.player.selectSpell('espiritu');
+game.player.soul = 100;
+game.player.spellCd = 0;
+game.player.parryDir = game.player.dir;
+game.player.parryT = 0.2;
+game.player.parryCd = 0;
+game.player.soul = 40;
+const beforeParry = game.player.health, soulParry = game.player.soul;
+check('parry bloquea daño', game.player.damage(1, game.player.x + 60) === false &&
+  game.player.health === beforeParry && game.player.soul > soulParry && game.player.parrySuccessT > 0);
+game.player.parryT = 0.2;
+game.player.parryCd = 0;
+game.spawnProjectile({ x: game.player.x + 60, y: game.player.y + 10, vx: -200, vy: 0, dmg: 1, type: 'acid', owner: 'enemy', life: 2 });
+game.player.damage(1, game.player.x + 60);
+check('parry devuelve proyectil', game.projectiles.some(p => p.owner === 'player' && p.type === 'nail'));
+game.projectiles.length = 0;
+game.player.parrySuccessT = 0;
+game.hitStop = 0;
+game.player.combo = 2;
+game.player.comboT = 0.5;
+game.player.attackCd = 0;
+press('attack');
+check('combo pesado', game.player.heavy === true && game.player.combo === 3);
+release('attack');
+game.player.combo = 0;
+game.player.comboT = 0;
+game.player.heavy = false;
+game.player.attackCd = 0;
 
 tick(90, ['right']);
 tick(40, ['right', 'jump']);
@@ -183,6 +243,8 @@ game.slot = 2;
 game.player.geo = 777;
 game.saveGame();
 check('ranura 2 guardada', !!localStorage.getItem('sueno_de_ceniza_save_v1_s2'));
+const savedSpells = JSON.parse(localStorage.getItem('sueno_de_ceniza_save_v1_s2'));
+check('hechizos persistidos', savedSpells.spell === game.player.spell && savedSpells.ownedSpells.includes('lluvia'));
 game.slot = 1;
 
 for (const mode of ['slots', 'options', 'codex', 'help']) {
@@ -202,6 +264,10 @@ const secretWeapon = game.pickups.find(pk => pk.type === 'weapon:lanza_vacio');
 check('arma secreta presente', !!secretWeapon);
 game.applyPickup(secretWeapon);
 check('arma secreta obtenida', game.player.ownedWeapons.includes('lanza_vacio'));
+const secretSpell = game.pickups.find(pk => pk.type === 'spell:escudo');
+check('hechizo secreto presente', !!secretSpell);
+game.applyPickup(secretSpell);
+check('hechizo secreto obtenido', game.player.ownedSpells.includes('escudo'));
 
 game.enterRoom('camara1', { x: 12 * SC.TILE, y: 19 * SC.TILE }, true);
 const carcelero = game.bosses[0];
@@ -238,4 +304,4 @@ check('salidas usan coordenadas de píxel', badSpawns === 0);
 check('códex con entradas', SC.UI.codexEntries(game).length === SC.STORY.length + Object.keys(SC.LORE).length);
 
 console.log('\nSmoke test completado: ' + SC.World.ids.length + ' salas, ' + SC.WEAPONS.length + ' armas, ' +
-  Object.keys(SC.BOSS_ARCHETYPES).length + ' jefes nuevos, ' + files.length + ' módulos.');
+  SC.SPELLS.length + ' hechizos, parry, ' + Object.keys(SC.BOSS_ARCHETYPES).length + ' arquetipos, ' + files.length + ' módulos.');

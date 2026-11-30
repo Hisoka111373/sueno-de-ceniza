@@ -30,6 +30,17 @@
   SC.weaponById = {};
   for (var wi = 0; wi < SC.WEAPONS.length; wi++) SC.weaponById[SC.WEAPONS[wi].id] = SC.WEAPONS[wi];
 
+  SC.SPELLS = [
+    { id: 'espiritu', name: 'Espíritu vengativo', cls: 'Proyectil', cost: 33, dmg: 2, color: '#7ad6d0', desc: 'Un alma que atraviesa el vacío y hiere al pasar.' },
+    { id: 'llama', name: 'Llama de ceniza', cls: 'Fuego', cost: 30, dmg: 2, color: '#e0a35b', desc: 'Una braza viva que rebota y perfora.' },
+    { id: 'rayo', name: 'Rayo de medianoche', cls: 'Relámpago', cost: 42, dmg: 3, color: '#cdd9e8', desc: 'Encadena a todos los enemigos de una estocada.' },
+    { id: 'escudo', name: 'Escudo de alma', cls: 'Defensa', cost: 25, dmg: 0, color: '#8b6fc4', desc: 'Una barrera temporal que devuelve los proyectiles.' },
+    { id: 'parpadeo', name: 'Parpadeo', cls: 'Movimiento', cost: 20, dmg: 0, color: '#a493d8', desc: 'Te desplazas un salto hacia delante sin ser tocado.' },
+    { id: 'lluvia', name: 'Lluvia de astillas', cls: 'Invocación', cost: 55, dmg: 2, color: '#b9b2a3', desc: 'Una lluvia de filos cae sobre la sala.' }
+  ];
+  SC.spellById = {};
+  for (var spi = 0; spi < SC.SPELLS.length; spi++) SC.spellById[SC.SPELLS[spi].id] = SC.SPELLS[spi];
+
   SC.LORE = {
     origen: { title: 'I. El primer sueño', chapter: 1, text: 'Antes del gris, el reino soñaba con luz. Los insectos construyeron templos bajo la tierra y colgaron sus nombres de las vigas.' },
     santuario: { title: 'II. El Santuario', chapter: 1, text: 'Quedaban cinco bancos cuando el sueño empezó a podrirse. Aquí se sentaba quien aún recordaba su propio nombre.' },
@@ -279,18 +290,19 @@
   trono.exits.push(makeExit('top', 'camara1', { x: 12, y: 19 }, 'boss:vacio', 'El Vacío todavía te mira.'));
 
   var secretData = [
-    { id: 'secreto1', name: 'Hueco del Santuario', mx: 11, my: 4, from: 'santuario', back: { x: 44, y: 19 }, weapon: 'lanza_vacio', lore: 'secretos', geo: 120 },
-    { id: 'secreto2', name: 'Raíz Hueca', mx: 12, my: 4, from: 'verde', back: { x: 4, y: 10 }, weapon: 'cuchillo_arroyo', lore: 'armas5', geo: 90 },
-    { id: 'secreto3', name: 'Tumba sin Nombre', mx: 13, my: 4, from: 'cripta', back: { x: 40, y: 19 }, weapon: 'escudo', lore: 'armas7', geo: 140 },
-    { id: 'secreto4', name: 'Veta de Olvido', mx: 13, my: 3, from: 'minas', back: { x: 4, y: 11 }, weapon: 'garra', lore: 'sombras', geo: 160 },
-    { id: 'secreto5', name: 'Rendija del Viento', mx: 12, my: 3, from: 'cima', back: { x: 44, y: 20 }, weapon: 'sierra', lore: 'cima', geo: 110 },
-    { id: 'secreto6', name: 'Estante Prohibido', mx: 11, my: 3, from: 'archivo', back: { x: 4, y: 19 }, weapon: null, lore: 'archivo', geo: 260, mask: true }
+    { id: 'secreto1', name: 'Hueco del Santuario', mx: 11, my: 4, from: 'santuario', back: { x: 44, y: 19 }, weapon: 'lanza_vacio', spell: 'escudo', lore: 'secretos', geo: 120 },
+    { id: 'secreto2', name: 'Raíz Hueca', mx: 12, my: 4, from: 'verde', back: { x: 4, y: 10 }, weapon: 'cuchillo_arroyo', spell: 'llama', lore: 'armas5', geo: 90 },
+    { id: 'secreto3', name: 'Tumba sin Nombre', mx: 13, my: 4, from: 'cripta', back: { x: 40, y: 19 }, weapon: 'escudo', spell: 'parpadeo', lore: 'armas7', geo: 140 },
+    { id: 'secreto4', name: 'Veta de Olvido', mx: 13, my: 3, from: 'minas', back: { x: 4, y: 11 }, weapon: 'garra', spell: 'rayo', lore: 'sombras', geo: 160 },
+    { id: 'secreto5', name: 'Rendija del Viento', mx: 12, my: 3, from: 'cima', back: { x: 44, y: 20 }, weapon: 'sierra', spell: null, lore: 'cima', geo: 110 },
+    { id: 'secreto6', name: 'Estante Prohibido', mx: 11, my: 3, from: 'archivo', back: { x: 4, y: 19 }, weapon: null, spell: 'lluvia', lore: 'archivo', geo: 260, mask: true }
   ];
 
   for (var si = 0; si < secretData.length; si++) {
     var sd = secretData[si];
     var pickups = [{ type: 'geo', amount: sd.geo, x: 24, y: 17 }];
     if (sd.weapon) pickups.push({ type: 'weapon:' + sd.weapon, x: 32, y: 17 });
+    if (sd.spell) pickups.push({ type: 'spell:' + sd.spell, x: 40, y: 15 });
     if (sd.mask) pickups.push({ type: 'mask', x: 36, y: 17 });
     var sroom = W.makeRoom({
       id: sd.id, name: sd.name, zone: 'secreto', mapX: sd.mx, mapY: sd.my,

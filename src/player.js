@@ -21,6 +21,17 @@
     this.ownedWeapons = ['una'];
     this.weapon = 'una';
     this.weaponIndex = 0;
+    this.ownedSpells = ['espiritu'];
+    this.spell = 'espiritu';
+    this.spellIndex = 0;
+    this.spellShieldT = 0;
+    this.parryT = 0;
+    this.parryCd = 0;
+    this.parrySuccessT = 0;
+    this.parryDir = 1;
+    this.combo = 0;
+    this.comboT = 0;
+    this.heavy = false;
     this.abilities = { dash: false, walljump: false, doublejump: false };
     this.ownedCharms = [];
     this.equipped = [];
@@ -84,6 +95,33 @@
     return true;
   };
 
+  Player.prototype.spellDef = function () {
+    return SC.spellById[this.spell] || SC.spellById.espiritu;
+  };
+
+  Player.prototype.ownSpell = function (id) {
+    if (!SC.spellById[id] || this.ownedSpells.indexOf(id) >= 0) return false;
+    this.ownedSpells.push(id);
+    this.spellIndex = this.ownedSpells.length - 1;
+    this.spell = id;
+    return true;
+  };
+
+  Player.prototype.selectSpell = function (id) {
+    var at = this.ownedSpells.indexOf(id);
+    if (at < 0) return false;
+    this.spell = id;
+    this.spellIndex = at;
+    return true;
+  };
+
+  Player.prototype.cycleSpell = function (dir) {
+    if (this.ownedSpells.length < 2) return false;
+    this.spellIndex = (this.spellIndex + (dir || 1) + this.ownedSpells.length) % this.ownedSpells.length;
+    this.spell = this.ownedSpells[this.spellIndex];
+    return true;
+  };
+
   Player.prototype.gainSoul = function (amount) {
     var mult = this.hasCharm('glutton') ? 1.7 : 1;
     this.soul = SC.clamp(this.soul + amount * mult, 0, this.maxSoul);
@@ -106,10 +144,19 @@
   };
 
   Player.prototype.damage = function (dmg, fromX) {
-    if (this.invuln > 0 || this.dead || this.sitting || this.inDialog) return false;
+    if (this.dead || this.sitting || this.inDialog) return false;
+    if (this.parryT > 0 && (fromX === undefined || SC.sign(fromX - (this.x + this.w / 2)) === this.parryDir || fromX < this.x)) {
+      if (this.game) this.game.onParry(this, fromX, dmg);
+      return false;
+    }
+    if (this.invuln > 0) return false;
     if (this.hasCharm('thorns')) this.thornsReady = true;
     dmg = Math.max(0, Math.round(dmg * (SC.DIFFICULTY_MULT || 1)));
     if (dmg <= 0) return false;
+    if (this.spellShieldT > 0) {
+      dmg = Math.round(dmg * 0.3);
+      if (dmg <= 0) { this.invuln = 0.22; SC.Audio.play('barrier'); return false; }
+    }
     var w = this.weaponDef();
     if (w.kind === 'shield' && this.attackT > 0) {
       dmg = Math.round(dmg * (1 - (w.block || 0.5)));
@@ -134,6 +181,7 @@
   };
 
   Player.prototype.update = function (dt, game) {
+    this.game = game;
     this.updateTimers(dt);
     this.anim += dt;
     if (this.attackT > 0) this.attackT -= dt;
@@ -145,6 +193,14 @@
     if (this.wallLock > 0) this.wallLock -= dt;
     if (this.wallSlide > 0) this.wallSlide -= dt;
     if (this.hurtT > 0) this.hurtT -= dt;
+    if (this.parryT > 0) this.parryT -= dt;
+    if (this.parryCd > 0) this.parryCd -= dt;
+    if (this.parrySuccessT > 0) this.parrySuccessT -= dt;
+    if (this.spellShieldT > 0) this.spellShieldT -= dt;
+    if (this.comboT > 0) {
+      this.comboT -= dt;
+      if (this.comboT <= 0) { this.combo = 0; this.heavy = false; }
+    }
 
     if (this.dead) { this.deathT += dt; this.vy = Math.min(this.vy + P.GRAV * dt, P.MAX_FALL); SC.Physics.move(this, game.room, dt); return; }
     if (this.sitting || this.inDialog) {
@@ -233,12 +289,32 @@
       }
     }
 
+    if (I.justPressed('spellcycle')) {
+      if (this.cycleSpell(I.isDown('left') ? -1 : 1)) {
+        SC.Audio.play('menu');
+        game.toastMessage(this.spellDef().name, 1.4);
+      }
+    }
+
+    if (I.justPressed('parry') && this.parryCd <= 0 && this.dashT <= 0 && !this.sitting && !this.inDialog) {
+      this.parryT = 0.22;
+      this.parryCd = 0.52;
+      this.parryDir = this.dir;
+      this.parrySuccessT = 0;
+      SC.Audio.play('parry');
+      game.burst(this.x + 11 + this.dir * 14, this.y + 15, SC.PAL.pale, 6, 80);
+    }
+
     if (I.justPressed('attack') && this.attackCd <= 0 && this.dashT <= 0) {
       var w = this.weaponDef();
-      var swingTime = w.speed || P.ATTACK_TIME;
+      this.combo = this.comboT > 0 ? this.combo + 1 : 1;
+      this.comboT = 0.9;
+      this.heavy = this.combo % 3 === 0;
+      var swingTime = (w.speed || P.ATTACK_TIME) * (this.heavy ? 1.25 : 1);
       this.attackT = swingTime;
       this.attackWindow = swingTime;
-      this.attackCd = swingTime + 0.06;
+      this.attackCd = swingTime + 0.06 + (this.heavy ? 0.1 : 0);
+      if (this.heavy) game.shake(2);
       this.attackHits = [];
       this.attackKind = I.isDown('down') ? 'down' : I.isDown('up') ? 'up' : 'side';
       if (this.attackKind === 'down' && !this.onGround) this.vy = Math.max(this.vy, 200);
@@ -262,16 +338,8 @@
       } else SC.Audio.play('swing');
     }
 
-    if (I.justPressed('spell') && this.spellCd <= 0 && this.soul >= P.SPELL_COST && this.dashT <= 0) {
-      this.soul -= P.SPELL_COST;
-      this.spellCd = 0.42;
-      game.spawnProjectile({
-        x: this.x + this.w / 2 + this.dir * 12, y: this.y + 12,
-        vx: this.dir * 420, vy: 0, dmg: 2 + this.nail - 1,
-        type: 'nail', owner: 'player', life: 1.6, w: 18, h: 16
-      });
-      game.burst(this.x + 11 + this.dir * 18, this.y + 14, SC.PAL.pale, 10, 130);
-      SC.Audio.play('spell');
+    if (I.justPressed('spell') && this.spellCd <= 0 && this.dashT <= 0) {
+      game.castSpell(this);
     }
 
     if (I.justPressed('heal') && this.soul >= P.HEAL_COST && this.health < this.maxHealth && this.healT <= 0 && this.onGround) {
@@ -351,6 +419,26 @@
       for (var i = 1; i <= 3; i++) {
         ctx.beginPath(); ctx.moveTo(-i * 12 - 6, -8 + i * 2); ctx.lineTo(-i * 12 - 6, 12 - i * 2); ctx.stroke();
       }
+    }
+    if (this.spellShieldT > 0) {
+      ctx.strokeStyle = SC.shade('#8b6fc4', 0.45 + Math.sin(this.anim * 8) * 0.12);
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 30 + Math.sin(this.anim * 5) * 2, 0, 6.283); ctx.stroke();
+    }
+    if (this.parryT > 0) {
+      ctx.strokeStyle = SC.PAL.pale; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(this.dir * 18, -1, 16, -1.1, 1.1); ctx.stroke();
+      ctx.strokeStyle = SC.shade(SC.PAL.gold, 0.45); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(this.dir * 18, -1, 22, -1.3, 1.3); ctx.stroke();
+    }
+    if (this.parrySuccessT > 0) {
+      ctx.strokeStyle = SC.shade(SC.PAL.gold, this.parrySuccessT * 2.4);
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 24 + (0.3 - this.parrySuccessT) * 70, 0, 6.283); ctx.stroke();
+    }
+    if (this.heavy && this.attackT > 0) {
+      ctx.strokeStyle = SC.shade(SC.PAL.gold, 0.5); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 25, 0, 6.283); ctx.stroke();
     }
     ctx.restore();
   };

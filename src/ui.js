@@ -57,6 +57,9 @@
       }
       UI.text(ctx, 'GEO ' + p.geo, 26, 70, 13, SC.PAL.gold, 'left', true);
       UI.text(ctx, 'Q · ' + p.weaponDef().name.toUpperCase(), SC.VIEW_W - 24, 70, 12, p.weaponDef().color, 'right', true);
+      UI.text(ctx, 'T · ' + p.spellDef().name.toUpperCase(), SC.VIEW_W - 24, 88, 11, p.spellDef().color, 'right');
+      UI.text(ctx, p.parryCd > 0 ? 'F ' + p.parryCd.toFixed(1) : 'F PARRY', SC.VIEW_W - 24, 104, 10,
+        p.parryCd > 0 ? '#6d7480' : SC.PAL.gold, 'right');
       var icons = '';
       if (p.abilities.dash) icons += '◈ ';
       if (p.abilities.doublejump) icons += '⇈ ';
@@ -114,9 +117,7 @@
 
     drawTitle: function (ctx, game) {
       var t = game.time;
-      var g = ctx.createLinearGradient(0, 0, 0, SC.VIEW_H);
-      g.addColorStop(0, '#0b1019'); g.addColorStop(0.65, '#15101c'); g.addColorStop(1, '#07080d');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+      SC.Art.drawTitle(ctx, game);
       for (var i = 0; i < 44; i++) {
         var px = (i * 137.5 + Math.sin(t * 0.3 + i) * 30) % SC.VIEW_W;
         var py = (i * 91.7 + t * (6 + i % 5)) % SC.VIEW_H;
@@ -149,8 +150,8 @@
         UI.text(ctx, (sel ? '▸ ' : '  ') + opts[o].label, SC.VIEW_W / 2, 279 + o * 42,
           18, sel ? '#f0ecdf' : '#8d929d', 'center', sel);
       }
-      UI.text(ctx, 'WASD / FLECHAS mover  ·  ESPACIO saltar  ·  J atacar  ·  K esprintar  ·  L hechizo  ·  H curar', SC.VIEW_W / 2, SC.VIEW_H - 38, 11, '#6d7480', 'center');
-      UI.text(ctx, 'M mapa  ·  ESC pausa  ·  O sonido  ·  mando compatible', SC.VIEW_W / 2, SC.VIEW_H - 20, 11, '#5b626d', 'center');
+      UI.text(ctx, 'WASD mover  ·  ESPACIO saltar  ·  J atacar  ·  F parry  ·  T cambiar hechizo  ·  L lanzar  ·  H curar', SC.VIEW_W / 2, SC.VIEW_H - 38, 11, '#6d7480', 'center');
+      UI.text(ctx, 'Q arma  ·  K esprintar  ·  M mapa  ·  ESC pausa  ·  O sonido  ·  U pantalla completa', SC.VIEW_W / 2, SC.VIEW_H - 20, 11, '#5b626d', 'center');
     },
 
     drawMiniMap: function (ctx, game) {
@@ -323,15 +324,15 @@
           UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  ENTER equipar  ·  Q cambiar en juego', 100, SC.VIEW_H - 82, 11, SC.PAL.ash);
         }
       } else if (game.ui.tab === 3) {
-        var spells = [
-          { name: 'ESPÍRITU VENGATIVO', cost: 33, desc: 'Lanza un alma que atraviesa el vacío. (L)' },
-          { name: 'CURAR', cost: 33, desc: 'Restaura una máscara en tierra firme. (H)' },
-          { name: 'ARMA EQUIPADA', cost: 0, desc: p.weaponDef().desc + ' (Q cambia)' }
-        ];
-        for (var s = 0; s < spells.length; s++) {
-          UI.text(ctx, spells[s].name, cx, cy + s * 68, 15, SC.PAL.pale, 'left', true);
-          UI.text(ctx, spells[s].cost ? 'Coste: ' + spells[s].cost + ' alma' : 'Sin coste', cx, cy + s * 68 + 20, 11, SC.PAL.gold);
-          UI.text(ctx, spells[s].desc, cx, cy + s * 68 + 40, 11, SC.PAL.ash);
+        UI.text(ctx, 'HECHIZOS (' + p.ownedSpells.length + ' / ' + SC.SPELLS.length + ')', cx, cy, 15, SC.PAL.pale, 'left', true);
+        UI.text(ctx, 'L lanzar  ·  T cambiar  ·  F parry  ·  H curar', cx, cy + 22, 10, SC.PAL.ash);
+        for (var s = 0; s < SC.SPELLS.length; s++) {
+          var sp = SC.SPELLS[s];
+          var known = p.ownedSpells.indexOf(sp.id) >= 0;
+          var active = p.spell === sp.id;
+          UI.text(ctx, (active ? '◆ ' : known ? '◇ ' : '· ') + (known ? sp.name : '???'),
+            cx, cy + 54 + s * 26, 12, active ? sp.color : known ? SC.PAL.bone : '#565c66', 'left', active);
+          if (known) UI.text(ctx, 'Coste ' + sp.cost + '  ·  ' + sp.desc.slice(0, 42), cx + 12, cy + 68 + s * 26, 9, SC.PAL.ash);
         }
         UI.text(ctx, 'HECHIZOS / FRANJAS', 520, cy, 14, SC.PAL.violet, 'left', true);
         UI.text(ctx, 'Huecos: ' + p.notches + '  ·  ENTER equipar o retirar', 520, cy + 26, 11, SC.PAL.ash);
@@ -371,11 +372,11 @@
         'A D / FLECHAS — caminar',
         'ESPACIO / Z — saltar (mantén para saltar más alto)',
         'J / X — atacar  ·  ARRIBA+J — arriba  ·  ABAJO+J — pogo',
-        'Q — cambiar de arma  ·  K / SHIFT — esprintar',
-        'L / C — Espíritu vengativo  ·  H / V — curar',
+        'Q — cambiar de arma  ·  T — cambiar hechizo  ·  K / SHIFT — esprintar',
+        'L / C — lanzar hechizo  ·  H / V — curar  ·  F — parry',
         'E / ENTER — interactuar, leer, sentarse, secretos',
-        'M — mapa  ·  ESC / P — pausa  ·  O — sonido  ·  R — borrar partida (menú)',
-        'Mando: A saltar, X atacar, B esprintar, Y hechizo, LB interactuar, RB arma'
+        'M — mapa  ·  ESC / P — pausa  ·  O — sonido  ·  U — pantalla completa  ·  R — borrar partida (menú)',
+        'Mando: A saltar, X atacar, B esprintar, Y hechizo, LB interactuar, RB curar, LT arma, RT parry, R3 hechizo'
       ];
       for (var q = 0; q < controls.length; q++) {
         UI.text(ctx, controls[q], x, y + q * 32, 13, q % 2 === 0 ? SC.PAL.bone : SC.PAL.ash);

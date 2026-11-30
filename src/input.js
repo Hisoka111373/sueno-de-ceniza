@@ -13,7 +13,8 @@
     KeyH: 'heal', KeyV: 'heal',
     KeyE: 'interact', Enter: 'interact',
     KeyM: 'map', Escape: 'pause', KeyP: 'pause',
-    KeyQ: 'weapon', KeyR: 'erase', KeyO: 'sound', KeyF: 'fullscreen'
+    KeyQ: 'weapon', KeyR: 'erase', KeyO: 'sound',
+    KeyF: 'parry', KeyT: 'spellcycle', KeyU: 'fullscreen'
   };
 
   var INPUT = {
@@ -37,7 +38,7 @@
         padState.up = ay < -0.45 || gp.buttons[12] && gp.buttons[12].pressed;
         padState.down = ay > 0.45 || gp.buttons[13] && gp.buttons[13].pressed;
         padState.jump = gp.buttons[0] && gp.buttons[0].pressed;
-        padState.dash = gp.buttons[1] && gp.buttons[1].pressed || gp.buttons[7] && gp.buttons[7].pressed;
+        padState.dash = gp.buttons[1] && gp.buttons[1].pressed;
         padState.attack = gp.buttons[2] && gp.buttons[2].pressed;
         padState.spell = gp.buttons[3] && gp.buttons[3].pressed;
         padState.heal = gp.buttons[5] && gp.buttons[5].pressed;
@@ -45,8 +46,10 @@
         padState.pause = gp.buttons[9] && gp.buttons[9].pressed;
         padState.map = gp.buttons[8] && gp.buttons[8].pressed;
         padState.weapon = gp.buttons[6] && gp.buttons[6].pressed;
+        padState.parry = gp.buttons[7] && gp.buttons[7].pressed;
+        padState.spellcycle = gp.buttons[11] && gp.buttons[11].pressed;
       }
-      var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen', 'weapon', 'erase'];
+      var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen', 'weapon', 'erase', 'parry', 'spellcycle'];
       for (var n = 0; n < names.length; n++) {
         var name = names[n];
         var keyboard = !!INPUT.rawDown[name];

@@ -85,6 +85,11 @@
         case 'die': AUDIO.tone(220, 0.9, 'sine', 0.22, 45); break;
         case 'soul': AUDIO.tone(680, 0.24, 'sine', 0.16, 940); break;
         case 'spell': AUDIO.tone(520, 0.32, 'triangle', 0.18, 130); AUDIO.burst(0.25, 0.18, 1800); break;
+        case 'parry': AUDIO.tone(1180, 0.16, 'square', 0.16, 620); AUDIO.tone(1760, 0.22, 'sine', 0.12, 1180, 0.04); AUDIO.burst(0.12, 0.2, 3200); break;
+        case 'fire': AUDIO.burst(0.34, 0.22, 720); AUDIO.tone(180, 0.3, 'sawtooth', 0.1, 90); break;
+        case 'thunder': AUDIO.burst(0.16, 0.26, 2600); AUDIO.tone(110, 0.32, 'square', 0.16, 55); break;
+        case 'blink': AUDIO.tone(760, 0.14, 'sine', 0.12, 1520); break;
+        case 'barrier': AUDIO.tone(330, 0.5, 'triangle', 0.13, 660); break;
         case 'heal': AUDIO.tone(390, 0.45, 'sine', 0.14, 780); break;
         case 'pickup': AUDIO.tone(660, 0.18, 'triangle', 0.18, 990); AUDIO.tone(990, 0.22, 'sine', 0.1, 1320, 0.08); break;
         case 'geo': AUDIO.tone(880, 0.09, 'square', 0.07, 1180); break;
