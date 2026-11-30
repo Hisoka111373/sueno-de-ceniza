@@ -38,3 +38,46 @@ body { display: flex; align-items: center; justify-content: center; }
   background: repeating-linear-gradient(to bottom, rgba(255,255,255,.055) 0 1px, transparent 1px 3px);
   mix-blend-mode: overlay;
 }
+
+#touch { display: none; position: absolute; inset: 0; pointer-events: none; }
+body.touch #touch { display: block; }
+#touch .touch-btn {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border: 1px solid rgba(216,210,192,.35);
+  background: rgba(12,18,26,.42);
+  color: rgba(230,225,210,.82);
+  font: 700 clamp(8px, 1.5vw, 14px)/1 "Trebuchet MS", system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-shadow: 0 2px 10px rgba(0,0,0,.45);
+}
+#touch .touch-btn.active { background: rgba(122,214,208,.34); border-color: rgba(122,214,208,.8); color: #fff; }
+.touch-dpad { position: absolute; left: 3%; bottom: 5%; width: 30%; height: 38%; }
+.touch-dpad .dpad-btn { position: absolute; border-radius: 10px; font-size: clamp(12px, 2.4vw, 20px); }
+.touch-dpad .up { left: 36%; top: 0; width: 28%; height: 34%; }
+.touch-dpad .down { left: 36%; bottom: 0; width: 28%; height: 34%; }
+.touch-dpad .left { left: 4%; top: 33%; width: 28%; height: 34%; }
+.touch-dpad .right { right: 4%; top: 33%; width: 28%; height: 34%; }
+.touch-actions {
+  position: absolute;
+  right: 2.5%;
+  bottom: 5%;
+  width: 42%;
+  height: 30%;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 2%;
+}
+.touch-actions .act-btn { border-radius: 50%; }
+.touch-actions .jump { background: rgba(122,214,208,.20); }
+.touch-actions .attack { background: rgba(224,182,97,.20); }
+.touch-actions .spell { background: rgba(139,111,196,.22); }
+.touch-actions .heal { background: rgba(209,91,99,.20); }
+.touch-actions .pause { background: rgba(90,96,110,.28); }
+.touch-actions .map { background: rgba(80,120,150,.24); }

@@ -38,6 +38,7 @@
     this.deathWait = 0;
     this.endingT = 0;
     this.endingFinal = false;
+    this.endingDawn = false;
     this.slot = 1;
     this.options = this.loadOptions();
     this.saveOptions();
@@ -47,6 +48,7 @@
     this.fromTitle = false;
     this.titleOptions = [];
     this.shopItems = [];
+    this.shopPage = 0;
     this.updateTitleOptions();
     this.bindLoop();
   }
@@ -54,7 +56,7 @@
   Game.prototype.blankSave = function () {
     return {
       version: 1, room: 'santuario', x: 4 * T, y: 20 * T,
-      health: 5, maxHealth: 5, soul: 0, maxSoul: 100,
+      health: 6, maxHealth: 6, soul: 0, maxSoul: 100,
       geo: 0, nail: 1,
       ownedWeapons: ['una'], weapon: 'una',
       ownedSpells: ['espiritu'], spell: 'espiritu',
@@ -149,7 +151,6 @@
     if (!this.save.secretsFound) this.save.secretsFound = {};
     this.player = new SC.Player(s.x, s.y);
     var p = this.player;
-    p.maxHealth = s.maxHealth || 5; p.health = s.health || p.maxHealth;
     p.maxSoul = s.maxSoul || 100; p.soul = s.soul || 0;
     p.geo = s.geo || 0; p.nail = s.nail || 1;
     p.ownedWeapons = (s.ownedWeapons || ['una']).slice();
@@ -164,6 +165,8 @@
     p.ownedCharms = (s.ownedCharms || []).slice();
     p.equipped = (s.equipped || []).slice();
     p.notches = s.notches || 3;
+    p.maxHealth = Math.max(1, (s.maxHealth || 6) - (p.hasCharm('heart') ? 1 : 0));
+    p.health = SC.clamp(s.health || p.healthCap(), 1, p.healthCap());
     this.enterRoom(s.room || 'santuario', { x: s.x, y: s.y }, true);
     if (s.shade && s.shade.room === this.room.id) {
       this.shade = new Ent.Shade({ x: s.shade.x, y: s.shade.y, geo: s.shade.geo });
@@ -174,6 +177,7 @@
     this.deathFade = 0;
     this.endingT = 0;
     this.endingFinal = false;
+    this.endingDawn = false;
     this.toastMessage(fresh ? 'El sueño comienza. Busca el banco y siéntate.' : 'Bienvenido de nuevo.');
   };
 
@@ -208,8 +212,14 @@
     }
     for (var i = 0; i < room.enemies.length; i++) {
       var e = room.enemies[i];
-      this.enemies.push(new Ent.Enemy({ kind: e.type, x: e.x, y: e.y, dir: e.dir, w: e.type === 'spitter' ? 24 : 26, h: e.type === 'flyer' ? 22 : 22 }));
+      this.enemies.push(new Ent.Enemy({
+        kind: e.type, x: e.x, y: e.y, dir: e.dir,
+        w: e.type === 'spitter' || e.type === 'wisp' ? 24 : e.type === 'sentinel' ? 30 : 26,
+        h: e.type === 'wisp' ? 22 : e.type === 'sentinel' ? 28 : 22,
+        hp: e.hp, damage: e.damage, soul: e.soul, geo: e.geo
+      }));
     }
+    this.roomEnemies = this.enemies.length;
     for (i = 0; i < room.bosses.length; i++) {
       var b = room.bosses[i];
       if (this.save.defeated[b.type]) continue;
@@ -293,7 +303,9 @@
   Game.prototype.spawnProjectile = function (o) { this.projectiles.push(new Ent.Projectile(o)); };
   Game.prototype.spawnEnemy = function (o) {
     this.enemies.push(new Ent.Enemy({
-      kind: o.kind, x: o.x, y: o.y, w: 24, h: 22, geo: o.geo === undefined ? 5 : o.geo
+      kind: o.kind, x: o.x, y: o.y, w: o.kind === 'wisp' ? 24 : 26, h: 22,
+      hp: o.hp || 1, damage: o.damage || 1, soul: o.soul === undefined ? 1 : o.soul,
+      geo: o.geo === undefined ? 5 : o.geo
     }));
   };
 
@@ -380,6 +392,74 @@
         });
       }
       this.audio.play('spell');
+    } else if (sp.id === 'vendaval') {
+      for (i = 0; i < this.enemies.length; i++) {
+        en = this.enemies[i];
+        if (en.dead || SC.dist(en.x, en.y, p.x, p.y) > 150) continue;
+        en.hurt(dmg, SC.sign(en.x - p.x) || p.dir, 330);
+        en.stun = Math.max(en.stun, 0.5);
+      }
+      for (i = 0; i < this.bosses.length; i++) {
+        bo = this.bosses[i];
+        if (!bo.dead && bo.intro <= 0 && SC.dist(bo.x, bo.y, p.x, p.y) < 170) bo.hurt(dmg, p.dir, 70);
+      }
+      p.vy = Math.min(p.vy, -170);
+      this.burst(p.x + 11, p.y + 17, sp.color, 24, 210);
+      this.audio.play('wind');
+    } else if (sp.id === 'ancla') {
+      for (i = 0; i < this.enemies.length; i++) {
+        en = this.enemies[i];
+        if (en.dead || SC.dist(en.x, en.y, p.x, p.y) > 170) continue;
+        en.hurt(dmg, SC.sign(en.x - p.x) || p.dir, 90);
+        en.stun = Math.max(en.stun, 1.3);
+      }
+      for (i = 0; i < this.bosses.length; i++) {
+        bo = this.bosses[i];
+        if (!bo.dead && bo.intro <= 0 && SC.dist(bo.x, bo.y, p.x, p.y) < 190) {
+          bo.hurt(dmg, p.dir, 30);
+          bo.stun = Math.max(bo.stun, 0.7);
+        }
+      }
+      p.invuln = Math.max(p.invuln, 0.35);
+      this.shake(7);
+      this.burst(p.x + 11, p.y + 17, sp.color, 30, 160);
+      this.audio.play('barrier');
+    } else if (sp.id === 'meteoro') {
+      for (i = 0; i < 3; i++) {
+        this.spawnProjectile({
+          x: cx + SC.rand(-70, 70), y: cy - 140 - i * 40,
+          vx: SC.rand(-40, 40), vy: 60, dmg: dmg + 2,
+          type: 'magic', owner: 'player', life: 3.5, w: 22, h: 24,
+          gravity: 360, explode: 3.4, color: sp.color
+        });
+      }
+      this.audio.play('meteor');
+    } else if (sp.id === 'sangre') {
+      var healed = p.heal(1);
+      p.gainSoul(6);
+      this.burst(p.x + 11, p.y + 17, sp.color, 14, 110);
+      if (!healed) this.toastMessage('Ya tienes todas las máscaras.', 1.4);
+      this.audio.play('heal');
+    } else if (sp.id === 'eco') {
+      for (i = 0; i < 3; i++) {
+        this.spawnProjectile({
+          x: cx, y: cy + (i - 1) * 8, vx: p.dir * 260, vy: (i - 1) * 55,
+          dmg: dmg, type: 'nail', owner: 'player', life: 2.4,
+          w: 16, h: 14, pierce: 2, homing: 1.1, color: sp.color
+        });
+      }
+      this.audio.play('spell');
+    } else if (sp.id === 'aurora') {
+      for (i = 0; i < 12; i++) {
+        var aa = (i / 12) * Math.PI * 2;
+        this.spawnProjectile({
+          x: cx, y: cy, vx: Math.cos(aa) * 330, vy: Math.sin(aa) * 330,
+          dmg: dmg, type: 'magic', owner: 'player', life: 1.5,
+          w: 14, h: 14, pierce: 1, color: sp.color
+        });
+      }
+      this.shake(5);
+      this.audio.play('spell');
     }
     this.toastMessage(sp.name, 1.3);
     return true;
@@ -402,7 +482,8 @@
       tx = (pr.x - (p.x + 11)) * p.dir;
       if (tx < -40) continue;
       pr.owner = 'player';
-      pr.vx = -Math.abs(pr.vx || 180) * p.dir * 1.45;
+      var backDir = SC.sign(pr.x + pr.w / 2 - (p.x + p.w / 2)) || p.dir;
+      pr.vx = Math.abs(pr.vx || 180) * backDir * 1.45;
       pr.vy = -Math.abs(pr.vy || 0) * 0.6;
       pr.dmg = Math.max(2, dmg + 1);
       pr.type = 'nail';
@@ -460,7 +541,8 @@
       var e = this.enemies[i];
       if (e.dead || p.attackHits.indexOf(e) >= 0 || !SC.overlap(box, e.box())) continue;
       p.attackHits.push(e);
-      e.hurt(dmg, SC.sign(e.x - p.x) || p.dir, 210);
+      e.hurt(dmg, SC.sign(e.x - p.x) || p.dir, w.kb || 210);
+      if (w.stun) e.stun = Math.max(e.stun, w.stun);
       p.gainSoul(9);
       hitSomething = true;
       this.burst(e.x + e.w / 2, e.y + e.h / 2, SC.PAL.bone, 7, 130);
@@ -472,7 +554,7 @@
       var b = this.bosses[i];
       if (b.dead || b.intro > 0 || p.attackHits.indexOf(b) >= 0 || !SC.overlap(box, b.box())) continue;
       p.attackHits.push(b);
-      b.hurt(dmg, SC.sign(b.x - p.x) || p.dir, 45);
+      b.hurt(dmg, SC.sign(b.x - p.x) || p.dir, w.kb ? w.kb * 0.2 : 45);
       p.gainSoul(10);
       hitSomething = true;
       this.burst(b.x + b.w / 2, b.y + 16, SC.PAL.bone, 8, 140);
@@ -506,16 +588,19 @@
     if (arch && arch.lore && this.save.loreFound) this.save.loreFound[arch.lore] = true;
     var reward = arch && arch.reward;
     var gotWeapon = reward && this.player.ownWeapon(reward);
-    if (b.kind === 'vacio' || b.kind === 'nihil') {
+    var gotSpell = arch && arch.spell && this.player.ownSpell(arch.spell);
+    if (b.kind === 'vacio' || b.kind === 'nihil' || b.kind === 'alba6') {
       this.mode = 'ending';
       this.endingT = 0;
-      this.endingFinal = b.kind === 'nihil';
+      this.endingFinal = b.kind !== 'vacio';
+      this.endingDawn = b.kind === 'alba6';
       this.audio.stopMusic();
     } else {
       var msg = b.kind === 'guardian' ? 'El guardián ha caído. El paso está abierto.' :
         b.kind === 'warden' ? 'El velador ha caído. El trono se abre.' :
         arch ? arch.name + ' ha caído.' : 'El jefe ha caído.';
       if (gotWeapon) msg += ' Arma obtenida: ' + SC.weaponById[reward].name + '.';
+      if (gotSpell) msg += ' Hechizo obtenido: ' + SC.spellById[arch.spell].name + '.';
       this.toastMessage(msg, 4);
     }
     this.saveGame();
@@ -534,7 +619,7 @@
       var names = { dash: 'ESPRINTAR (K)', walljump: 'SALTO DE PARED', doublejump: 'DOBLE SALTO' };
       this.toastMessage('Habilidad obtenida: ' + names[pk.type], 4);
     } else if (pk.type === 'mask') {
-      p.maxHealth += 1; p.health = p.maxHealth;
+      p.maxHealth += 1; p.health = p.healthCap();
       this.save.maxHealth = p.maxHealth;
       this.toastMessage('Una máscara más', 3);
     } else if (pk.type === 'soul') {
@@ -566,7 +651,7 @@
       if (!p.ownsCharm(id)) p.ownedCharms.push(id);
       if (p.equipped.length < p.notches) p.equipped.push(id);
       var charmNames = { thorns: 'Espinas', glutton: 'Glotón', longnail: 'Uña larga', swift: 'Ligereza', heart: 'Corazón' };
-      this.toastMessage('Hechizo obtenido: ' + (charmNames[id] || id), 3.6);
+      this.toastMessage('Franja obtenida: ' + (charmNames[id] || id), 3.6);
     }
     this.saveGame();
   };
@@ -592,7 +677,7 @@
       this.audio.play('door');
       this.save.x = ex.spawn.x; this.save.y = ex.spawn.y;
       this.enterRoom(ex.to, ex.spawn, false);
-      if (this.player.health <= 0) this.player.health = Math.max(1, this.player.maxHealth);
+      if (this.player.health <= 0) this.player.health = Math.max(1, this.player.healthCap());
       return;
     }
   };
@@ -601,8 +686,8 @@
     var p = this.player;
     var box = p.box();
     for (var i = 0; i < this.room.hazards.length; i++) {
-      var shrink = SC.aabb(this.room.hazards[i].x + 4, this.room.hazards[i].y + 7,
-        this.room.hazards[i].w - 8, this.room.hazards[i].h - 7);
+      var hazard = this.room.hazards[i];
+      var shrink = SC.aabb(hazard.x + 3, hazard.y - 3, hazard.w - 6, hazard.h + 5);
       if (SC.overlap(box, shrink)) {
         if (p.damage(1, p.x + p.w / 2 - 4)) {
           p.vy = -280;
@@ -657,7 +742,7 @@
     if (!a) return;
     if (a.type === 'bench') {
       var p = this.player;
-      p.health = p.maxHealth;
+      p.health = p.healthCap();
       p.soul = p.maxSoul;
       p.sitting = true;
       this.save.bench = { room: this.room.id, x: Math.round(p.x), y: Math.round(p.y) };
@@ -697,7 +782,10 @@
         items.push({ id: 'weapon:' + wp.id, name: wp.name, price: wp.price, desc: wp.desc, cls: wp.cls });
       }
     }
-    var spellPrices = { llama: 120, rayo: 180, escudo: 110, parpadeo: 130, lluvia: 210 };
+    var spellPrices = {
+      llama: 120, rayo: 180, escudo: 110, parpadeo: 130, lluvia: 210,
+      vendaval: 140, ancla: 160, meteoro: 220
+    };
     for (var spi = 0; spi < SC.SPELLS.length; spi++) {
       var sp = SC.SPELLS[spi];
       if (spellPrices[sp.id] && p.ownedSpells.indexOf(sp.id) < 0) {
@@ -706,16 +794,26 @@
     }
     this.shopItems = items.filter(function (it) { return !this.save.shopBought[it.id]; }, this);
     if (!this.shopItems.length) this.shopItems = [{ id: 'none', name: 'Nada más en el estante', price: 0, desc: 'Mora se encoge de hombros.' }];
+    this.shopPage = 0;
+    this.ui.shopIndex = SC.clamp(this.ui.shopIndex, 0, this.shopVisible().length - 1);
+  };
+
+  Game.prototype.shopPages = function () {
+    return Math.max(1, Math.ceil(this.shopItems.length / 6));
+  };
+
+  Game.prototype.shopVisible = function () {
+    return this.shopItems.slice(this.shopPage * 6, this.shopPage * 6 + 6);
   };
 
   Game.prototype.buyItem = function () {
-    var it = this.shopItems[this.ui.shopIndex];
+    var it = this.shopVisible()[this.ui.shopIndex];
     if (!it || it.id === 'none') return;
     var p = this.player;
     if (p.geo < it.price) { this.toastMessage('No tienes suficiente geo.', 2); this.audio.play('door'); return; }
     p.geo -= it.price;
     this.save.shopBought[it.id] = true;
-    if (it.id === 'mask') { p.maxHealth++; p.health = p.maxHealth; this.save.maxHealth = p.maxHealth; }
+    if (it.id === 'mask') { p.maxHealth++; p.health = p.healthCap(); this.save.maxHealth = p.maxHealth; }
     if (it.id === 'nail') { p.nail = Math.min(3, p.nail + 1); this.save.nail = p.nail; }
     if (it.id === 'soul') { p.maxSoul += 33; p.soul = p.maxSoul; this.save.maxSoul = p.maxSoul; }
     if (it.id.indexOf('longnail') === 0 || it.id === 'swift' || it.id === 'heart') {
@@ -740,6 +838,7 @@
     if (at >= 0) p.equipped.splice(at, 1);
     else if (p.equipped.length < p.notches) p.equipped.push(id);
     else { this.toastMessage('No tienes huecos suficientes.', 1.8); return; }
+    p.health = Math.min(p.health, p.healthCap());
     this.audio.play('menu');
     this.saveGame();
   };
@@ -763,7 +862,7 @@
   Game.prototype.respawn = function () {
     var p = this.player;
     var bench = this.save.bench;
-    p.health = p.maxHealth;
+    p.health = p.healthCap();
     p.soul = Math.floor(p.maxSoul * 0.5);
     p.dead = false;
     p.deathT = 0;
@@ -773,6 +872,20 @@
     this.deathFade = 0;
     this.toastMessage('Despiertas en el banco. Tu sombra te espera.', 3);
     this.saveGame();
+  };
+
+  Game.prototype.toggleFullscreen = function () {
+    var c = this.canvas;
+    if (!c || typeof document === 'undefined') return;
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        var exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document);
+      } else {
+        var req = c.requestFullscreen || c.webkitRequestFullscreen;
+        if (req) req.call(c);
+      }
+    } catch (e) { /* el navegador puede denegarlo */ }
   };
 
   Game.prototype.bindLoop = function () {
@@ -788,14 +901,15 @@
   };
 
   Game.prototype.update = function (dt) {
-    SC.Input.update();
     this.time += dt;
-    var I = SC.Input;
     if (this.toastT > 0) this.toastT -= dt;
     if (this.lockT > 0) this.lockT -= dt;
     if (this.exitCooldown > 0) this.exitCooldown -= dt;
     if (this.shakeT > 0) { this.shakeT -= dt; if (this.shakeT <= 0) this.shakeAmp = 0; }
     if (this.hitStop > 0) { this.hitStop -= dt; return; }
+    SC.Input.update();
+    var I = SC.Input;
+    if (I.justPressed('fullscreen')) this.toggleFullscreen();
     this.audio.update(dt);
 
     if (this.mode === 'title') {
@@ -809,7 +923,7 @@
         else if (act === 'slots') this.mode = 'slots';
         else if (act === 'options') { this.mode = 'options'; this.optionReturn = 'title'; }
         else if (act === 'codex') { this.mode = 'codex'; this.fromTitle = true; this.ui.tab = 4; }
-        else { this.mode = 'help'; this.fromTitle = true; }
+        else { this.mode = 'help'; this.fromTitle = true; this.ui.tab = 5; }
       }
       if (I.justPressed('sound')) this.audio.toggleMute();
       return;
@@ -879,8 +993,11 @@
     }
 
     if (this.mode === 'shop') {
-      if (I.justPressed('up')) { this.ui.shopIndex = (this.ui.shopIndex + this.shopItems.length - 1) % this.shopItems.length; this.audio.play('menu'); }
-      if (I.justPressed('down')) { this.ui.shopIndex = (this.ui.shopIndex + 1) % this.shopItems.length; this.audio.play('menu'); }
+      var perPage = this.shopVisible().length;
+      if (I.justPressed('up')) { this.ui.shopIndex = (this.ui.shopIndex + perPage - 1) % perPage; this.audio.play('menu'); }
+      if (I.justPressed('down')) { this.ui.shopIndex = (this.ui.shopIndex + 1) % perPage; this.audio.play('menu'); }
+      if (I.justPressed('left') && this.shopPage > 0) { this.shopPage--; this.ui.shopIndex = 0; this.audio.play('menu'); }
+      if (I.justPressed('right') && this.shopPage < this.shopPages() - 1) { this.shopPage++; this.ui.shopIndex = 0; this.audio.play('menu'); }
       if (I.justPressed('interact')) this.buyItem();
       if (I.justPressed('pause') || I.justPressed('map')) { this.mode = 'play'; }
       return;
@@ -949,6 +1066,7 @@
         if (p.damage(e.contactDamage, e.x + e.w / 2)) this.shake(6);
       }
     }
+    this.roomEnemies = this.enemies.length;
     for (i = 0; i < this.bosses.length; i++) {
       var b = this.bosses[i];
       b.update(dt, this);
@@ -968,7 +1086,8 @@
             p.gainSoul(6);
             this.burst(pr.x, pr.y, SC.PAL.pale, 6, 110);
             this.audio.play('hit');
-            if (!pr.pierce) { pr.dead = true; }
+            if (pr.pierce > 0) pr.pierce--;
+            else pr.dead = true;
             break;
           }
         }
@@ -981,8 +1100,28 @@
               this.burst(pr.x, pr.y, SC.PAL.pale, 8, 120);
               this.audio.play('hit');
               if (bo.hp <= 0) this.bossDefeated(bo);
-              pr.dead = true;
+              if (pr.pierce > 0) pr.pierce--;
+              else pr.dead = true;
               break;
+            }
+          }
+        }
+        if (pr.dead && pr.explode) {
+          var radius = pr.explode * 30;
+          this.burst(pr.x, pr.y, pr.color || SC.PAL.gold, 18, 190);
+          this.shake(6);
+          this.audio.play('hit');
+          for (var ex = 0; ex < this.enemies.length; ex++) {
+            var nearby = this.enemies[ex];
+            if (!nearby.dead && SC.dist(pr.x, pr.y, nearby.x, nearby.y) < radius) {
+              nearby.hurt(pr.dmg, SC.sign(nearby.x - pr.x), 180);
+            }
+          }
+          for (var bx = 0; bx < this.bosses.length; bx++) {
+            var nearBoss = this.bosses[bx];
+            if (!nearBoss.dead && nearBoss.intro <= 0 && SC.dist(pr.x, pr.y, nearBoss.x, nearBoss.y) < radius + 20) {
+              nearBoss.hurt(pr.dmg, SC.sign(nearBoss.x - pr.x), 45);
+              if (nearBoss.hp <= 0) this.bossDefeated(nearBoss);
             }
           }
         }
@@ -1043,7 +1182,8 @@
       cruce: ['#2b3038', '#4c5563'], niebla: ['#2a2932', '#4a4959'], cripta: ['#282632', '#51485f'],
       minas: ['#332d2a', '#5d5048'], cima: ['#2d333e', '#556477'], archivo: ['#302c26', '#5a5044'],
       fortaleza: ['#2b2933', '#514b5d'], trono: ['#2a2438', '#574568'],
-      camaras: ['#29243a', '#55476f'], secreto: ['#26313a', '#4c6570']
+      camaras: ['#29243a', '#55476f'], secreto: ['#26313a', '#4c6570'],
+      alba: ['#332c3d', '#6a6279']
     };
     var pal = palette[room.zone] || palette.santuario;
     for (i = 0; i < room.solids.length; i++) {
@@ -1053,6 +1193,16 @@
     for (i = 0; i < room.oneway.length; i++) {
       s = room.oneway[i];
       ctx.fillRect(Math.round(s.x - cam.x), Math.round(s.y - cam.y), s.w, 5);
+    }
+    for (i = 0; i < room.water.length; i++) {
+      s = room.water[i];
+      ctx.fillStyle = 'rgba(80,180,200,' + (0.13 + Math.sin(this.time * 2 + i) * 0.03) + ')';
+      ctx.fillRect(Math.round(s.x - cam.x), Math.round(s.y - cam.y), s.w, s.h);
+      ctx.strokeStyle = 'rgba(160,225,235,0.22)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(s.x - cam.x), Math.round(s.y - cam.y + 3 + Math.sin(this.time * 3) * 2));
+      ctx.lineTo(Math.round(s.x + s.w - cam.x), Math.round(s.y - cam.y + 3 + Math.cos(this.time * 2.6) * 2));
+      ctx.stroke();
     }
     for (i = 0; i < room.hazards.length; i++) {
       s = room.hazards[i];

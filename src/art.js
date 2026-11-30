@@ -14,7 +14,8 @@
     fortaleza: { top: '#1d1a26', bottom: '#08080d', far: '#2a2535', mid: '#3d364b', glow: '#8b6fc4', accent: '#c96a70' },
     trono: { top: '#211632', bottom: '#08060e', far: '#2e2043', mid: '#45315f', glow: '#b58fe0', accent: '#d15b63' },
     camaras: { top: '#1b1530', bottom: '#07060f', far: '#2a2044', mid: '#3d2d5c', glow: '#8b6fc4', accent: '#e5caf7' },
-    secreto: { top: '#14202a', bottom: '#060d11', far: '#1d3440', mid: '#2c4b58', glow: '#7ad6d0', accent: '#e0b661' }
+    secreto: { top: '#14202a', bottom: '#060d11', far: '#1d3440', mid: '#2c4b58', glow: '#7ad6d0', accent: '#e0b661' },
+    alba: { top: '#2a2338', bottom: '#0b0910', far: '#3c3450', mid: '#554a68', glow: '#f0d98d', accent: '#d9b8ff' }
   };
 
   function hash(n) {

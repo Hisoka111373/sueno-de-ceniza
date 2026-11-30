@@ -91,6 +91,8 @@
         case 'blink': AUDIO.tone(760, 0.14, 'sine', 0.12, 1520); break;
         case 'barrier': AUDIO.tone(330, 0.5, 'triangle', 0.13, 660); break;
         case 'heal': AUDIO.tone(390, 0.45, 'sine', 0.14, 780); break;
+        case 'wind': AUDIO.burst(0.42, 0.16, 900); AUDIO.tone(260, 0.5, 'sine', 0.08, 520); break;
+        case 'meteor': AUDIO.burst(0.3, 0.24, 480); AUDIO.tone(120, 0.5, 'sawtooth', 0.14, 60); break;
         case 'pickup': AUDIO.tone(660, 0.18, 'triangle', 0.18, 990); AUDIO.tone(990, 0.22, 'sine', 0.1, 1320, 0.08); break;
         case 'geo': AUDIO.tone(880, 0.09, 'square', 0.07, 1180); break;
         case 'bench': AUDIO.tone(330, 0.5, 'sine', 0.13, 495); AUDIO.tone(495, 0.6, 'sine', 0.09, 660, 0.12); break;
@@ -118,7 +120,10 @@
         cima: [246.94, 293.66, 369.99, 440, 493.88],
         archivo: [174.61, 233.08, 293.66, 349.23, 466.16],
         fortaleza: [138.59, 185, 233.08, 277.18, 369.99],
-        trono: [110, 155.56, 185, 246.94, 311.13]
+        trono: [110, 155.56, 185, 246.94, 311.13],
+        camaras: [123.47, 155.56, 196, 233.08, 293.66],
+        secreto: [196, 246.94, 293.66, 369.99, 440],
+        alba: [261.63, 329.63, 392, 493.88, 587.33]
       };
       var scale = scales[AUDIO.zone] || scales.santuario;
       AUDIO.timer -= dt;

@@ -11,9 +11,9 @@
   SC.PlayerConst = P;
 
   function Player(x, y) {
-    SC.Entities.Actor.call(this, { x: x, y: y, w: 22, h: 34, hp: 5 });
-    this.maxHealth = 5;
-    this.health = 5;
+    SC.Entities.Actor.call(this, { x: x, y: y, w: 22, h: 34, hp: 6 });
+    this.maxHealth = 6;
+    this.health = 6;
     this.maxSoul = 100;
     this.soul = 0;
     this.geo = 0;
@@ -67,6 +67,9 @@
 
   Player.prototype.hasCharm = function (id) { return this.equipped.indexOf(id) >= 0; };
   Player.prototype.ownsCharm = function (id) { return this.ownedCharms.indexOf(id) >= 0; };
+  Player.prototype.healthCap = function () {
+    return this.maxHealth + (this.hasCharm('heart') ? 1 : 0);
+  };
 
   Player.prototype.weaponDef = function () {
     return SC.weaponById[this.weapon] || SC.weaponById.una;
@@ -129,7 +132,7 @@
 
   Player.prototype.heal = function (amount) {
     var before = this.health;
-    this.health = SC.clamp(this.health + amount, 0, this.maxHealth);
+    this.health = SC.clamp(this.health + amount, 0, this.healthCap());
     return this.health - before;
   };
 
@@ -145,13 +148,13 @@
 
   Player.prototype.damage = function (dmg, fromX) {
     if (this.dead || this.sitting || this.inDialog) return false;
-    if (this.parryT > 0 && (fromX === undefined || SC.sign(fromX - (this.x + this.w / 2)) === this.parryDir || fromX < this.x)) {
+    if (this.parryT > 0 && (fromX === undefined || SC.sign(fromX - (this.x + this.w / 2)) === this.parryDir)) {
       if (this.game) this.game.onParry(this, fromX, dmg);
       return false;
     }
     if (this.invuln > 0) return false;
     if (this.hasCharm('thorns')) this.thornsReady = true;
-    dmg = Math.max(0, Math.round(dmg * (SC.DIFFICULTY_MULT || 1)));
+    dmg = dmg <= 0 ? 0 : Math.max(1, Math.round(dmg * (SC.DIFFICULTY_MULT || 1)));
     if (dmg <= 0) return false;
     if (this.spellShieldT > 0) {
       dmg = Math.round(dmg * 0.3);
@@ -321,16 +324,18 @@
       if (w.kind === 'projectile' || w.kind === 'magic') {
         if (!w.cost || this.soul >= w.cost) {
           if (w.cost) this.soul -= w.cost;
-          var count = w.fan || 1;
+          var count = w.radial || w.fan || 1;
           for (var fi = 0; fi < count; fi++) {
             var spread = count > 1 ? (fi - (count - 1) / 2) * 0.28 : 0;
-            var ang = this.dir > 0 ? spread : Math.PI + spread;
+            var ang = w.radial ? (fi / count) * Math.PI * 2 : (this.dir > 0 ? spread : Math.PI + spread);
             var speed = w.pspeed || 420;
             game.spawnProjectile({
               x: this.x + this.w / 2 + this.dir * 12, y: this.y + 12,
               vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
               dmg: w.dmg + this.nail - 1, type: 'nail', owner: 'player',
-              life: 1.6, w: 16, h: 14, pierce: w.pierce || 0, color: w.color
+              life: w.radial ? 1.1 : 1.6, w: 16, h: 14,
+              pierce: w.pierce || 0, homing: w.homing || 0,
+              color: w.color
             });
           }
           SC.Audio.play(w.kind === 'magic' ? 'spell' : 'swing');
@@ -342,7 +347,7 @@
       game.castSpell(this);
     }
 
-    if (I.justPressed('heal') && this.soul >= P.HEAL_COST && this.health < this.maxHealth && this.healT <= 0 && this.onGround) {
+    if (I.justPressed('heal') && this.soul >= P.HEAL_COST && this.health < this.healthCap() && this.healT <= 0 && this.onGround) {
       this.soul -= P.HEAL_COST;
       this.healT = 0.42;
       game.healPending = 0.3;

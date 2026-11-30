@@ -46,14 +46,18 @@
     for (i = 0; i < sT.length; i++) room.solids.push(rect(sT[i][0], 0, sT[i][1] - sT[i][0], 1));
     for (i = 0; i < sB.length; i++) room.solids.push(rect(sB[i][0], h - 2, sB[i][1] - sB[i][0], 2));
 
-    function addRects(list, field) {
+    function addRects(field) {
       var arr = cfg[field] || [];
       for (var j = 0; j < arr.length; j++) room[field].push(rect(arr[j][0], arr[j][1], arr[j][2], arr[j][3]));
     }
-    addRects(null, 'solids');
-    addRects(null, 'oneway');
-    addRects(null, 'hazards');
-    addRects(null, 'water');
+    addRects('solids');
+    addRects('oneway');
+    addRects('hazards');
+    addRects('water');
+    if (cfg.floors) {
+      room.solids = room.solids.filter(function (s) { return s.y !== (h - 2) * T; });
+      for (var f = 0; f < cfg.floors.length; f++) room.solids.push(rect(cfg.floors[f][0], cfg.floors[f][1], cfg.floors[f][2], cfg.floors[f][3]));
+    }
 
     for (i = 0; i < exits.length; i++) {
       var ex = exits[i];
@@ -71,7 +75,11 @@
     }
     room.benches = (cfg.benches || []).map(function (b) { return { x: b.x * T, y: b.y * T }; });
     room.enemies = (cfg.enemies || []).map(function (e) {
-      return { type: e.type, x: e.x * T, y: e.y * T, dir: e.dir || 1 };
+      return {
+        type: e.type, x: e.x * T, y: e.y * T, dir: e.dir || 1,
+        hp: e.hp || 1, damage: e.damage || 1, soul: e.soul || 1,
+        geo: e.geo === undefined ? 5 : e.geo
+      };
     });
     room.pickups = (cfg.pickups || []).map(function (p) {
       return { type: p.type, x: p.x * T, y: p.y * T, amount: p.amount || 0 };
@@ -93,6 +101,7 @@
       };
     });
     room.lore = (cfg.lore || []).slice();
+    room.hint = cfg.hint || null;
     return room;
   }
 

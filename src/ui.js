@@ -39,7 +39,7 @@
 
     drawHUD: function (ctx, game) {
       var p = game.player;
-      for (var i = 0; i < p.maxHealth; i++) {
+      for (var i = 0; i < p.healthCap(); i++) {
         UI.mask(ctx, 26 + i * 21, 28, i < p.health, 0.92);
       }
       var bx = 26, by = 48, bw = 150, bh = 9;
@@ -66,7 +66,7 @@
       if (p.abilities.walljump) icons += '↟';
       UI.text(ctx, icons, 26, 88, 15, SC.shade(SC.PAL.pale, 0.85), 'left');
       if (p.equipped.length) {
-        UI.text(ctx, 'HECHIZOS: ' + p.equipped.join(' · '), SC.VIEW_W - 24, 26, 11, SC.shade(SC.PAL.violet, 0.9), 'right');
+        UI.text(ctx, 'FRANJAS: ' + p.equipped.join(' · '), SC.VIEW_W - 24, 26, 11, SC.shade(SC.PAL.violet, 0.9), 'right');
       }
       if (game.roomEnemies > 0 || game.room.bosses.length) {
         UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
@@ -140,6 +140,7 @@
       ctx.fillStyle = 'rgba(8,10,15,0.45)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
       UI.text(ctx, 'SUEÑO DE CENIZA', SC.VIEW_W / 2, 138, 52, '#e6e1d2', 'center', true);
       UI.text(ctx, 'un metroidvania de cenizas y sombras', SC.VIEW_W / 2, 185, 15, SC.shade(SC.PAL.pale, 0.75), 'center');
+      UI.text(ctx, 'v' + SC.VERSION + ' · ACTO III', SC.VIEW_W / 2, 210, 11, SC.shade(SC.PAL.gold, 0.75), 'center');
       var opts = game.titleOptions;
       for (var o = 0; o < opts.length; o++) {
         var sel = o === game.ui.index;
@@ -330,9 +331,11 @@
           var sp = SC.SPELLS[s];
           var known = p.ownedSpells.indexOf(sp.id) >= 0;
           var active = p.spell === sp.id;
+          var sx = cx + Math.floor(s / 6) * 190;
+          var sy = cy + 52 + (s % 6) * 26;
           UI.text(ctx, (active ? '◆ ' : known ? '◇ ' : '· ') + (known ? sp.name : '???'),
-            cx, cy + 54 + s * 26, 12, active ? sp.color : known ? SC.PAL.bone : '#565c66', 'left', active);
-          if (known) UI.text(ctx, 'Coste ' + sp.cost + '  ·  ' + sp.desc.slice(0, 42), cx + 12, cy + 68 + s * 26, 9, SC.PAL.ash);
+            sx, sy, 12, active ? sp.color : known ? SC.PAL.bone : '#565c66', 'left', active);
+          if (known) UI.text(ctx, sp.cost + ' alma', sx + 166, sy, 10, SC.PAL.ash, 'right');
         }
         UI.text(ctx, 'HECHIZOS / FRANJAS', 520, cy, 14, SC.PAL.violet, 'left', true);
         UI.text(ctx, 'Huecos: ' + p.notches + '  ·  ENTER equipar o retirar', 520, cy + 26, 11, SC.PAL.ash);
@@ -433,7 +436,7 @@
       UI.panel(ctx, 150, 70, 660, 400, 0.95, SC.PAL.gold);
       UI.text(ctx, 'MORA, LA RECOLECTORA', SC.VIEW_W / 2, 108, 22, SC.PAL.gold, 'center', true);
       UI.text(ctx, '"Todo tiene un precio, hasta el descanso."', SC.VIEW_W / 2, 138, 13, SC.PAL.ash, 'center');
-      var items = game.shopItems;
+      var items = game.shopVisible();
       for (var i = 0; i < items.length; i++) {
         var it = items[i];
         var y = 176 + i * 52;
@@ -444,8 +447,10 @@
         UI.text(ctx, bought ? 'VENDIDO' : it.price + ' geo', 760, y, 14, bought ? '#565c66' : SC.PAL.gold, 'right');
         UI.text(ctx, it.desc, 216, y + 19, 11, '#7d848e');
       }
-      UI.text(ctx, 'Tu geo: ' + game.player.geo, 196, 430, 14, SC.PAL.gold, 'left', true);
-      UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  ENTER comprar  ·  ESC salir', 764, 430, 11, SC.PAL.ash, 'right');
+      UI.text(ctx, 'Página ' + (game.shopPage + 1) + ' / ' + game.shopPages(), 196, 430, 12, SC.PAL.ash, 'left');
+      UI.text(ctx, 'Tu geo: ' + game.player.geo, 480, 430, 14, SC.PAL.gold, 'center', true);
+      UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  IZQ/DER cambiar página  ·  ENTER comprar  ·  ESC salir',
+        SC.VIEW_W / 2, 452, 10, SC.PAL.ash, 'center');
     },
 
     drawGameOver: function (ctx, game) {
@@ -459,7 +464,18 @@
     drawEnding: function (ctx, game) {
       var t = game.endingT;
       ctx.fillStyle = '#080a10'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
-      var lines = game.endingFinal ? [
+      var lines = game.endingDawn ? [
+        'El sol prestado se apaga.',
+        'No era un amanecer: era todo lo que recordabas brillando a la vez.',
+        'La semilla gris florece en nombres que ya no duelen.',
+        'Despiertas con las manos llenas de ceniza y algo parecido a luz.',
+        '',
+        'SUEÑO DE CENIZA · EL ALBA QUE SE QUEDA',
+        'Tiempo: ' + SC.formatTime(game.save.playTime) + '   ·   Geo: ' + game.player.geo,
+        'Gracias por cargar con todo.',
+        '',
+        'ENTER — volver al título'
+      ] : game.endingFinal ? [
         'El último eco se calla.',
         'No porque haya muerto, sino porque alguien lo ha escuchado.',
         'Quince cámaras vuelven al sueño.',
@@ -486,8 +502,8 @@
         var a = SC.clamp((t - i * 0.9) * 1.5, 0, 1);
         if (a <= 0) continue;
         ctx.globalAlpha = a;
-        UI.text(ctx, lines[i], SC.VIEW_W / 2, 110 + i * 42, i === 4 ? 30 : 16,
-          i === 4 ? SC.PAL.pale : SC.PAL.bone, 'center', i === 4);
+        UI.text(ctx, lines[i], SC.VIEW_W / 2, 110 + i * 42, i === 5 ? 26 : 16,
+          i === 5 ? SC.PAL.pale : SC.PAL.bone, 'center', i === 5);
       }
       ctx.globalAlpha = 1;
     }
