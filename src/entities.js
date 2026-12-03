@@ -2,8 +2,11 @@
   'use strict';
 
   var Physics = {
+    colliders: function (room) {
+      return (room.movers && room.movers.length) ? room.solids.concat(room.movers) : room.solids;
+    },
     move: function (a, room, dt) {
-      var solids = room.solids;
+      var solids = Physics.colliders(room);
       var prevBottom = a.y + a.h;
       a.onGround = false;
       a.onWall = 0;
@@ -40,8 +43,9 @@
     },
     groundAhead: function (a, room, dir) {
       var probe = SC.aabb(a.x + (dir > 0 ? a.w + 2 : -6), a.y + a.h - 2, 4, 8);
-      for (var i = 0; i < room.solids.length; i++) {
-        if (SC.overlap(probe, room.solids[i])) return true;
+      var solids = Physics.colliders(room);
+      for (var i = 0; i < solids.length; i++) {
+        if (SC.overlap(probe, solids[i])) return true;
       }
       return false;
     }
@@ -92,6 +96,11 @@
     this.chargeCd = SC.rand(0.8, 1.8);
     this.dashT = 0;
     this.anim = SC.rand(0, 6);
+    this.windup = 0;
+    this.telegraph = 0;
+    this.diveT = 0;
+    this.lungeCd = SC.rand(0.5, 1.4);
+    this.orbit = SC.rand(0, 6.283);
   }
   Enemy.prototype = Object.create(Actor.prototype);
   Enemy.prototype.constructor = Enemy;
@@ -102,77 +111,150 @@
     var p = game.player;
     var room = game.room;
     this.anim += dt * 6;
-    var dx = p.x - this.x, dy = p.y - this.y;
+    var dx = (p.x + p.w / 2) - (this.x + this.w / 2);
+    var dy = (p.y + p.h / 2) - (this.y + this.h / 2);
     var dist = Math.hypot(dx, dy);
-    if (dist < 300) this.aggro = 3; else this.aggro = Math.max(0, this.aggro - dt);
+    var sight = this.kind === 'lurker' ? 170 : 340;
+    if (dist < sight && !p.dead) this.aggro = 2.5; else this.aggro = Math.max(0, this.aggro - dt);
     if (this.stun > 0) { Physics.move(this, room, dt); return; }
+    var face = SC.sign(dx) || this.dir;
 
     switch (this.kind) {
       case 'crawler':
-        this.vx = this.dir * 42;
-        if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
-        if (this.aggro > 0 && Math.abs(dy) < 40) this.dir = SC.sign(dx) || this.dir;
+        var patrol = this.aggro > 0 ? 80 : 42;
+        this.vx = SC.approach(this.vx, this.dir * patrol, 240 * dt);
+        if (this.onGround && (!Physics.groundAhead(this, room, this.dir) || this.onWall)) this.dir *= -1;
+        if (this.aggro > 0 && Math.abs(dy) < 52 && Physics.groundAhead(this, room, face)) this.dir = face;
         this.vy = Math.min(this.vy + 900 * dt, 460);
         break;
       case 'hopper':
         if (this.onGround) {
-          this.vx = SC.approach(this.vx, this.aggro > 0 ? SC.sign(dx) * 88 : this.dir * 52, 260 * dt);
+          var hopTarget = (this.aggro > 0 ? face : this.dir) * (this.aggro > 0 ? 96 : 50);
+          this.vx = SC.approach(this.vx, hopTarget, 280 * dt);
           this.timer -= dt;
-          if (this.timer <= 0) { this.vy = -290; this.timer = SC.rand(0.9, 1.5); }
-        } else this.vx = SC.approach(this.vx, 0, 40 * dt);
+          if (this.timer <= 0) {
+            this.vy = (this.aggro > 0 && dy < -30) ? -360 : -290;
+            this.timer = SC.rand(0.75, 1.35);
+          }
+        } else {
+          this.vx = SC.approach(this.vx, this.aggro > 0 ? face * 78 : this.vx, 150 * dt);
+        }
         this.vy = Math.min(this.vy + 860 * dt, 500);
         break;
       case 'flyer':
         var tx = this.baseX + Math.cos(this.anim * 0.4) * 46;
         var ty = this.baseY + Math.sin(this.anim * 0.7) * 26;
-        if (this.aggro > 0 && dist < 260) { tx = p.x; ty = p.y - 8; }
-        this.vx = SC.approach(this.vx, SC.clamp((tx - this.x) * 2.2, -95, 95), 200 * dt);
-        this.vy = SC.approach(this.vy, SC.clamp((ty - this.y) * 2.2, -80, 80), 200 * dt);
+        var flySpeed = 95;
+        if (this.aggro > 0 && dist < 300) {
+          tx = p.x + p.vx * 0.18;
+          ty = p.y - 10;
+          flySpeed = 155;
+        }
+        this.vx = SC.approach(this.vx, SC.clamp((tx - this.x) * 2.4, -flySpeed, flySpeed), 240 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((ty - this.y) * 2.4, -flySpeed, flySpeed), 240 * dt);
         this.baseY = SC.lerp(this.baseY, this.y, 0.004);
         break;
       case 'spitter':
-        this.vx = 0;
         this.vy = Math.min(this.vy + 900 * dt, 420);
+        if (this.aggro > 0 && Math.abs(dy) < 130) {
+          var keep = dist < 135 ? -face * 96 : dist > 300 ? face * 70 : 0;
+          this.vx = SC.approach(this.vx, keep, 260 * dt);
+        } else this.vx = SC.approach(this.vx, 0, 260 * dt);
         this.shotTimer -= dt;
-        if (this.shotTimer <= 0 && this.aggro > 0 && dist < 380) {
-          this.shotTimer = SC.rand(1.7, 2.4);
-          var a = Math.atan2(p.y + 12 - this.y, p.x + 10 - this.x);
-          game.spawnProjectile({
-            x: this.x + this.w / 2, y: this.y + 10,
-            vx: Math.cos(a) * 190, vy: Math.sin(a) * 190,
-            dmg: 1, type: 'acid', owner: 'enemy', life: 3.4
-          });
-          game.audio.play('spell');
+        if (this.telegraph > 0) {
+          this.telegraph -= dt;
+          this.vx = SC.approach(this.vx, 0, 600 * dt);
+          if (this.telegraph <= 0 && this.aggro > 0) {
+            var lead = 0.22;
+            var aim = Math.atan2(p.y + p.h / 2 + p.vy * lead - (this.y + 10), p.x + p.w / 2 + p.vx * lead - (this.x + this.w / 2));
+            for (var burst = -1; burst <= 1; burst++) {
+              game.spawnProjectile({
+                x: this.x + this.w / 2, y: this.y + 10,
+                vx: Math.cos(aim + burst * 0.18) * 210, vy: Math.sin(aim + burst * 0.18) * 210,
+                dmg: 1, type: 'acid', owner: 'enemy', life: 3.2
+              });
+            }
+            game.audio.play('spell');
+          }
+        } else if (this.shotTimer <= 0 && this.aggro > 0 && dist < 420) {
+          this.shotTimer = SC.rand(1.8, 2.5);
+          this.telegraph = 0.34;
         }
         break;
       case 'wisp':
-        this.vx = SC.approach(this.vx, SC.clamp((p.x - this.x) * 3.1, -165, 165), 340 * dt);
-        this.vy = SC.approach(this.vy, SC.clamp((p.y - 8 - this.y) * 3.1, -150, 150), 340 * dt);
-        if (this.aggro > 0 && dist < 210) {
-          this.dashT = (this.dashT || 0) - dt;
-          if (this.dashT <= 0) {
-            this.dashT = SC.rand(1.3, 2.1);
-            this.vx = SC.sign(dx || this.dir) * 250;
-            this.vy = SC.sign(dy) * 90;
-            game.burst(this.x + 12, this.y + 10, '#b9a6ff', 6, 90);
+        this.orbit += dt * 1.7;
+        if (this.aggro > 0 && dist < 300) {
+          var ox = p.x + Math.cos(this.orbit) * 105;
+          var oy = p.y - 22 + Math.sin(this.orbit) * 58;
+          this.vx = SC.approach(this.vx, SC.clamp((ox - this.x) * 3, -175, 175), 360 * dt);
+          this.vy = SC.approach(this.vy, SC.clamp((oy - this.y) * 3, -165, 165), 360 * dt);
+        } else {
+          this.vx = SC.approach(this.vx, 0, 220 * dt);
+          this.vy = SC.approach(this.vy, 0, 220 * dt);
+        }
+        if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 900 * dt);
+          this.vy = SC.approach(this.vy, 0, 900 * dt);
+          if (this.windup <= 0) {
+            this.vx = face * 340;
+            this.vy = SC.sign(dy) * 120;
+            game.burst(this.x + 12, this.y + 10, '#b9a6ff', 8, 110);
+            game.audio.play('dash');
           }
+        } else if (this.aggro > 0 && dist < 235) {
+          this.dashT -= dt;
+          if (this.dashT <= 0) { this.dashT = SC.rand(1.9, 2.9); this.windup = 0.3; }
         }
         break;
       case 'sentinel':
         if (this.chargeT > 0) {
           this.chargeT -= dt;
-          this.vx = this.dir * 230;
+          this.vx = this.dir * 275;
+        } else if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 1000 * dt);
+          if (this.windup <= 0) { this.dir = face; this.chargeT = 0.62; game.audio.play('roar'); }
         } else {
-          this.vx = this.dir * 34;
-          if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
-          if (this.chargeCd > 0) this.chargeCd -= dt;
-          else if (this.aggro > 0 && Math.abs(dy) < 46 && dist < 260) {
-            this.dir = SC.sign(dx) || this.dir;
-            this.chargeT = 0.55;
-            this.chargeCd = SC.rand(1.6, 2.4);
-            game.audio.play('roar');
+          this.vx = SC.approach(this.vx, this.dir * 34, 240 * dt);
+          if (this.onGround && (!Physics.groundAhead(this, room, this.dir) || this.onWall)) this.dir *= -1;
+          if (this.aggro > 0) {
+            this.chargeCd -= dt;
+            if (this.chargeCd <= 0 && Math.abs(dy) < 60 && dist < 310) {
+              this.dir = face;
+              this.windup = 0.42;
+              this.chargeCd = SC.rand(1.8, 2.6);
+              this.flash = 0.18;
+            }
           }
         }
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        break;
+      case 'lurker':
+        this.vy = Math.min(this.vy + 900 * dt, 480);
+        if (this.onGround) {
+          this.lungeCd -= dt;
+          if (this.aggro > 0 && this.lungeCd <= 0 && dist < 280) {
+            this.lungeCd = SC.rand(1.3, 2.1);
+            this.windup = 0.32;
+          }
+          if (this.windup > 0) {
+            this.windup -= dt;
+            this.vx = SC.approach(this.vx, 0, 900 * dt);
+            if (this.windup <= 0) {
+              this.dir = face;
+              this.vx = face * 270;
+              this.vy = -235;
+              game.burst(this.x + 12, this.y + this.h, SC.PAL.ash, 6, 90);
+              game.audio.play('dash');
+            }
+          } else {
+            this.vx = SC.approach(this.vx, this.aggro > 0 ? face * 46 : this.dir * 26, 280 * dt);
+            if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+          }
+        }
+        break;
+      default:
         this.vy = Math.min(this.vy + 900 * dt, 460);
         break;
     }
@@ -211,6 +293,11 @@
       ctx.beginPath(); ctx.ellipse(9, -4 - flap, 9, 4, 0.5, 0, 6.283); ctx.fill();
       ctx.fillStyle = '#f0d98d'; ctx.fillRect(4, -2, 3, 2);
     } else if (this.kind === 'wisp') {
+      if (this.windup > 0) {
+        ctx.strokeStyle = SC.shade('#d9b8ff', 0.6);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 15 + (0.3 - this.windup) * 30, 0, 6.283); ctx.stroke();
+      }
       ctx.fillStyle = c || '#5b527e';
       ctx.beginPath(); ctx.arc(0, 0, 10 + Math.sin(this.anim * 3) * 1.5, 0, 6.283); ctx.fill();
       ctx.fillStyle = c || '#b9a6ff';
@@ -221,15 +308,44 @@
         ctx.beginPath(); ctx.moveTo(Math.cos(wa) * 8, Math.sin(wa) * 8);
         ctx.lineTo(Math.cos(wa) * 15, Math.sin(wa) * 15); ctx.stroke();
       }
+    } else if (this.kind === 'spitter') {
+      ctx.fillStyle = c || '#3c463b';
+      ctx.beginPath(); ctx.ellipse(0, 6, 11, 9, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#26302a';
+      ctx.beginPath(); ctx.ellipse(3, -3, 8, 7, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.telegraph > 0 ? '#ffd27a' : '#9bcf87';
+      ctx.shadowColor = this.telegraph > 0 ? '#ffd27a' : '#9bcf87';
+      ctx.shadowBlur = this.telegraph > 0 ? 12 : 5;
+      ctx.beginPath(); ctx.arc(6, -3, 2.5, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#2d3a30'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-6, 10); ctx.lineTo(-10, 15); ctx.stroke();
     } else if (this.kind === 'sentinel') {
       ctx.fillStyle = c || '#4b4a46';
       ctx.fillRect(-13, -6, 26, 19);
       ctx.fillStyle = c || '#6d6a5e';
       ctx.fillRect(-11, -12, 22, 9);
-      ctx.fillStyle = this.chargeT > 0 && this.chargeT < 1.4 ? '#ff9d7a' : '#d8c47e';
+      ctx.fillStyle = (this.chargeT > 0 || this.windup > 0) ? '#ff9d7a' : '#d8c47e';
+      if (this.windup > 0) { ctx.shadowColor = '#ff9d7a'; ctx.shadowBlur = 10; }
       ctx.fillRect(5, -10, 4, 3);
+      ctx.shadowBlur = 0;
       ctx.strokeStyle = '#2a2926'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-13, -6); ctx.lineTo(-19, -14); ctx.stroke();
+    } else if (this.kind === 'lurker') {
+      var crouch = this.windup > 0 ? 3 : 0;
+      ctx.fillStyle = c || '#2f2a35';
+      ctx.beginPath(); ctx.ellipse(0, 5 + crouch, 13, 8, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#443a52';
+      ctx.beginPath(); ctx.ellipse(5, -3 + crouch, 8, 6, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.windup > 0 ? '#ff8d81' : '#c96a70';
+      ctx.shadowColor = this.windup > 0 ? '#ff8d81' : '#c96a70';
+      ctx.shadowBlur = this.windup > 0 ? 12 : 4;
+      ctx.fillRect(8, -4 + crouch, 3, 2);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#1b1722'; ctx.lineWidth = 2;
+      for (var li = -1; li <= 1; li++) {
+        ctx.beginPath(); ctx.moveTo(li * 6, 10 + crouch); ctx.lineTo(li * 6 - 2, 15); ctx.stroke();
+      }
     } else {
       ctx.fillStyle = c || '#3b3430';
       ctx.beginPath(); ctx.ellipse(0, 6, 11, 10, 0, 0, 6.283); ctx.fill();
@@ -572,8 +688,9 @@
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     var room = game.room;
-    for (var i = 0; i < room.solids.length; i++) {
-      if (SC.overlap(this, room.solids[i])) {
+    var solids = (room.movers && room.movers.length) ? room.solids.concat(room.movers) : room.solids;
+    for (var i = 0; i < solids.length; i++) {
+      if (SC.overlap(this, solids[i])) {
         this.dead = true;
         game.burst(this.x + 7, this.y + 7, this.type === 'acid' ? '#8ec47b' : '#a6a4d8', 5, 70);
         return;

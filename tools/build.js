@@ -17,7 +17,7 @@ for (const tag of scriptTags) {
   html = html.replace(tag, '<script>\n' + code + '\n</script>');
 }
 
-html = html.replace('</head>', '  <meta name="sueno-de-ceniza-version" content="0.1">\n  </head>');
+html = html.replace('</head>', '  <meta name="sueno-de-ceniza-version" content="0.2">\n  </head>');
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'index.html'), html);
 console.log('Generado juego/index.html (' + html.length + ' bytes, ' + scriptTags.length + ' módulos)');

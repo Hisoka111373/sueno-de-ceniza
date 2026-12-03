@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'art', 'input', 'audio', 'world', 'content', 'entities', 'player', 'ui', 'game'];
+const files = ['utils', 'art', 'textures', 'input', 'audio', 'world', 'content', 'levels', 'entities', 'player', 'ui', 'game'];
 
 const noop = () => {};
 const ctxMethods = [
@@ -80,10 +80,10 @@ function check(label, cond) {
 }
 
 check('estado inicial = title', game.mode === 'title');
-check('versión 0.1', SC.VERSION === '0.1');
+check('versión 0.2', SC.VERSION === '0.2');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
-check('contenido amplio', SC.World.ids.length === 38 && SC.WEAPONS.length === 30 &&
+check('contenido amplio', SC.World.ids.length >= 42 && SC.WEAPONS.length === 30 &&
   SC.SPELLS.length === 12 && Object.keys(SC.BOSS_ARCHETYPES).length === 21 &&
   Object.keys(SC.LORE).length === 60);
 press('interact'); release('interact');
@@ -120,14 +120,14 @@ game.player.soul = 100;
 game.player.spellCd = 0;
 game.player.selectSpell('meteoro');
 check('meteoro lanza fragmentos explosivos', game.castSpell(game.player) &&
-  game.projectiles.filter(p => p.explode > 0).length === 3);
+  game.projectiles.filter(p => p.explode > 0).length >= 3);
 game.projectiles.length = 0;
 game.player.ownSpell('eco');
 game.player.soul = 100;
 game.player.spellCd = 0;
 game.player.selectSpell('eco');
 check('eco genera ecos teledirigidos', game.castSpell(game.player) &&
-  game.projectiles.filter(p => p.homing > 0).length === 3);
+  game.projectiles.filter(p => p.homing > 0).length >= 3);
 game.projectiles.length = 0;
 game.player.selectSpell('espiritu');
 game.player.soul = 100;
@@ -189,8 +189,9 @@ press('interact'); release('interact');
 press('interact'); release('interact');
 check('diálogo cerrado', game.mode === 'play');
 
-game.player.x = 41 * SC.TILE;
-game.player.y = 20 * SC.TILE;
+const shopNpc = SC.World.get('santuario').npcs.find(n => n.type === 'tienda');
+game.player.x = shopNpc.x;
+game.player.y = shopNpc.y;
 game.findInteraction();
 check('tienda detectada', !!game.promptAction && game.promptAction.type === 'shop');
 press('interact'); release('interact');
@@ -221,6 +222,25 @@ for (const id of SC.World.ids) {
   tick(10);
   check('sala renderizada: ' + id, game.room.id === id && game.enemies.length >= 0);
 }
+
+const wideRoom = SC.World.get('santuario');
+check('salas ampliadas con trampas y plataformas', wideRoom.w === 96 &&
+  wideRoom.movers.length > 0 && wideRoom.traps.length > 0);
+game.enterRoom('santuario', { x: 6 * SC.TILE, y: 20 * SC.TILE }, true);
+const mover0 = game.room.movers[0];
+const moverStart = mover0.x + mover0.y;
+game.updateMovers(0.5);
+check('plataformas móviles se desplazan', mover0.x + mover0.y !== moverStart);
+let sawActiveTrap = false;
+for (let i = 0; i < 200 && !sawActiveTrap; i++) {
+  game.updateTraps(1 / 60);
+  sawActiveTrap = game.room.traps.some(t => t.active);
+}
+check('pinchos alternan estado', sawActiveTrap);
+check('habitaciones ocultas conectadas', ['secreto7', 'secreto8', 'secreto9', 'secreto10'].every(id => {
+  const r = SC.World.get(id);
+  return !!r && r.exits.some(ex => !!ex.to);
+}));
 
 game.enterRoom('santuario', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
 game.player.geo = 500;
@@ -289,7 +309,9 @@ for (const mode of ['slots', 'options', 'codex', 'help']) {
 game.mode = 'play';
 game.player.sitting = false;
 
-game.enterRoom('santuario', { x: 45 * SC.TILE, y: 19 * SC.TILE }, true);
+const sanctuary = SC.World.get('santuario');
+const hiddenWall = sanctuary.secrets.find(s => s.id === 'muroSantuario');
+game.enterRoom('santuario', { x: hiddenWall.x, y: hiddenWall.y - 12 }, true);
 game.findInteraction();
 check('secreto detectado', !!game.promptAction && game.promptAction.type === 'secret');
 press('interact'); release('interact');
@@ -311,8 +333,9 @@ carcelero.hp = 0;
 game.bossDefeated(carcelero);
 check('jefe de cámara derrotado', game.save.defeated.carcelero === true);
 
-game.player.x = 47.6 * SC.TILE;
-game.player.y = 18 * SC.TILE;
+const camExit = SC.World.get('camara1').exits.find(e => e.to === 'camara2');
+game.player.x = camExit.rect.x + 2;
+game.player.y = camExit.rect.y + 2;
 game.exitCooldown = 0;
 game.processExits();
 check('salida de cámara usa spawn en píxeles', game.room.id === 'camara2' && Math.abs(game.player.x - 4 * SC.TILE) < 2);

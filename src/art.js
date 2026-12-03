@@ -71,6 +71,7 @@
 
       layer(ctx, SC.VIEW_W, SC.VIEW_H, cam.x * 0.08, 320, 110, 74, p.far, 0.64);
       layer(ctx, SC.VIEW_W, SC.VIEW_H, cam.x * 0.17 + 400, 390, 96, 58, p.mid, 0.52);
+      layer(ctx, SC.VIEW_W, SC.VIEW_H, cam.x * 0.30 + 900, 458, 74, 44, p.bottom, 0.72);
 
       var zone = game.room.zone;
       if (zone === 'verde' || zone === 'fuente' || zone === 'secreto') {
@@ -134,6 +135,75 @@
       }
       ctx.globalAlpha = 1;
 
+      // Soft glowing motes that drift against the parallax.
+      for (i = 0; i < 18; i++) {
+        var gx = (hash(i * 37) * (SC.VIEW_W + 80) + Math.sin(t * 0.4 + i) * 30 - cam.x * 0.06) % (SC.VIEW_W + 80);
+        if (gx < -40) gx += SC.VIEW_W + 80;
+        var gy = 80 + ((hash(i * 41) * 380 + t * (4 + i % 5)) % 380);
+        var gr = 1.5 + hash(i * 43) * 3;
+        ctx.globalAlpha = 0.10 + hash(i * 47) * 0.20;
+        ctx.fillStyle = i % 3 === 0 ? p.accent : p.glow;
+        ctx.beginPath(); ctx.arc(gx, gy, gr, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (zone === 'fuente') {
+        // Rising bubbles in the drowned cistern.
+        for (i = 0; i < 22; i++) {
+          var bx2 = (hash(i * 53) * SC.VIEW_W - cam.x * 0.18 + SC.VIEW_W) % SC.VIEW_W;
+          var by2 = SC.VIEW_H - ((t * (18 + i % 7) * 2 + hash(i * 59) * SC.VIEW_H) % SC.VIEW_H);
+          ctx.strokeStyle = SC.shade(p.glow, 0.16);
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(bx2, by2, 1.5 + hash(i * 61) * 3, 0, 6.283); ctx.stroke();
+        }
+      } else if (zone === 'cima' || zone === 'fortaleza' || zone === 'trono') {
+        // Slanted rain / ash streaks.
+        ctx.strokeStyle = SC.shade(p.glow, 0.12);
+        ctx.lineWidth = 1;
+        for (i = 0; i < 30; i++) {
+          var rx2 = (hash(i * 67) * (SC.VIEW_W + 120) + t * (120 + i % 5 * 24) - cam.x * 0.42) % (SC.VIEW_W + 120);
+          if (rx2 < -60) rx2 += SC.VIEW_W + 120;
+          var ry2 = (hash(i * 71) * SC.VIEW_H + t * (260 + i % 4 * 40)) % SC.VIEW_H;
+          ctx.beginPath(); ctx.moveTo(rx2, ry2); ctx.lineTo(rx2 - 5, ry2 + 16); ctx.stroke();
+        }
+      } else if (zone === 'minas' || zone === 'archivo') {
+        // Embers climbing out of the dark.
+        for (i = 0; i < 20; i++) {
+          var ex2 = (hash(i * 73) * SC.VIEW_W - cam.x * 0.14 + SC.VIEW_W) % SC.VIEW_W;
+          var ey2 = SC.VIEW_H - ((t * (12 + i % 6) * 2 + hash(i * 79) * SC.VIEW_H) % SC.VIEW_H);
+          ctx.globalAlpha = 0.18 + hash(i * 83) * 0.32;
+          ctx.fillStyle = i % 3 === 0 ? p.glow : p.accent;
+          ctx.fillRect(ex2, ey2, 2, 3);
+        }
+        ctx.globalAlpha = 1;
+      } else if (zone === 'verde' || zone === 'secreto' || zone === 'cruce') {
+        // Spores and pollen.
+        for (i = 0; i < 24; i++) {
+          var px2 = (hash(i * 89) * (SC.VIEW_W + 60) + Math.sin(t * 0.5 + i) * 24 - cam.x * 0.2) % (SC.VIEW_W + 60);
+          if (px2 < -30) px2 += SC.VIEW_W + 60;
+          var py2 = (hash(i * 97) * SC.VIEW_H + Math.sin(t * 0.7 + i * 1.7) * 16) % SC.VIEW_H;
+          ctx.globalAlpha = 0.12 + hash(i * 101) * 0.24;
+          ctx.fillStyle = i % 4 === 0 ? p.accent : '#9fce9c';
+          ctx.fillRect(px2, py2, 2, 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      if (zone === 'camaras' || zone === 'trono' || zone === 'alba') {
+        // Slow shafts of borrowed light.
+        for (i = 0; i < 4; i++) {
+          var shaftX = 180 + i * 210 + Math.sin(t * 0.22 + i) * 34;
+          var grad = ctx.createLinearGradient(shaftX, 0, shaftX + 120, SC.VIEW_H);
+          grad.addColorStop(0, SC.shade(p.accent, 0.055));
+          grad.addColorStop(1, SC.shade(p.accent, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(shaftX, 0); ctx.lineTo(shaftX + 70, 0);
+          ctx.lineTo(shaftX + 210, SC.VIEW_H); ctx.lineTo(shaftX + 60, SC.VIEW_H);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+
       var mist = ctx.createLinearGradient(0, SC.VIEW_H - 190, 0, SC.VIEW_H);
       mist.addColorStop(0, SC.shade(p.bottom, 0));
       mist.addColorStop(1, SC.shade(p.bottom, 0.75));
@@ -143,8 +213,23 @@
     drawSolid: function (ctx, s, pal, cam, time, zone) {
       var x = Math.round(s.x - cam.x), y = Math.round(s.y - cam.y);
       if (x > SC.VIEW_W + 20 || y > SC.VIEW_H + 20 || x + s.w < -20 || y + s.h < -20) return;
-      ctx.fillStyle = pal[0];
-      ctx.fillRect(x, y, s.w, s.h);
+      var pattern = SC.Textures && SC.Textures.pattern ? SC.Textures.pattern(ctx, zone) : null;
+      if (pattern) {
+        // Align the repeating texture to world space so it does not swim
+        // while the camera scrolls.
+        var ox = ((s.x % 128) + 128) % 128;
+        var oy = ((s.y % 128) + 128) % 128;
+        ctx.save();
+        ctx.fillStyle = pattern;
+        ctx.translate(x - ox, y - oy);
+        ctx.fillRect(ox, oy, s.w, s.h);
+        ctx.restore();
+        ctx.fillStyle = SC.shade(pal[0], 0.22);
+        ctx.fillRect(x, y, s.w, s.h);
+      } else {
+        ctx.fillStyle = pal[0];
+        ctx.fillRect(x, y, s.w, s.h);
+      }
       ctx.fillStyle = pal[1];
       ctx.fillRect(x, y, s.w, 3);
       ctx.fillStyle = SC.shade(pal[1], 0.36);

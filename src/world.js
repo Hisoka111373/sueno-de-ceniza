@@ -27,7 +27,8 @@
       w: w, h: h, mapX: cfg.mapX, mapY: cfg.mapY,
       solids: [], oneway: [], hazards: [], water: [],
       exits: [], benches: [], enemies: [], pickups: [], signs: [],
-      npcs: [], bosses: [], secrets: [], lore: [], decor: cfg.decor || []
+      npcs: [], bosses: [], secrets: [], lore: [], traps: [], movers: [],
+      decor: cfg.decor || []
     };
     var exits = cfg.exits || [];
     var gapsL = [], gapsR = [], gapsT = [], gapsB = [];
