@@ -22,6 +22,8 @@ El progreso se guarda en `localStorage` del navegador. Compatible con mando (Gam
 
 ### Android
 
+El APK incluido todavía contiene los gráficos anteriores hasta que se reconstruya con los pasos de abajo.
+
 El APK `juego/SuenoDeCeniza-v0.1.apk` es un WebView firmado en modo debug: se instala con «Orígenes desconocidos» y no necesita Google Play. El proyecto mínimo para reconstruirlo está en `android/`, con Gradle 7.5, AGP 7.4.2 y SDK 33. Desde la raíz:
 
 ```bash
@@ -72,6 +74,7 @@ cp android/app/build/outputs/apk/debug/app-debug.apk juego/SuenoDeCeniza-v0.1.ap
 - **Bancos y sombras:** guarda, cura y decide dónde renacer. Al morir, tu sombra guarda tu geo y hay que derrotarla.
 - **Secretos:** paredes interactuables que abren salas ocultas con armas, geo, máscaras y lore.
 - **Interfaz:** HUD con arma equipada, mapa adaptable, menús completos, diálogos, tienda paginada, barra de jefe, título, muerte y tres finales.
+- **Gráficos:** personajes, enemigos y 24 jefes animados; capa con físicas; efectos propios para los 12 hechizos; armas visibles; terreno texturizado, decoración animada, parallax, clima, iluminación dinámica y transiciones. En **Opciones → Gráficos** se puede elegir `BAJOS` para equipos modestos.
 - **Audio y ambiente:** música procedural por zona, efectos sintetizados, partículas, parallax y niebla por sala.
 
 ## Recorrido

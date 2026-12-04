@@ -14,11 +14,20 @@
       ctx.shadowBlur = 0;
     },
     panel: function (ctx, x, y, w, h, alpha, border) {
-      ctx.fillStyle = 'rgba(8,11,17,' + (alpha === undefined ? 0.88 : alpha) + ')';
+      var a = alpha === undefined ? 0.88 : alpha;
+      var g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, 'rgba(22,29,44,' + a + ')');
+      g.addColorStop(1, 'rgba(7,9,15,' + a + ')');
+      ctx.fillStyle = g;
       ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = border || SC.shade(SC.PAL.pale, 0.28);
       ctx.lineWidth = 1;
       ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      var c = border || '#c9a15c', n = Math.min(14, h / 3);
+      SC.Gfx.line(ctx, [x - 2, y + n, x - 2, y - 2, x + n, y - 2], c, 2);
+      SC.Gfx.line(ctx, [x + w - n, y - 2, x + w + 2, y - 2, x + w + 2, y + n], c, 2);
+      SC.Gfx.line(ctx, [x - 2, y + h - n, x - 2, y + h + 2, x + n, y + h + 2], c, 2);
+      SC.Gfx.line(ctx, [x + w - n, y + h + 2, x + w + 2, y + h + 2, x + w + 2, y + h - n], c, 2);
     },
     mask: function (ctx, x, y, filled, scale) {
       var s = scale || 1;
@@ -37,12 +46,37 @@
       ctx.restore();
     },
 
-    drawHUD: function (ctx, game) {
-      var p = game.player;
-      for (var i = 0; i < p.healthCap(); i++) {
-        UI.mask(ctx, 26 + i * 21, 28, i < p.health, 0.92);
+    soulVessel: function (ctx, x, y, r, fill, t, ready) {
+      var G = SC.Gfx;
+      if (ready) G.glow(ctx, x, y, r * 2.4, '#7ad6d0', 0.35 + Math.sin(t * 3) * 0.12);
+      G.circle(ctx, x, y, r, '#0a1019');
+      if (fill > 0) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(x, y, r - 2, 0, G.TAU); ctx.clip();
+        var level = y + r - fill * r * 2;
+        ctx.fillStyle = ready ? '#a8f4ea' : '#4f8f96';
+        ctx.beginPath(); ctx.moveTo(x - r, y + r);
+        for (var i = 0; i <= 10; i++) ctx.lineTo(x - r + i * r / 5, level + Math.sin(t * 4 + i * 0.9) * 1.8);
+        ctx.lineTo(x + r, y + r); ctx.closePath(); ctx.fill();
+        for (i = 0; i < 4; i++) {
+          var k = (t * 0.6 + i * 0.25) % 1;
+          G.circle(ctx, x + Math.sin(i * 4.7 + t) * r * 0.5, y + r - k * fill * r * 2, 1.4, 'rgba(255,255,255,0.8)');
+        }
+        ctx.restore();
       }
-      var bx = 26, by = 48, bw = 150, bh = 9;
+      G.ring(ctx, x, y, r, '#c9a15c', 2.4);
+      G.ring(ctx, x, y, r - 3, 'rgba(255,255,255,0.18)', 1);
+      G.ellipse(ctx, x - r * 0.35, y - r * 0.45, r * 0.22, r * 0.12, 'rgba(255,255,255,0.45)', -0.6);
+    },
+
+    drawHUD: function (ctx, game) {
+      var p = game.player, t = game.time;
+      UI.soulVessel(ctx, 36, 40, 23, SC.clamp(p.soul / p.maxSoul, 0, 1), t, p.soul >= 33);
+      for (var i = 0; i < p.healthCap(); i++) {
+        var low = p.health === 1 && i === 0 ? 1 + Math.sin(t * 8) * 0.12 : 1;
+        UI.mask(ctx, 78 + i * 21, 28, i < p.health, 0.95 * low);
+      }
+      var bx = 68, by = 44, bw = 150, bh = 9;
       ctx.fillStyle = 'rgba(6,9,14,0.75)'; ctx.fillRect(bx, by, bw, bh);
       var cells = Math.floor(p.maxSoul / 33);
       for (var c = 0; c < cells; c++) {
@@ -51,24 +85,33 @@
         ctx.fillStyle = '#1b2430'; ctx.fillRect(xx, by + 2, ww, bh - 4);
         var fill = SC.clamp((p.soul - c * 33) / 33, 0, 1);
         if (fill > 0) {
-          ctx.fillStyle = SC.PAL.pale;
+          ctx.fillStyle = fill >= 1 ? '#a8f4ea' : '#4f8f96';
           ctx.fillRect(xx, by + 2, ww * fill, bh - 4);
         }
       }
-      UI.text(ctx, 'GEO ' + p.geo, 26, 70, 13, SC.PAL.gold, 'left', true);
-      UI.text(ctx, 'Q · ' + p.weaponDef().name.toUpperCase(), SC.VIEW_W - 24, 70, 12, p.weaponDef().color, 'right', true);
-      UI.text(ctx, 'T · ' + p.spellDef().name.toUpperCase(), SC.VIEW_W - 24, 88, 11, p.spellDef().color, 'right');
-      UI.text(ctx, p.parryCd > 0 ? 'F ' + p.parryCd.toFixed(1) : 'F PARRY', SC.VIEW_W - 24, 104, 10,
+      SC.Gfx.poly(ctx, [72, 62, 78, 68, 72, 76, 66, 68], '#e0b661');
+      SC.Gfx.poly(ctx, [72, 62, 78, 68, 72, 69, 66, 68], '#ffe29a');
+      UI.text(ctx, String(p.geo), 84, 69, 14, SC.PAL.gold, 'left', true);
+      var wp = p.weaponDef(), spell = p.spellDef();
+      UI.panel(ctx, SC.VIEW_W - 64, 36, 40, 24, 0.6, SC.shade(wp.color, 0.6));
+      ctx.save(); ctx.translate(SC.VIEW_W - 56, 56); ctx.rotate(-0.55); ctx.scale(0.75, 0.75);
+      SC.Sprites.weaponShape(ctx, wp, t, 20);
+      ctx.restore();
+      SC.Gfx.glow(ctx, SC.VIEW_W - 17, 88, 14, spell.color, 0.7);
+      SC.Gfx.circle(ctx, SC.VIEW_W - 17, 88, 4, spell.color);
+      UI.text(ctx, 'Q · ' + p.weaponDef().name.toUpperCase(), SC.VIEW_W - 74, 48, 12, p.weaponDef().color, 'right', true);
+      UI.text(ctx, 'T · ' + p.spellDef().name.toUpperCase(), SC.VIEW_W - 28, 88, 11, p.spellDef().color, 'right');
+      UI.text(ctx, p.parryCd > 0 ? 'F ' + p.parryCd.toFixed(1) : 'F PARRY', SC.VIEW_W - 24, 106, 10,
         p.parryCd > 0 ? '#6d7480' : SC.PAL.gold, 'right');
       var icons = '';
       if (p.abilities.dash) icons += '◈ ';
       if (p.abilities.doublejump) icons += '⇈ ';
       if (p.abilities.walljump) icons += '↟';
-      UI.text(ctx, icons, 26, 88, 15, SC.shade(SC.PAL.pale, 0.85), 'left');
+      UI.text(ctx, icons, 26, 90, 15, SC.shade(SC.PAL.pale, 0.85), 'left');
       if (p.equipped.length) {
         UI.text(ctx, 'FRANJAS: ' + p.equipped.join(' · '), SC.VIEW_W - 24, 26, 11, SC.shade(SC.PAL.violet, 0.9), 'right');
       }
-      if (game.roomEnemies > 0 || game.room.bosses.length) {
+      if (game.roomEnemies > 0 && !(game.activeBoss && !game.activeBoss.dead)) {
         UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
       }
     },
@@ -76,13 +119,19 @@
     drawBoss: function (ctx, game) {
       var b = game.activeBoss;
       if (!b || b.intro > 0) return;
-      var w = 440, x = (SC.VIEW_W - w) / 2, y = SC.VIEW_H - 54;
-      ctx.fillStyle = 'rgba(5,7,11,0.8)'; ctx.fillRect(x - 8, y - 12, w + 16, 34);
+      var w = 380, x = (SC.VIEW_W - w) / 2, y = 38;
+      UI.panel(ctx, x - 8, y - 12, w + 16, 34, 0.82);
       var bossName = b.def ? b.def.name : b.kind === 'guardian' ? 'GUARDIÁN DE LA NIEBLA' : b.kind === 'warden' ? 'VELADOR MARCHITO' : 'EL VACÍO';
       UI.text(ctx, bossName, SC.VIEW_W / 2, y - 2, 13, SC.PAL.bone, 'center', true);
       ctx.fillStyle = '#232731'; ctx.fillRect(x, y + 8, w, 8);
       ctx.fillStyle = b.phase >= 3 ? '#b07ad6' : '#c96a70';
-      ctx.fillRect(x, y + 8, w * SC.clamp(b.hp / b.maxHp, 0, 1), 8);
+      var ratio = SC.clamp(b.hp / b.maxHp, 0, 1);
+      // Barra fantasma que muestra el daño reciente.
+      b.shownHp = b.shownHp === undefined ? ratio : Math.max(ratio, b.shownHp - 0.004);
+      var col = ctx.fillStyle;
+      ctx.fillStyle = '#f4e4c0'; ctx.fillRect(x, y + 8, w * b.shownHp, 8);
+      ctx.fillStyle = col; ctx.fillRect(x, y + 8, w * ratio, 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y + 8, w * ratio, 2);
       ctx.strokeStyle = '#5b5f6c'; ctx.strokeRect(x + 0.5, y + 8.5, w - 1, 7);
     },
 
@@ -116,37 +165,50 @@
     },
 
     drawTitle: function (ctx, game) {
-      var t = game.time;
+      var t = game.time, G = SC.Gfx, i;
       SC.Art.drawTitle(ctx, game);
-      for (var i = 0; i < 44; i++) {
-        var px = (i * 137.5 + Math.sin(t * 0.3 + i) * 30) % SC.VIEW_W;
-        var py = (i * 91.7 + t * (6 + i % 5)) % SC.VIEW_H;
-        ctx.globalAlpha = 0.08 + (i % 4) * 0.03;
-        ctx.fillStyle = i % 3 === 0 ? SC.PAL.pale : SC.PAL.ash;
-        ctx.fillRect(px, py, 2, 2);
+      var shade = ctx.createLinearGradient(0, 0, 0, SC.VIEW_H);
+      shade.addColorStop(0, 'rgba(5,7,12,0.25)');
+      shade.addColorStop(1, 'rgba(5,7,12,0.7)');
+      ctx.fillStyle = shade; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+
+      // El viajero y su sombra, a los lados del menú.
+      function figure(x, y, dir, body, head, eyeColor, glow) {
+        var br = Math.sin(t * 1.8 + x) * 2;
+        ctx.save(); ctx.translate(x, y); ctx.scale(dir * 3, 3);
+        G.glow(ctx, 0, 0, 46, glow, 0.3);
+        var flap = Math.sin(t * 2.4) * 3;
+        G.line(ctx, [-5, -4, -17 - flap, 6, -25 - flap, 19 + flap * 0.5, -10, 17, 10, 19, 7, -4], SC.shade(glow, 0.7), 1);
+        G.poly(ctx, [-4, -4 + br * 0.2, -16 - flap, 6, -24 - flap, 19 + flap * 0.5, -10, 16, 0, 18], '#243446');
+        G.poly(ctx, [-9, 18, -6, -4 + br * 0.2, 6, -4 + br * 0.2, 9, 18], body);
+        G.poly(ctx, [-8, -16, -12, -31, -2, -19], head);
+        G.poly(ctx, [8, -16, 12, -32, 2, -19], head);
+        G.ellipse(ctx, 0, -12 + br * 0.3, 10, 8.6, head);
+        G.ellipse(ctx, 1, -11 + br * 0.3, 2, 3, eyeColor);
+        G.ellipse(ctx, 7, -11 + br * 0.3, 1.8, 2.8, eyeColor);
+        G.line(ctx, [8, 4, 26, -8], '#d8d2c0', 1.8);
+        ctx.restore();
       }
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#080a11';
-      ctx.beginPath();
-      ctx.moveTo(360, 480); ctx.quadraticCurveTo(420, 330, 466, 300);
-      ctx.lineTo(482, 250); ctx.lineTo(496, 300);
-      ctx.quadraticCurveTo(560, 350, 600, 480); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#0d1119';
-      ctx.beginPath(); ctx.ellipse(479, 276, 27, 33, 0, 0, 6.283); ctx.fill();
-      ctx.fillStyle = SC.shade(SC.PAL.pale, 0.9);
-      ctx.shadowColor = SC.PAL.pale; ctx.shadowBlur = 20;
-      ctx.fillRect(470, 274, 5, 3); ctx.fillRect(483, 274, 5, 3);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(8,10,15,0.45)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
-      UI.text(ctx, 'SUEÑO DE CENIZA', SC.VIEW_W / 2, 138, 52, '#e6e1d2', 'center', true);
-      UI.text(ctx, 'un metroidvania de cenizas y sombras', SC.VIEW_W / 2, 185, 15, SC.shade(SC.PAL.pale, 0.75), 'center');
-      UI.text(ctx, 'v' + SC.VERSION + ' · ACTO III', SC.VIEW_W / 2, 210, 11, SC.shade(SC.PAL.gold, 0.75), 'center');
+      figure(170, 385, 1, '#3a5270', '#ece7d8', '#0c1018', '#7ad6d0');
+      figure(790, 385, -1, '#3a2f66', '#4a3f7c', '#c4b6ff', '#8b6fc4');
+
+      for (i = 0; i < 3; i++) G.glow(ctx, SC.VIEW_W / 2 - 150 + i * 150, 138, 130, '#7ad6d0', 0.13 + Math.sin(t * 1.4 + i) * 0.05);
+      var lift = Math.sin(t * 1.1) * 3;
+      UI.text(ctx, 'SUEÑO DE CENIZA', SC.VIEW_W / 2, 140 + lift, 54, '#2c6670', 'center', true);
+      UI.text(ctx, 'SUEÑO DE CENIZA', SC.VIEW_W / 2, 136 + lift, 54, '#f4efe0', 'center', true);
+      G.line(ctx, [250, 168, 462, 168], '#c9a15c', 1.5);
+      G.line(ctx, [498, 168, 710, 168], '#c9a15c', 1.5);
+      G.poly(ctx, [480, 162, 486, 168, 480, 174, 474, 168], '#c9a15c');
+      UI.text(ctx, 'un metroidvania de cenizas y sombras', SC.VIEW_W / 2, 188, 15, '#a8dcd6', 'center');
+      UI.text(ctx, 'v' + SC.VERSION + ' · ACTO III', SC.VIEW_W / 2, 212, 11, SC.shade(SC.PAL.gold, 0.85), 'center');
       var opts = game.titleOptions;
       for (var o = 0; o < opts.length; o++) {
         var sel = o === game.ui.index;
         if (sel) {
-          ctx.fillStyle = SC.shade(SC.PAL.pale, 0.09);
-          ctx.fillRect(SC.VIEW_W / 2 - 150, 262 + o * 42, 300, 34);
+          UI.panel(ctx, SC.VIEW_W / 2 - 150, 262 + o * 42, 300, 34, 0.55, SC.shade(SC.PAL.pale, 0.6));
+          var pulse = Math.sin(t * 4) * 4;
+          G.glow(ctx, SC.VIEW_W / 2 - 164 - pulse, 279 + o * 42, 18, '#7ad6d0', 0.9);
+          G.glow(ctx, SC.VIEW_W / 2 + 164 + pulse, 279 + o * 42, 18, '#7ad6d0', 0.9);
         }
         UI.text(ctx, (sel ? '▸ ' : '  ') + opts[o].label, SC.VIEW_W / 2, 279 + o * 42,
           18, sel ? '#f0ecdf' : '#8d929d', 'center', sel);
@@ -228,7 +290,7 @@
 
     drawOptionsList: function (ctx, game, x, y, selected, width) {
       for (var i = 0; i < game.optionLabels.length; i++) {
-        var yy = y + i * 40;
+        var yy = y + i * 38;
         var on = i === selected;
         if (on) { ctx.fillStyle = SC.shade(SC.PAL.pale, 0.12); ctx.fillRect(x - 12, yy - 16, width, 34); }
         UI.text(ctx, game.optionLabels[i], x, yy, 15, on ? SC.PAL.pale : SC.PAL.bone, 'left', on);
@@ -278,11 +340,15 @@
           ctx.fillStyle = known ? (r.id === game.room.id ? SC.shade(SC.PAL.pale, 0.32) : '#333c48') : '#151920';
           ctx.fillRect(px, py, cell - 6, cell - 6);
           ctx.strokeStyle = known ? '#677385' : '#242a33'; ctx.strokeRect(px + 0.5, py + 0.5, cell - 7, cell - 7);
-          if (known && cell > 34) UI.text(ctx, r.name, px + (cell - 6) / 2, py + (cell - 6) / 2, 9, '#c7cbd0', 'center');
+          if (known) {
+            if (r.benches.length) SC.Gfx.circle(ctx, px + 8, py + 8, 2.5, SC.PAL.gold);
+            if (r.bosses.length) SC.Gfx.circle(ctx, px + cell - 14, py + 8, 2.5, game.save.defeated[r.bosses[0].type] ? '#69707c' : SC.PAL.red);
+          }
           for (var e = 0; e < r.exits.length; e++) {
             var ex = r.exits[e];
             if (!ex.to || !game.save.discovered[ex.to]) continue;
             var t = SC.World.get(ex.to);
+            if (Math.abs(t.mapX - r.mapX) + Math.abs(t.mapY - r.mapY) > 1) continue;
             ctx.strokeStyle = '#5a6675'; ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(px + cell / 2 - 3, py + cell / 2 - 3);
@@ -290,6 +356,13 @@
             ctx.stroke();
           }
         }
+        var here = SC.World.get(game.room.id);
+        var hx = originX + (here.mapX - b.minX) * cell + (cell - 6) / 2, hy = originY + (here.mapY - b.minY) * cell + (cell - 6) / 2;
+        SC.Gfx.glow(ctx, hx, hy, cell * 0.8, '#7ad6d0', 0.45 + Math.sin(game.time * 4) * 0.2);
+        SC.Gfx.circle(ctx, hx, hy, 4, '#ffffff');
+        UI.text(ctx, 'Estás en: ' + here.name, 100, 142, 13, SC.PAL.pale, 'left', true);
+        UI.text(ctx, '● banco', 100, SC.VIEW_H - 76, 11, SC.PAL.gold);
+        UI.text(ctx, '● jefe', 164, SC.VIEW_H - 76, 11, SC.PAL.red);
         UI.text(ctx, 'Descubiertas: ' + Object.keys(game.save.discovered).length + ' / ' + ids.length + '  ·  Secretos: ' + Object.keys(game.save.secretsFound || {}).length + ' / ' + SC.SECRETS.length,
           SC.VIEW_W - 100, SC.VIEW_H - 76, 12, SC.PAL.ash, 'right');
       } else if (game.ui.tab === 1) {
@@ -408,10 +481,10 @@
 
     drawOptions: function (ctx, game) {
       ctx.fillStyle = 'rgba(5,7,12,0.93)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
-      UI.panel(ctx, 180, 90, 600, 360, 0.94);
+      UI.panel(ctx, 180, 90, 600, 380, 0.94);
       UI.text(ctx, 'OPCIONES', SC.VIEW_W / 2, 140, 30, SC.PAL.bone, 'center', true);
       UI.drawOptionsList(ctx, game, 300, 196, game.optionsIndex, 360);
-      UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  IZQ/DER o ENTER cambiar  ·  ESC volver', SC.VIEW_W / 2, 420, 11, SC.PAL.ash, 'center');
+      UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  IZQ/DER o ENTER cambiar  ·  ESC volver', SC.VIEW_W / 2, 448, 11, SC.PAL.ash, 'center');
     },
 
     drawCodex: function (ctx, game) {

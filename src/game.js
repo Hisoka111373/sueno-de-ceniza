@@ -82,7 +82,7 @@
   };
 
   Game.prototype.loadOptions = function () {
-    var defaults = { music: 1, sfx: 1, screenshake: true, difficulty: 'normal', hints: true };
+    var defaults = { music: 1, sfx: 1, screenshake: true, difficulty: 'normal', hints: true, graphics: 'altos' };
     try {
       var raw = localStorage.getItem(OPTIONS_KEY);
       if (!raw) return defaults;
@@ -95,6 +95,7 @@
   Game.prototype.saveOptions = function () {
     SC.DIFFICULTY_MULT = { facil: 0.55, normal: 1, dificil: 1.5 }[this.options.difficulty] || 1;
     SC.Audio.setLevels(this.options.music, this.options.sfx);
+    SC.Gfx.high = this.options.graphics !== 'bajos';
     try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(this.options)); } catch (e) { /* sin almacenamiento */ }
   };
 
@@ -264,7 +265,7 @@
     this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeT = 0.28;
   };
 
-  Game.prototype.optionLabels = ['Música', 'Efectos', 'Sacudida', 'Dificultad', 'Pistas'];
+  Game.prototype.optionLabels = ['Música', 'Efectos', 'Sacudida', 'Dificultad', 'Pistas', 'Gráficos'];
 
   Game.prototype.optionValue = function (i) {
     var o = this.options;
@@ -272,6 +273,7 @@
     if (i === 1) return Math.round(o.sfx * 100) + '%';
     if (i === 2) return o.screenshake ? 'ACTIVADA' : 'DESACTIVADA';
     if (i === 3) return ({ facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL' })[o.difficulty] || 'NORMAL';
+    if (i === 5) return o.graphics === 'bajos' ? 'BAJOS' : 'ALTOS';
     return o.hints ? 'ACTIVADAS' : 'DESACTIVADAS';
   };
 
@@ -284,7 +286,8 @@
     else if (i === 3) {
       var levels = ['facil', 'normal', 'dificil'];
       o.difficulty = levels[(levels.indexOf(o.difficulty) + dir + levels.length) % levels.length];
-    } else o.hints = !o.hints;
+    } else if (i === 5) o.graphics = o.graphics === 'bajos' ? 'altos' : 'bajos';
+    else o.hints = !o.hints;
     this.saveOptions();
     this.audio.play('menu');
   };
@@ -942,8 +945,8 @@
     }
 
     if (this.mode === 'options') {
-      if (I.justPressed('up')) { this.optionsIndex = (this.optionsIndex + 4) % 5; this.audio.play('menu'); }
-      if (I.justPressed('down')) { this.optionsIndex = (this.optionsIndex + 1) % 5; this.audio.play('menu'); }
+      if (I.justPressed('up')) { this.optionsIndex = (this.optionsIndex + 5) % 6; this.audio.play('menu'); }
+      if (I.justPressed('down')) { this.optionsIndex = (this.optionsIndex + 1) % 6; this.audio.play('menu'); }
       if (I.justPressed('left')) this.adjustOption(-1);
       if (I.justPressed('right') || I.justPressed('interact')) this.adjustOption(1);
       if (I.justPressed('pause') || I.justPressed('map')) {
@@ -1020,13 +1023,13 @@
         if (this.ui.tab === 2) { this.ui.weaponIndex = (this.ui.weaponIndex + this.player.ownedWeapons.length - 1) % this.player.ownedWeapons.length; this.audio.play('menu'); }
         else if (this.ui.tab === 3) { this.ui.charmIndex = (this.ui.charmIndex + 4) % 5; this.audio.play('menu'); }
         else if (this.ui.tab === 4) { this.ui.loreIndex = Math.max(0, this.ui.loreIndex - 1); this.audio.play('menu'); }
-        else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 4) % 5; this.audio.play('menu'); }
+        else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 5) % 6; this.audio.play('menu'); }
       }
       if (I.justPressed('down')) {
         if (this.ui.tab === 2) { this.ui.weaponIndex = (this.ui.weaponIndex + 1) % this.player.ownedWeapons.length; this.audio.play('menu'); }
         else if (this.ui.tab === 3) { this.ui.charmIndex = (this.ui.charmIndex + 1) % 5; this.audio.play('menu'); }
         else if (this.ui.tab === 4) { this.ui.loreIndex++; this.audio.play('menu'); }
-        else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 1) % 5; this.audio.play('menu'); }
+        else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 1) % 6; this.audio.play('menu'); }
       }
       if (I.justPressed('interact')) {
         if (this.ui.tab === 2) { this.player.selectWeapon(this.player.ownedWeapons[this.ui.weaponIndex]); this.saveGame(); this.audio.play('menu'); }
@@ -1175,79 +1178,7 @@
   };
 
   Game.prototype.drawRoom = function (ctx, cam) {
-    var room = this.room;
-    var i, s;
-    var palette = {
-      santuario: ['#2a303b', '#4b5666'], verde: ['#2c3a34', '#5b7d66'], fuente: ['#26333a', '#4d6b78'],
-      cruce: ['#2b3038', '#4c5563'], niebla: ['#2a2932', '#4a4959'], cripta: ['#282632', '#51485f'],
-      minas: ['#332d2a', '#5d5048'], cima: ['#2d333e', '#556477'], archivo: ['#302c26', '#5a5044'],
-      fortaleza: ['#2b2933', '#514b5d'], trono: ['#2a2438', '#574568'],
-      camaras: ['#29243a', '#55476f'], secreto: ['#26313a', '#4c6570'],
-      alba: ['#332c3d', '#6a6279']
-    };
-    var pal = palette[room.zone] || palette.santuario;
-    for (i = 0; i < room.solids.length; i++) {
-      SC.Art.drawSolid(ctx, room.solids[i], pal, cam, this.time, room.zone);
-    }
-    ctx.fillStyle = SC.shade(pal[1], 0.7);
-    for (i = 0; i < room.oneway.length; i++) {
-      s = room.oneway[i];
-      ctx.fillRect(Math.round(s.x - cam.x), Math.round(s.y - cam.y), s.w, 5);
-    }
-    for (i = 0; i < room.water.length; i++) {
-      s = room.water[i];
-      ctx.fillStyle = 'rgba(80,180,200,' + (0.13 + Math.sin(this.time * 2 + i) * 0.03) + ')';
-      ctx.fillRect(Math.round(s.x - cam.x), Math.round(s.y - cam.y), s.w, s.h);
-      ctx.strokeStyle = 'rgba(160,225,235,0.22)'; ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(Math.round(s.x - cam.x), Math.round(s.y - cam.y + 3 + Math.sin(this.time * 3) * 2));
-      ctx.lineTo(Math.round(s.x + s.w - cam.x), Math.round(s.y - cam.y + 3 + Math.cos(this.time * 2.6) * 2));
-      ctx.stroke();
-    }
-    for (i = 0; i < room.hazards.length; i++) {
-      s = room.hazards[i];
-      var hx = Math.round(s.x - cam.x), hy = Math.round(s.y - cam.y);
-      ctx.fillStyle = '#aeb7c2';
-      for (var sp = 0; sp < s.w / 12; sp++) {
-        var px = hx + sp * 12;
-        ctx.beginPath(); ctx.moveTo(px, hy + s.h); ctx.lineTo(px + 6, hy); ctx.lineTo(px + 12, hy + s.h); ctx.closePath(); ctx.fill();
-      }
-    }
-    for (i = 0; i < room.benches.length; i++) {
-      var b = room.benches[i], bx = Math.round(b.x - cam.x), by = Math.round(b.y - cam.y);
-      ctx.fillStyle = '#4a3b32'; ctx.fillRect(bx, by - 7, 48, 7);
-      ctx.fillStyle = '#2a231e'; ctx.fillRect(bx + 5, by, 5, 8); ctx.fillRect(bx + 38, by, 5, 8);
-      ctx.fillStyle = SC.shade(SC.PAL.gold, 0.35); ctx.fillRect(bx + 4, by - 9, 40, 2);
-    }
-    for (i = 0; i < room.signs.length; i++) {
-      var sg = room.signs[i], sx = Math.round(sg.x - cam.x), sy = Math.round(sg.y - cam.y);
-      ctx.fillStyle = '#332b24'; ctx.fillRect(sx + 10, sy, 4, 24);
-      ctx.fillStyle = '#595047'; ctx.fillRect(sx + 2, sy - 10, 20, 14);
-      ctx.strokeStyle = '#8a7d6b'; ctx.strokeRect(sx + 2.5, sy - 9.5, 19, 13);
-    }
-    for (i = 0; i < room.secrets.length; i++) {
-      var sc = room.secrets[i], scx = Math.round(sc.x - cam.x), scy = Math.round(sc.y - cam.y);
-      var open = this.save.secretsFound && this.save.secretsFound[sc.id];
-      ctx.fillStyle = open ? SC.shade(SC.PAL.pale, 0.35) : 'rgba(138,125,107,0.28)';
-      ctx.fillRect(scx, scy, 18, 18);
-      ctx.strokeStyle = open ? SC.PAL.pale : '#6a6258'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(scx + 2, scy + 3); ctx.lineTo(scx + 15, scy + 12); ctx.lineTo(scx + 6, scy + 16); ctx.stroke();
-    }
-    for (i = 0; i < room.npcs.length; i++) {
-      var n = room.npcs[i], nx = Math.round(n.x - cam.x), ny = Math.round(n.y - cam.y);
-      ctx.fillStyle = '#1c1a26';
-      ctx.beginPath(); ctx.ellipse(nx + 12, ny + 14, 13, 18, 0, 0, 6.283); ctx.fill();
-      ctx.fillStyle = '#3a3348'; ctx.beginPath(); ctx.arc(nx + 12, ny - 4, 8, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = SC.PAL.gold; ctx.fillRect(nx + 15, ny - 5, 3, 2);
-    }
-    for (i = 0; i < room.exits.length; i++) {
-      var ex = room.exits[i];
-      if (!ex.to) continue;
-      var exr = ex.rect;
-      var ok = this.canPass(ex);
-      ctx.fillStyle = ok ? SC.shade(SC.PAL.pale, 0.07) : SC.shade(SC.PAL.red, 0.10);
-      ctx.fillRect(Math.round(exr.x - cam.x), Math.round(exr.y - cam.y), exr.w, exr.h);
-    }
+    SC.Art.drawWorld(ctx, this, cam);
   };
 
   Game.prototype.render = function () {
@@ -1276,7 +1207,12 @@
     for (i = 0; i < this.projectiles.length; i++) this.projectiles[i].draw(ctx, cam);
     for (i = 0; i < this.particles.length; i++) this.particles[i].draw(ctx, cam);
 
-    ctx.fillStyle = 'rgba(3,5,9,0.18)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
+    SC.Art.drawForeground(ctx, this, cam);
+    // Los números y destellos se repiten sobre la oscuridad para que sigan legibles.
+    for (i = 0; i < this.particles.length; i++) {
+      if (this.particles[i].kind === 'text' || this.particles[i].kind === 'bolt') this.particles[i].draw(ctx, cam);
+    }
+    if (SC.Fx) SC.Fx.drawScreen(ctx, this);
     if (this.mode !== 'title') SC.UI.drawHUD(ctx, this);
     if (this.activeBoss && !this.activeBoss.dead) SC.UI.drawBoss(ctx, this);
     SC.UI.drawPrompt(ctx, this);
@@ -1288,7 +1224,6 @@
     if (this.mode === 'options') SC.UI.drawOptions(ctx, this);
     if (this.mode === 'codex' || this.mode === 'help') SC.UI.drawCodex(ctx, this);
     if (this.mode === 'title') {
-      ctx.fillStyle = 'rgba(5,7,12,0.72)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
       SC.UI.drawTitle(ctx, this);
     }
     if (this.mode === 'dead') SC.UI.drawGameOver(ctx, this);

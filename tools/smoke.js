@@ -5,12 +5,12 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'art', 'input', 'audio', 'world', 'content', 'entities', 'player', 'ui', 'game'];
+const files = ['utils', 'gfx', 'art', 'input', 'audio', 'world', 'content', 'entities', 'player', 'sprites', 'ui', 'game', 'fx'];
 
 const noop = () => {};
 const ctxMethods = [
   'clearRect', 'fillRect', 'strokeRect', 'beginPath', 'closePath', 'moveTo', 'lineTo',
-  'fill', 'stroke', 'ellipse', 'arc', 'quadraticCurveTo', 'bezierCurveTo', 'save',
+  'fill', 'stroke', 'ellipse', 'drawImage', 'rect', 'arc', 'quadraticCurveTo', 'bezierCurveTo', 'save',
   'restore', 'translate', 'scale', 'rotate', 'fillText', 'strokeText', 'clip', 'setTransform'
 ];
 function makeCtx() {

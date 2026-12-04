@@ -31,10 +31,10 @@ body { display: flex; align-items: center; justify-content: center; }
   pointer-events: none;
 }
 #vignette {
-  background: radial-gradient(ellipse at 50% 48%, transparent 42%, rgba(2,3,6,.30) 78%, rgba(2,3,6,.72) 100%);
+  background: radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(2,3,6,.20) 80%, rgba(2,3,6,.55) 100%);
 }
 #scanlines {
-  opacity: .12;
+  opacity: .05;
   background: repeating-linear-gradient(to bottom, rgba(255,255,255,.055) 0 1px, transparent 1px 3px);
   mix-blend-mode: overlay;
 }
@@ -81,3 +81,7 @@ body.touch #touch { display: block; }
 .touch-actions .heal { background: rgba(209,91,99,.20); }
 .touch-actions .pause { background: rgba(90,96,110,.28); }
 .touch-actions .map { background: rgba(80,120,150,.24); }
+
+/* Controles táctiles más discretos para no tapar el escenario */
+#touch .touch-btn { background-color: rgba(12,18,26,.24); border-color: rgba(216,210,192,.24); }
+body.touch.keyboard #touch { display: none; }

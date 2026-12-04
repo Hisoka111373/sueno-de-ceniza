@@ -180,66 +180,6 @@
     if (this.y > room.h * SC.TILE + 100 || this.y < -200) this.dead = true;
   };
 
-  Enemy.prototype.draw = function (ctx, camera) {
-    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y);
-    if (this.invuln > 0 && Math.floor(this.age * 30) % 2 === 0) return;
-    ctx.save();
-    ctx.translate(x + this.w / 2, y + this.h / 2);
-    ctx.scale(this.dir, 1);
-    var c = this.flash > 0 ? SC.PAL.bone : null;
-    if (this.kind === 'crawler') {
-      ctx.fillStyle = c || '#3f4a45';
-      ctx.beginPath(); ctx.ellipse(0, 3, 13, 9, 0, 0, 6.283); ctx.fill();
-      ctx.fillStyle = c || '#222a2a';
-      ctx.beginPath(); ctx.ellipse(2, -6, 9, 7, 0, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = '#151a1c'; ctx.lineWidth = 2;
-      for (var i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * 7, 9); ctx.lineTo(i * 7 - 3, 15 + Math.sin(this.anim + i) * 2); ctx.stroke(); }
-      ctx.fillStyle = this.flash > 0 ? '#fff' : '#9ad9c4';
-      ctx.fillRect(6, -8, 3, 2);
-    } else if (this.kind === 'hopper') {
-      ctx.fillStyle = c || '#4a3f39';
-      ctx.beginPath(); ctx.moveTo(-12, 10); ctx.lineTo(0, -10); ctx.lineTo(13, 10); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = c || '#241f1d';
-      ctx.beginPath(); ctx.ellipse(1, 4, 9, 6, 0, 0, 6.283); ctx.fill();
-      ctx.fillStyle = '#d7a75c'; ctx.fillRect(5, -2, 3, 3);
-    } else if (this.kind === 'flyer') {
-      ctx.fillStyle = c || '#384055';
-      ctx.beginPath(); ctx.ellipse(0, 0, 11, 8, 0, 0, 6.283); ctx.fill();
-      var flap = Math.sin(this.anim * 2) * 6;
-      ctx.fillStyle = c || '#5c698a';
-      ctx.beginPath(); ctx.ellipse(-9, -4 - flap, 9, 4, -0.5, 0, 6.283); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(9, -4 - flap, 9, 4, 0.5, 0, 6.283); ctx.fill();
-      ctx.fillStyle = '#f0d98d'; ctx.fillRect(4, -2, 3, 2);
-    } else if (this.kind === 'wisp') {
-      ctx.fillStyle = c || '#5b527e';
-      ctx.beginPath(); ctx.arc(0, 0, 10 + Math.sin(this.anim * 3) * 1.5, 0, 6.283); ctx.fill();
-      ctx.fillStyle = c || '#b9a6ff';
-      ctx.beginPath(); ctx.arc(3, -2, 4, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = SC.shade('#b9a6ff', 0.35); ctx.lineWidth = 1;
-      for (var wi = 0; wi < 4; wi++) {
-        var wa = this.anim * 2 + wi * Math.PI / 2;
-        ctx.beginPath(); ctx.moveTo(Math.cos(wa) * 8, Math.sin(wa) * 8);
-        ctx.lineTo(Math.cos(wa) * 15, Math.sin(wa) * 15); ctx.stroke();
-      }
-    } else if (this.kind === 'sentinel') {
-      ctx.fillStyle = c || '#4b4a46';
-      ctx.fillRect(-13, -6, 26, 19);
-      ctx.fillStyle = c || '#6d6a5e';
-      ctx.fillRect(-11, -12, 22, 9);
-      ctx.fillStyle = this.chargeT > 0 && this.chargeT < 1.4 ? '#ff9d7a' : '#d8c47e';
-      ctx.fillRect(5, -10, 4, 3);
-      ctx.strokeStyle = '#2a2926'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-13, -6); ctx.lineTo(-19, -14); ctx.stroke();
-    } else {
-      ctx.fillStyle = c || '#3b3430';
-      ctx.beginPath(); ctx.ellipse(0, 6, 11, 10, 0, 0, 6.283); ctx.fill();
-      ctx.fillStyle = c || '#8a5a4a';
-      ctx.beginPath(); ctx.arc(0, -5, 8, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = '#e9d08a'; ctx.fillRect(4, -7, 3, 2);
-    }
-    ctx.restore();
-  };
-
   function Boss(o) {
     Enemy.call(this, o);
     this.kind = o.kind;
@@ -492,44 +432,6 @@
     if (this.hurtFlash) this.hurtFlash -= dt;
   };
 
-  Boss.prototype.draw = function (ctx, camera) {
-    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y);
-    if (this.dead) {
-      ctx.globalAlpha = SC.clamp(1 - this.deathT / 1.4, 0, 1);
-    }
-    if (this.hidden) ctx.globalAlpha *= 0.12;
-    ctx.save();
-    ctx.translate(x + this.w / 2, y + this.h / 2);
-    ctx.scale(this.dir, 1);
-    var col = this.flash > 0 ? SC.PAL.bone : (this.def ? this.def.color : this.kind === 'vacio' ? '#26243b' : '#30323c');
-    ctx.fillStyle = SC.shade(col, this.dead ? 0.6 : 1);
-    ctx.beginPath(); ctx.ellipse(0, 6, this.w / 2, this.h / 2 - 4, 0, 0, 6.283); ctx.fill();
-    ctx.fillStyle = this.flash > 0 ? '#fff' : (this.def ? SC.mix(this.def.color, '#ffffff', 0.25) : this.kind === 'vacio' ? '#4a3b6b' : '#4b5060');
-    ctx.beginPath(); ctx.ellipse(0, -this.h / 2 + 9, this.w / 2 - 5, 9, 0, Math.PI, 0); ctx.fill();
-    var eye = this.phase >= 2 ? '#ff8d81' : (this.def ? this.def.eye : this.kind === 'vacio' ? '#c8a6ff' : '#e6cf86');
-    ctx.fillStyle = eye;
-    ctx.shadowColor = eye; ctx.shadowBlur = 12;
-    ctx.fillRect(4, -this.h / 2 + 7, 7, 3);
-    ctx.fillRect(-11, -this.h / 2 + 7, 7, 3);
-    ctx.shadowBlur = 0;
-    if (this.kind === 'guardian') {
-      ctx.strokeStyle = '#6a6f7c'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(this.w / 2 - 2, -4); ctx.lineTo(this.w / 2 + 16, 12); ctx.stroke();
-    }
-    if (this.kind === 'warden' || this.kind === 'vacio') {
-      ctx.strokeStyle = SC.shade(eye, 0.28); ctx.lineWidth = 2;
-      for (var i = 0; i < 3; i++) {
-        ctx.beginPath(); ctx.arc(0, 0, this.w / 2 + 6 + i * 7 + Math.sin(this.anim * 2 + i) * 3, 0, 6.283); ctx.stroke();
-      }
-    }
-    if (this.shieldT > 0) {
-      ctx.strokeStyle = SC.shade(eye, 0.55 + Math.sin(this.anim * 12) * 0.2); ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, this.w / 2 + 12, 0, 6.283); ctx.stroke();
-    }
-    ctx.restore();
-    ctx.globalAlpha = 1;
-  };
-
   function Projectile(o) {
     this.x = o.x; this.y = o.y;
     this.w = o.w || 14; this.h = o.h || 14;
@@ -581,17 +483,6 @@
     }
     if (this.x < -40 || this.x > room.w * SC.TILE + 40 || this.y < -60 || this.y > room.h * SC.TILE + 60) this.dead = true;
   };
-  Projectile.prototype.draw = function (ctx, camera) {
-    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y);
-    var color = this.color || (this.type === 'acid' ? '#9bcf87' : this.type === 'shock' ? '#e0b661' : this.type === 'nail' ? '#d8d2c0' : '#a493d8');
-    ctx.save();
-    ctx.fillStyle = SC.shade(color, 0.22);
-    ctx.beginPath(); ctx.arc(x + this.w / 2, y + this.h / 2, this.w * 0.95, 0, 6.283); ctx.fill();
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.ellipse(x + this.w / 2, y + this.h / 2, this.w / 2, this.h / 2, Math.atan2(this.vy, this.vx), 0, 6.283); ctx.fill();
-    ctx.restore();
-  };
-
   function Particle(o) {
     this.x = o.x; this.y = o.y;
     this.vx = o.vx || 0; this.vy = o.vy || 0;
@@ -610,15 +501,6 @@
     this.x += this.vx * dt;
     this.y += this.vy * dt;
   };
-  Particle.prototype.draw = function (ctx, camera) {
-    var a = SC.clamp(this.life / this.maxLife, 0, 1);
-    ctx.globalAlpha = a;
-    ctx.fillStyle = this.color;
-    var s = this.size * (0.5 + a * 0.5);
-    ctx.fillRect(Math.round(this.x - camera.x - s / 2), Math.round(this.y - camera.y - s / 2), s, s);
-    ctx.globalAlpha = 1;
-  };
-
   function Pickup(o) {
     this.x = o.x; this.y = o.y;
     this.type = o.type; this.amount = o.amount || 0;
@@ -627,29 +509,6 @@
     this.w = 24; this.h = 24;
   }
   Pickup.prototype.update = function (dt) { this.t += dt; };
-  Pickup.prototype.draw = function (ctx, camera) {
-    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y + Math.sin(this.t * 2.4) * 4);
-    ctx.save();
-    var glow = this.type === 'geo' ? SC.PAL.gold : this.type.indexOf('charm') === 0 ? SC.PAL.violet : SC.PAL.pale;
-    ctx.shadowColor = glow; ctx.shadowBlur = 18;
-    ctx.fillStyle = SC.shade(glow, 0.9);
-    if (this.type === 'geo') {
-      ctx.beginPath();
-      ctx.moveTo(x, y - 8); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 8); ctx.lineTo(x - 8, y);
-      ctx.closePath(); ctx.fill();
-    } else if (this.type.indexOf('charm') === 0) {
-      ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.283); ctx.fill();
-      ctx.fillStyle = SC.PAL.ink; ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.283); ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(x, y - 11); ctx.lineTo(x + 9, y + 5); ctx.lineTo(x, y + 11); ctx.lineTo(x - 9, y + 5);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#0d1219';
-      ctx.beginPath(); ctx.arc(x, y + 1, 3, 0, 6.283); ctx.fill();
-    }
-    ctx.restore();
-  };
-
   function Shade(o) {
     Enemy.call(this, { x: o.x, y: o.y, w: 22, h: 34, kind: 'shade', hp: 4, geo: 0, soul: 0 });
     this.geo = o.geo || 0;
@@ -666,19 +525,6 @@
     if (this.onGround && Math.abs(p.y - this.y) < 60 && this.age % 1.4 < dt) this.vy = -260;
     Physics.move(this, game.room, dt);
   };
-  Shade.prototype.draw = function (ctx, camera) {
-    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y);
-    ctx.save();
-    ctx.globalAlpha = 0.85;
-    ctx.fillStyle = '#111426';
-    ctx.shadowColor = '#6b63b5'; ctx.shadowBlur = 16;
-    ctx.beginPath(); ctx.ellipse(x + 11, y + 18, 11, 16, 0, 0, 6.283); ctx.fill();
-    ctx.fillStyle = '#a89be0';
-    ctx.fillRect(x + 12, y + 9, 4, 3);
-    ctx.restore();
-    ctx.globalAlpha = 1;
-  };
-
   SC.Entities = {
     Actor: Actor, Enemy: Enemy, Boss: Boss, Projectile: Projectile,
     Particle: Particle, Pickup: Pickup, Shade: Shade

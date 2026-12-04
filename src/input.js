@@ -86,7 +86,15 @@
     window.addEventListener('blur', function () { INPUT.clear(); });
   }
 
+  // Con teclado se ocultan los botones táctiles; al tocar la pantalla vuelven.
+  function bindDeviceHint() {
+    if (typeof document === 'undefined' || !document.body || !document.body.classList || !window.addEventListener) return;
+    window.addEventListener('keydown', function () { document.body.classList.add('keyboard'); });
+    window.addEventListener('touchstart', function () { document.body.classList.remove('keyboard'); });
+  }
+
   function bindTouch() {
+    bindDeviceHint();
     if (typeof document === 'undefined' || !document.getElementById || !document.querySelectorAll) return;
     var root = document.getElementById('touch');
     if (!root) return;

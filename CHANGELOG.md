@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## Sin publicar — Renovación gráfica
+
+- Personaje, enemigos, 24 jefes, proyectiles y objetos recogibles redibujados y animados.
+- Efectos propios para los 12 hechizos, golpes, parry, muertes, polvo y transiciones.
+- Fondos con parallax por zona, terreno texturizado, decoración animada, clima e iluminación dinámica.
+- HUD, título, paneles y mapa renovados; la barra de jefe pasa arriba para no tapar al personaje.
+- Opción «Gráficos: ALTOS/BAJOS»; los botones táctiles se ocultan al usar teclado.
+
 ## 0.1 — Acto III y APK
 
 - Campaña ampliada a 38 salas con seis pruebas del Alba y tres finales.
