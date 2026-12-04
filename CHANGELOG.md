@@ -2,6 +2,8 @@
 
 ## Sin publicar — Renovación gráfica
 
+- Nuevo protagonista original: cuerpo articulado, traje, bufanda, pelo ceniza y armas en mano y espalda.
+- Vida representada con cristales de ascua; animales ambientales, plano delantero y armas más detalladas.
 - Personaje, enemigos, 24 jefes, proyectiles y objetos recogibles redibujados y animados.
 - Efectos propios para los 12 hechizos, golpes, parry, muertes, polvo y transiciones.
 - Fondos con parallax por zona, terreno texturizado, decoración animada, clima e iluminación dinámica.

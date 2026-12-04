@@ -807,6 +807,13 @@ body.touch.keyboard #touch { display: none; }
         bx += bw; k++;
       }
     }
+    if (s.h >= 40 && s.w >= 40) {
+      for (var r = 0; r < s.w * s.h / 9000; r++) {
+        var rx = s.x + 14 + hash(seed + r * 12.1) * (s.w - 28), ry = s.y + 16 + hash(seed + r * 7.7) * (s.h - 30);
+        G.ring(c, rx, ry, 7, 'rgba(0,0,0,0.35)', 2);
+        G.line(c, [rx - 4, ry + 3, rx, ry - 5, rx + 4, ry + 3, rx - 4, ry + 3], SC.shade(p.glow, 0.28), 1);
+      }
+    }
     for (var n = 0; n < s.w * s.h / 260; n++) {
       c.fillStyle = n % 3 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.08)';
       c.fillRect(s.x + hash(seed + n * 5.3) * s.w, s.y + hash(seed + n * 9.7) * s.h, 2, 1);
@@ -1228,6 +1235,83 @@ body.touch.keyboard #touch { display: none; }
     }
   }
 
+  // ---------- Animales y plano delantero ----------
+
+  var CRITTER = {
+    santuario: 'moth', verde: 'butterfly', fuente: 'fish', cruce: 'butterfly', niebla: 'crow', cripta: 'bat',
+    minas: 'bat', cima: 'bird', archivo: 'moth', fortaleza: 'crow', trono: 'bat', camaras: 'moth',
+    secreto: 'butterfly', alba: 'butterfly'
+  };
+
+  function critters(ctx, game, cam, p, t) {
+    var kind = CRITTER[game.room.zone] || 'moth';
+    var count = kind === 'bird' || kind === 'crow' ? 4 : 6;
+    var hero = game.player;
+    for (var i = 0; i < count; i++) {
+      var seed = i * 17.3 + game.room.id.length;
+      var wx = 80 + hash(seed) * (game.room.w * SC.TILE - 160) + Math.sin(t * (0.3 + hash(seed + 1) * 0.4) + i) * 90;
+      var wy = 90 + hash(seed + 2) * 300 + Math.sin(t * (0.8 + hash(seed + 3)) + i * 2) * 26;
+      if (kind === 'fish') wy = 490 + Math.sin(t + i) * 8;
+      // Se apartan cuando el viajero se acerca.
+      var dx = wx - (hero.x + hero.w / 2), dy = wy - (hero.y + hero.h / 2), d = Math.hypot(dx, dy) || 1;
+      if (d < 90) { wx += dx / d * (90 - d) * 0.9; wy += dy / d * (90 - d) * 0.9; }
+      var x = wx - cam.x, y = wy - cam.y, flap = Math.sin(t * 14 + i * 3);
+      var dir = Math.cos(t * (0.3 + hash(seed + 1) * 0.4) + i) > 0 ? 1 : -1;
+      if (kind === 'butterfly' || kind === 'moth') {
+        var wing = kind === 'moth' ? '#d8d0bc' : i % 2 ? p.accent : p.glow;
+        G.glow(ctx, x, y, 12, wing, 0.35);
+        var open = 1.2 + Math.abs(flap) * 3.4;
+        G.ellipse(ctx, x - open * 0.7, y - 1, open, 3.2, wing, -0.5);
+        G.ellipse(ctx, x + open * 0.7, y - 1, open, 3.2, wing, 0.5);
+        G.ellipse(ctx, x, y, 0.9, 3, '#1a1618');
+      } else if (kind === 'fish') {
+        G.ellipse(ctx, x, y, 6, 2.6, SC.shade(p.accent, 0.7));
+        G.poly(ctx, [x - dir * 5, y, x - dir * 10, y - 3.5 + flap, x - dir * 10, y + 3.5 + flap], SC.shade(p.accent, 0.55));
+        G.circle(ctx, x + dir * 3, y - 0.6, 0.8, '#08141a');
+      } else {
+        var body = kind === 'bird' ? '#d4e2f2' : '#14111c';
+        var span = kind === 'bat' ? 11 : 9, lift = flap * 6;
+        G.poly(ctx, [x - 2, y, x - span, y - lift, x - span * 0.6, y - lift * 0.3 + 3, x - span * 0.3, y + 1], body);
+        G.poly(ctx, [x + 2, y, x + span, y - lift, x + span * 0.6, y - lift * 0.3 + 3, x + span * 0.3, y + 1], body);
+        G.ellipse(ctx, x, y + 0.5, 3.4, 2.4, body);
+        if (kind === 'bat') {
+          G.circle(ctx, x - 1.2, y, 0.7, '#ff6a5a');
+          G.circle(ctx, x + 1.2, y, 0.7, '#ff6a5a');
+        } else G.poly(ctx, [x + dir * 3, y - 1, x + dir * 7, y, x + dir * 3, y + 1], '#d9a84a');
+      }
+    }
+  }
+
+  // Siluetas muy cercanas en los bordes, que dan profundidad sin tapar el camino.
+  function frame(ctx, game, cam, p, t) {
+    var zone = game.room.zone, i;
+    var dark = SC.mix(p.near, '#000000', 0.55);
+    var leafy = zone === 'verde' || zone === 'fuente' || zone === 'secreto' || zone === 'cruce' || zone === 'alba';
+    for (i = 0; i < 9; i++) {
+      var x = ((i * 173 + hash(i + zone.length) * 90 - cam.x * 1.5) % 1400 + 1400) % 1400 - 200;
+      var sway = Math.sin(t * 1.3 + i) * 3;
+      if (leafy) {
+        for (var b = -3; b <= 3; b++) {
+          var h = 24 + hash(i * 7 + b) * 26;
+          G.poly(ctx, [x + b * 7 - 4, SC.VIEW_H + 4, x + b * 11 + sway, SC.VIEW_H - h, x + b * 7 + 5, SC.VIEW_H + 4], dark);
+        }
+        if (i % 3 === 0) {
+          G.line(ctx, [x + 60, -4, x + 66 + sway, 34, x + 58 + sway * 2, 62], dark, 4);
+          for (b = 1; b < 5; b++) G.ellipse(ctx, x + 62 + sway * b * 0.4 + (b % 2 ? 7 : -7), b * 14, 9, 4, dark, b % 2 ? 0.6 : -0.6);
+        }
+      } else {
+        var rock = 14 + hash(i * 5) * 24;
+        G.poly(ctx, [x - 40, SC.VIEW_H + 4, x - 18, SC.VIEW_H - rock * 0.6, x, SC.VIEW_H - rock, x + 14, SC.VIEW_H - rock * 0.45, x + 46, SC.VIEW_H + 4], dark);
+        if (i % 3 === 0) {
+          for (b = 0; b < 8; b++) {
+            ctx.strokeStyle = dark; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.ellipse(x + 70 + sway * b * 0.15, b * 11, b % 2 ? 2.5 : 5, 7, 0, 0, TAU); ctx.stroke();
+          }
+        }
+      }
+    }
+  }
+
   // ---------- Iluminación ----------
 
   var light = null;
@@ -1342,7 +1426,9 @@ body.touch.keyboard #touch { display: none; }
       var room = game.room, p = pal(room.zone), t = game.time, i;
       for (i = 0; i < room.water.length; i++) water(ctx, room.water[i], cam, p, t);
       if (!G.high) return;
+      critters(ctx, game, cam, p, t);
       lighting(ctx, game, cam);
+      frame(ctx, game, cam, p, t);
       weather(ctx, WEATHER[room.zone] || 'ash', p, t, cam, true);
       var mist = ctx.createLinearGradient(0, SC.VIEW_H - 90, 0, SC.VIEW_H);
       mist.addColorStop(0, SC.shade(p.far, 0));
@@ -3485,6 +3571,8 @@ body.touch.keyboard #touch { display: none; }
   function weaponShape(ctx, w, t, whipReach) {
     var c = w.color || '#e6e0cc', type = CLASS[w.cls] || 'nail', i;
     var steel = SC.mix(c, '#ffffff', 0.45), wood = '#6a4c38';
+    // Contorno suave y gema propia para distinguir cada arma.
+    if (type !== 'whip' && type !== 'fist' && type !== 'claw') G.line(ctx, [0, 0, type === 'spear' ? 40 : 17, 0], 'rgba(8,10,16,0.5)', 5);
     switch (type) {
       case 'nail':
         G.poly(ctx, [4, -2.4, 20, -1.6, 25, 0, 20, 1.6, 4, 2.4], c);
@@ -3563,278 +3651,21 @@ body.touch.keyboard #touch { display: none; }
         for (i = 0; i < 6; i++) G.poly(ctx, [7 + i * 4, 2, 9 + i * 4, 7, 11 + i * 4, 2], steel);
         break;
     }
-  }
-
-  // Estela en media luna del golpe.
-  function swoosh(ctx, radius, from, to, color, heavy) {
-    var n = 14, i, a, pts = [];
-    var thick = radius * (heavy ? 0.5 : 0.34);
-    for (i = 0; i <= n; i++) {
-      a = from + (to - from) * i / n;
-      pts.push(Math.cos(a) * radius, Math.sin(a) * radius);
+    // Empuñadura vendada
+    if (type !== 'whip' && type !== 'fist' && type !== 'claw' && type !== 'bow' && type !== 'shield') {
+      for (i = 0; i < 3; i++) G.line(ctx, [-2 + i * 2.4, -1.8, -0.8 + i * 2.4, 1.8], '#2a1c16', 0.9);
     }
-    for (i = n; i >= 0; i--) {
-      var k = i / n;
-      a = from + (to - from) * k;
-      var r = radius - thick * Math.sin(k * Math.PI * 0.5) * k;
-      pts.push(Math.cos(a) * r, Math.sin(a) * r);
+    // Las armas con nombre propio brillan y llevan runas.
+    if (w.id !== 'una') {
+      var gem = w.id.length % 3 === 0 ? '#ff7a6a' : w.id.length % 3 === 1 ? '#7ae8ff' : '#c8a0ff';
+      G.glow(ctx, 5, 0, 7, gem, 0.7);
+      G.circle(ctx, 5, 0, 1.5, gem);
     }
-    G.poly(ctx, pts, SC.shade(color, 0.55));
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = heavy ? 3 : 1.8;
-    ctx.beginPath(); ctx.arc(0, 0, radius, from + (to - from) * 0.35, to, to < from); ctx.stroke();
-  }
-
-  function drawAttack(ctx, p, w) {
-    var window = p.attackWindow || 0.32;
-    var k = SC.clamp(1 - p.attackT / window, 0, 1);
-    var e = 1 - Math.pow(1 - k, 3);
-    var type = CLASS[w.cls] || 'nail';
-    var reach = w.reach + (p.hasCharm('longnail') ? 10 : 0);
-    var color = p.heavy ? SC.PAL.gold : (w.color || '#e6e0cc');
-    var base = p.attackKind === 'up' ? -Math.PI / 2 : p.attackKind === 'down' ? Math.PI / 2 : 0;
-    var ranged = w.kind === 'projectile' || w.kind === 'magic';
-    ctx.save();
-    ctx.translate(2, -1);
-    ctx.rotate(base);
-    var flip = p.combo % 2 === 0 ? -1 : 1;
-    ctx.scale(1, flip);
-    if (ranged) {
-      ctx.translate(6 - Math.sin(k * Math.PI) * 4, 0);
-      weaponShape(ctx, w, p.age);
-      if (k < 0.45) {
-        G.glow(ctx, 22, 0, 34 * (1 - k), color, 0.9);
-        G.ring(ctx, 22, 0, 4 + k * 30, SC.shade(color, 1 - k * 2), 2);
-      }
-    } else if (type === 'spear' || type === 'fist') {
-      var thrust = Math.sin(Math.min(1, k * 1.3) * Math.PI);
-      ctx.translate(thrust * (type === 'spear' ? reach - 34 : reach - 8), 0);
-      weaponShape(ctx, w, p.age);
-      ctx.globalAlpha = 1 - k;
-      for (var i = -1; i <= 1; i++) G.line(ctx, [-18 + i * 4, i * 8, 24, i * 5], SC.shade(color, 0.8), i ? 1 : 2.4);
-      G.glow(ctx, type === 'spear' ? 46 : 12, 0, 20, color, 0.8);
-    } else if (type === 'whip') {
-      ctx.rotate(-0.5 + e * 0.5);
-      weaponShape(ctx, w, p.age, Math.max(14, reach * Math.sin(Math.min(1, k * 1.2) * Math.PI)));
-    } else {
-      var from = -2.0, to = from + 3.1 * e;
-      ctx.globalAlpha = k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4);
-      swoosh(ctx, reach + 4, Math.max(from, to - 2.2), to, color, p.heavy);
-      if (type === 'claw') {
-        swoosh(ctx, reach - 4, Math.max(from, to - 1.8), to - 0.1, color, false);
-        swoosh(ctx, reach - 12, Math.max(from, to - 1.4), to - 0.2, color, false);
-      }
-      ctx.globalAlpha = 1;
-      ctx.rotate(to);
-      if (p.heavy) ctx.scale(1.25, 1.25);
-      weaponShape(ctx, w, p.age);
-    }
-    ctx.restore();
-  }
-
-  // ---------- Jugador ----------
-
-  function animState(p) {
-    if (!p.vis) p.vis = { t: p.age, cape: [], ground: true, vy: 0, squash: 0, stretch: 0, run: 0, ghosts: [], lastX: p.x };
-    return p.vis;
-  }
-
-  // Capa de varios segmentos que sigue al cuerpo con inercia.
-  function updateCape(p, v, dt) {
-    var ax = p.x + p.w / 2 - p.dir * 3, ay = p.y + 15, i;
-    if (v.cape.length === 0 || Math.abs(v.cape[0].x - ax) > 70 || Math.abs(v.cape[0].y - ay) > 70) {
-      v.cape = [];
-      for (i = 0; i < 6; i++) v.cape.push({ x: ax - p.dir * i * 2, y: ay + i * 4 });
-    }
-    v.cape[0].x = ax; v.cape[0].y = ay;
-    var k = Math.min(1, dt * 22);
-    for (i = 1; i < v.cape.length; i++) {
-      var prev = v.cape[i - 1], c = v.cape[i];
-      var flutter = Math.sin(p.age * 11 - i * 0.9) * (0.5 + Math.min(2.4, Math.abs(p.vx) / 90)) * i * 0.28;
-      var tx = prev.x - p.dir * 1.4 - p.vx * 0.016 + (p.dir > 0 ? -1 : 1) * Math.sin(p.age * 2 + i) * 0.4;
-      var ty = prev.y + 4.4 - SC.clamp(p.vy * 0.012, -5, 5) + flutter;
-      c.x += (tx - c.x) * k; c.y += (ty - c.y) * k;
-      var dx = c.x - prev.x, dy = c.y - prev.y, d = Math.hypot(dx, dy) || 1;
-      if (d > 6) { c.x = prev.x + dx / d * 6; c.y = prev.y + dy / d * 6; }
+    if (w.price === 0 || w.dmg >= 3) {
+      G.glow(ctx, 20, 0, 16, c, 0.35 + Math.sin(t * 4) * 0.12);
+      for (i = 0; i < 3; i++) G.line(ctx, [11 + i * 5, -1.4, 13 + i * 5, 1.4], 'rgba(255,255,255,0.75)', 0.8);
     }
   }
-
-  function drawCape(ctx, v, cam, p) {
-    var c = v.cape, i, left = [], right = [];
-    for (i = 0; i < c.length; i++) {
-      var half = 6 + i * 1.5;
-      var a = c[Math.min(i + 1, c.length - 1)], b = c[Math.max(i - 1, 0)];
-      var dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || 1;
-      var nx = -dy / d, ny = dx / d;
-      left.push(c[i].x - cam.x + nx * half, c[i].y - cam.y + ny * half);
-      right.unshift(c[i].x - cam.x - nx * half, c[i].y - cam.y - ny * half);
-    }
-    var tip = c[c.length - 1];
-    var pts = left.concat([tip.x - cam.x - p.dir * 2, tip.y - cam.y - 1], right);
-    G.poly(ctx, pts, p.flash > 0 ? '#ffffff' : '#2d4256');
-    G.line(ctx, left, p.dashCd > 0 && p.abilities.dash ? '#46566a' : '#6fa9b0', 1.2);
-  }
-
-  function heroHead(ctx, p, y, blink) {
-    var white = p.flash > 0 ? '#ffffff' : '#ece7d8';
-    // Cuernos
-    ctx.fillStyle = white;
-    ctx.beginPath(); ctx.moveTo(-8, y - 4); ctx.quadraticCurveTo(-15, y - 14, -9, y - 21);
-    ctx.quadraticCurveTo(-9, y - 12, -2, y - 7); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(8, y - 4); ctx.quadraticCurveTo(15, y - 14, 10, y - 22);
-    ctx.quadraticCurveTo(9, y - 12, 2, y - 7); ctx.fill();
-    G.ellipse(ctx, 0, y, 10, 8.6, white);
-    G.ellipse(ctx, -3, y + 3, 7, 4, 'rgba(90,110,130,0.18)');
-    var ec = p.hurtT > 0 ? '#e0535d' : '#0c1018';
-    G.ellipse(ctx, 0, y + 1, 2.2, 3.4 * blink + 0.3, ec, -0.12);
-    G.ellipse(ctx, 6.2, y + 1, 1.9, 3.2 * blink + 0.3, ec, 0.12);
-  }
-
-  SC.Player.prototype.draw = function (ctx, camera) {
-    var v = animState(this);
-    var dt = SC.clamp(this.age - v.t, 0, 0.05);
-    v.t = this.age;
-    var speed = Math.abs(this.vx);
-    var running = this.onGround && speed > 25 && this.dashT <= 0;
-    if (running) v.run += dt * (6 + speed * 0.045);
-    if (this.onGround && !v.ground && v.vy > 160) v.squash = Math.min(1, v.vy / 520);
-    if (!this.onGround && v.ground && this.vy < -100) v.stretch = 1;
-    v.ground = this.onGround;
-    v.vy = this.vy;
-    v.squash = Math.max(0, v.squash - dt * 6);
-    v.stretch = Math.max(0, v.stretch - dt * 5);
-    updateCape(this, v, dt);
-
-    var cx = this.x + this.w / 2 - camera.x, cy = this.y + this.h / 2 - camera.y;
-    var i;
-
-    // Estelas del esprint
-    if (this.dashT > 0) v.ghosts.push({ x: this.x + this.w / 2, y: this.y + this.h / 2, dir: this.dir, a: 0.55 });
-    for (i = v.ghosts.length - 1; i >= 0; i--) {
-      var gh = v.ghosts[i];
-      gh.a -= dt * 2.6;
-      if (gh.a <= 0) { v.ghosts.splice(i, 1); continue; }
-      ctx.save();
-      ctx.globalAlpha = gh.a;
-      ctx.translate(gh.x - camera.x, gh.y - camera.y);
-      ctx.scale(gh.dir, 1);
-      G.poly(ctx, [-12, 15, -7, -4, 6, -4, 9, 15], '#58c7d6');
-      G.ellipse(ctx, 0, -9, 10, 8.6, '#8fe6e0');
-      ctx.restore();
-    }
-
-    var blinking = this.invuln > 0 && Math.floor(this.age * 22) % 2 === 0 && !this.dead;
-    ctx.save();
-    if (blinking) ctx.globalAlpha = 0.35;
-    if (this.dead) ctx.globalAlpha = SC.clamp(1 - this.deathT * 1.4, 0, 1);
-
-    G.glow(ctx, cx, cy, 56, '#7ad6d0', 0.24);
-    if (this.onGround) G.ellipse(ctx, cx, cy + this.h / 2, 12, 3, 'rgba(0,0,0,0.4)');
-    drawCape(ctx, v, camera, this);
-
-    ctx.translate(cx, cy);
-    ctx.scale(this.dir, 1);
-    var sx = 1 + v.squash * 0.28 - v.stretch * 0.16;
-    var sy = 1 - v.squash * 0.24 + v.stretch * 0.2;
-    ctx.translate(0, this.h / 2); ctx.scale(sx, sy); ctx.translate(0, -this.h / 2);
-    if (this.dashT > 0) ctx.rotate(0.28);
-    else if (running) ctx.rotate(0.07);
-
-    var breathe = !running && this.onGround ? Math.sin(this.age * 2.4) * 0.8 : 0;
-    var bob = running ? -Math.abs(Math.sin(v.run)) * 2 : 0;
-    var body = this.flash > 0 ? '#ffffff' : '#17202e';
-    var tunic = this.flash > 0 ? '#ffffff' : '#34495f';
-
-    // Piernas
-    var legs;
-    if (this.sitting) legs = [[-4, 9, 4, 11, 8, 17], [3, 9, 11, 11, 13, 17]];
-    else if (this.wallSlide > 0) legs = [[-4, 8, 3, 11, 7, 14], [3, 7, 9, 8, 10, 12]];
-    else if (!this.onGround) {
-      legs = this.vy < 0 ? [[-4, 8, -7, 13, -9, 16], [3, 8, 7, 10, 5, 15]] : [[-4, 8, -6, 14, -4, 18], [3, 8, 6, 13, 9, 16]];
-    } else if (running) {
-      var s1 = Math.sin(v.run), s2 = Math.sin(v.run + Math.PI);
-      legs = [[-3, 8, -3 + s1 * 5, 13, -3 + s1 * 9, 17 - Math.max(0, Math.cos(v.run)) * 5],
-        [3, 8, 3 + s2 * 5, 13, 3 + s2 * 9, 17 - Math.max(0, Math.cos(v.run + Math.PI)) * 5]];
-    } else legs = [[-4, 8, -4.5, 13, -5, 17], [4, 8, 4.5, 13, 5, 17]];
-    for (i = 0; i < 2; i++) {
-      G.line(ctx, legs[i], i ? body : '#0d131d', 3.6);
-      G.ellipse(ctx, legs[i][4] + 1.2, legs[i][5], 3, 1.8, '#0a0e16');
-    }
-
-    // Cuerpo
-    ctx.fillStyle = tunic;
-    ctx.beginPath();
-    ctx.moveTo(-9, 11 + bob); ctx.quadraticCurveTo(-9, -4 + bob, -4, -5 + bob + breathe);
-    ctx.lineTo(5, -5 + bob + breathe); ctx.quadraticCurveTo(10, -3 + bob, 9, 11 + bob);
-    ctx.lineTo(5, 9 + bob); ctx.lineTo(2, 12 + bob); ctx.lineTo(-2, 9 + bob); ctx.lineTo(-5, 12 + bob);
-    ctx.closePath(); ctx.fill();
-    G.line(ctx, [-7, 4 + bob, 7, 4 + bob], '#c9a15c', 1.6);
-    G.line(ctx, [-8, -5 + bob + breathe, 0, -2 + bob, 8, -5 + bob + breathe], '#6fa9b0', 3);
-
-    var w = this.weaponDef();
-    // Brazo y arma en reposo
-    var casting = this.castT > 0;
-    if (casting) this.castT -= dt;
-    if (casting && this.attackT <= 0) {
-      G.line(ctx, [-2, -1 + bob, 11, -3 + bob], body, 3.4);
-      G.line(ctx, [2, 1 + bob, 12, 1 + bob], body, 3.4);
-      G.glow(ctx, 14, -1 + bob, 26, this.spellDef().color, this.castT * 3);
-    } else if (this.attackT <= 0 && this.parryT <= 0 && this.healT <= 0) {
-      var swing = running ? Math.sin(v.run) * 4 : 0;
-      G.line(ctx, [2, -1 + bob, 6 + swing, 6 + bob], body, 3.4);
-      ctx.save();
-      ctx.translate(6 + swing, 6 + bob);
-      ctx.rotate(CLASS[w.cls] === 'shield' || CLASS[w.cls] === 'fist' ? 0 : 0.75 + breathe * 0.04);
-      ctx.scale(0.8, 0.8);
-      weaponShape(ctx, w, this.age);
-      ctx.restore();
-    } else if (this.healT > 0) {
-      G.line(ctx, [-5, 0, -2, -6, 2, -3], body, 3.4);
-      G.line(ctx, [5, 0, 5, -6, 1, -3], body, 3.4);
-    } else G.line(ctx, [2, -1 + bob, 10, -1 + bob], body, 3.6);
-
-    var blink = this.sitting ? 0.1 : (this.age % 3.4) < 0.11 ? 0 : 1;
-    heroHead(ctx, this, -12 + bob + breathe + (this.sitting ? 2 : 0), blink);
-
-    if (this.attackT > 0) drawAttack(ctx, this, w);
-
-    if (this.healT > 0) {
-      var hk = 1 - SC.clamp(this.healT / 0.42, 0, 1);
-      G.glow(ctx, 0, -2, 46, '#d8fff4', 0.5 + hk * 0.4);
-      G.ring(ctx, 0, -2, 34 - hk * 26, 'rgba(220,255,245,0.9)', 2);
-      for (i = 0; i < 8; i++) {
-        var ha = i * TAU / 8 + this.age * 5;
-        G.circle(ctx, Math.cos(ha) * 28 * (1 - hk), Math.sin(ha) * 28 * (1 - hk) - 2, 2, '#eafff8');
-      }
-    }
-    if (this.parryT > 0) {
-      G.glow(ctx, 18, -2, 30, '#7ad6d0', 0.8);
-      G.ring(ctx, 6, -2, 18, '#e9fffb', 4, -1.2, 1.2);
-      G.ring(ctx, 6, -2, 24, SC.shade(SC.PAL.gold, 0.8), 1.4, -1.4, 1.4);
-      G.line(ctx, [20, -14, 26, 10], '#ffffff', 1.2);
-    }
-    if (this.parrySuccessT > 0) {
-      var pk = 0.3 - this.parrySuccessT;
-      G.ring(ctx, 0, 0, 22 + pk * 130, SC.shade(SC.PAL.gold, SC.clamp(this.parrySuccessT * 3, 0, 1)), 3);
-      G.glow(ctx, 0, 0, 70, SC.PAL.gold, this.parrySuccessT * 2.5);
-    }
-    if (this.spellShieldT > 0) {
-      var sa = Math.min(1, this.spellShieldT);
-      G.glow(ctx, 0, 0, 46, '#8b6fc4', 0.45 * sa);
-      G.ring(ctx, 0, 0, 29 + Math.sin(this.age * 5) * 1.5, SC.shade('#c8a6ff', 0.75 * sa), 2);
-      for (i = 0; i < 6; i++) {
-        var a = this.age * 2.2 + i * TAU / 6;
-        var rx = Math.cos(a) * 29, ry = Math.sin(a) * 29;
-        G.poly(ctx, [rx, ry - 5, rx + 3.5, ry, rx, ry + 5, rx - 3.5, ry], SC.shade('#e5d4ff', 0.85 * sa));
-      }
-    }
-    if (this.wallSlide > 0 && this.vy > 20) {
-      for (i = 0; i < 3; i++) {
-        var wk = (this.age * 4 + i * 0.33) % 1;
-        G.circle(ctx, -11 - wk * 3, 12 - wk * 22, 2.6 * (1 - wk), 'rgba(200,205,215,0.7)');
-      }
-    }
-    ctx.restore();
-  };
 
   // ---------- Enemigos ----------
 
@@ -3958,6 +3789,8 @@ body.touch.keyboard #touch { display: none; }
     var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
     if (x < -60 || x > SC.VIEW_W + 60 || y < -60 || y > SC.VIEW_H + 60) return;
     ctx.save();
+    G.glow(ctx, x, y, this.w * 1.35, this.kind === 'wisp' ? '#9a80f0' : '#e8a0a0', 0.17);
+    if (this.onGround) G.ellipse(ctx, x, y + this.h / 2, this.w * 0.55, 3, 'rgba(0,0,0,0.35)');
     ctx.translate(x, y);
     ctx.scale(this.dir, 1);
     if (this.stun > 0) ctx.rotate(Math.sin(this.age * 60) * 0.12);
@@ -4370,32 +4203,6 @@ body.touch.keyboard #touch { display: none; }
     }
   };
 
-  // ---------- Sombra ----------
-
-  E.Shade.prototype.draw = function (ctx, camera) {
-    var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
-    var t = this.age, i;
-    ctx.save();
-    ctx.translate(x, y + Math.sin(t * 3) * 2);
-    ctx.scale(this.vx < 0 ? -1 : 1, 1);
-    ctx.globalAlpha = this.flash > 0 ? 0.55 : 0.92;
-    G.glow(ctx, 0, 0, 48, '#6b63b5', 0.55);
-    for (i = 0; i < 7; i++) {
-      var d = (t * 0.9 + i * 0.143) % 1;
-      G.circle(ctx, (G.hash(i * 5) - 0.5) * 22 - d * 8, 14 - d * 38, 4 * (1 - d), 'rgba(40,34,74,' + (1 - d) + ')');
-    }
-    var pts = [-6, -4];
-    for (i = 0; i <= 4; i++) pts.push(-12 + i * 6, 17 - (i % 2) * 5 + Math.sin(t * 7 + i) * 2);
-    pts.push(6, -4);
-    G.poly(ctx, pts, '#141129');
-    G.poly(ctx, [-8, -14, -12, -29, -2, -18], '#141129');
-    G.poly(ctx, [8, -14, 12, -30, 2, -18], '#141129');
-    G.ellipse(ctx, 0, -10, 10, 8.6, '#141129');
-    eye(ctx, 0, -9, 2.2, 3.2, '#c4b6ff');
-    eye(ctx, 6.2, -9, 1.9, 3, '#c4b6ff');
-    ctx.restore();
-  };
-
   // ---------- Proyectiles ----------
 
   var PROJ = {
@@ -4587,6 +4394,514 @@ body.touch.keyboard #touch { display: none; }
 
 </script>
 <script>
+// El viajero: un guerrero de las cenizas con cuerpo articulado, traje y armas.
+// Las coordenadas parten de los pies (0,0) y miran hacia +x.
+(function (SC) {
+  'use strict';
+
+  var G = SC.Gfx;
+  var TAU = G.TAU;
+  var SCALE = 1.14;
+
+  var NORMAL = {
+    skin: '#e8b994', skinDark: '#c58f6e', hair: '#d9dde6', hairDark: '#9aa2b4', ember: '#ff9a4a',
+    coat: '#2f6672', coatDark: '#1e434f', coatLight: '#4a8e98', shirt: '#2a2c3a',
+    pants: '#3a3f55', pantsDark: '#282c3e', boot: '#7a5238', bootDark: '#53372a', sole: '#1a1414',
+    leather: '#8a5c3a', gold: '#e8bc62', metal: '#b9c4d4', metalDark: '#78849a',
+    scarf: '#d2463e', scarfDark: '#92283a', glove: '#4a3430', eye: '#ffb02e', line: '#0b0d14'
+  };
+
+  function mono(color, accent) {
+    var out = {};
+    for (var k in NORMAL) out[k] = color;
+    if (accent) { out.eye = accent; out.ember = accent; }
+    return out;
+  }
+
+  var FLASH = mono('#ffffff');
+  var GHOST = mono('#7fe6de');
+  var SHADOW = (function () {
+    var s = mono('#17132c', '#c4b6ff');
+    s.hair = '#2b2350'; s.hairDark = '#1f1a3c'; s.coat = '#231d44'; s.coatLight = '#3a3070';
+    s.scarf = '#4a2a78'; s.scarfDark = '#33205a'; s.metal = '#4c4480'; s.gold = '#8d7ad0';
+    s.skin = '#221c40'; s.line = '#05040c';
+    return s;
+  })();
+
+  // Articulación de dos huesos: devuelve [origen, codo o rodilla, extremo].
+  function limb(ax, ay, bx, by, l1, l2, bend) {
+    var dx = bx - ax, dy = by - ay;
+    var d = Math.hypot(dx, dy) || 0.001;
+    var max = l1 + l2 - 0.01;
+    if (d > max) { bx = ax + dx / d * max; by = ay + dy / d * max; dx = bx - ax; dy = by - ay; d = max; }
+    var a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+    var h = Math.sqrt(Math.max(0, l1 * l1 - a * a)) * bend;
+    return [ax, ay, ax + dx / d * a - dy / d * h, ay + dy / d * a + dx / d * h, bx, by];
+  }
+
+  function segment(ctx, pts, from, width, color, outline) {
+    var s = [pts[from], pts[from + 1], pts[from + 2], pts[from + 3]];
+    G.line(ctx, s, outline, width + 1.6);
+    G.line(ctx, s, color, width);
+  }
+
+  function leg(ctx, c, hip, foot, back) {
+    var pts = limb(hip[0], hip[1], foot[0], foot[1] - 2, 7.3, 7.3, -1);
+    segment(ctx, pts, 0, 4.6, back ? c.pantsDark : c.pants, c.line);
+    segment(ctx, pts, 2, 3.8, back ? c.pantsDark : c.pants, c.line);
+    // Rodillera
+    G.circle(ctx, pts[2], pts[3], 1.6, back ? c.metalDark : c.metal);
+    // Bota con caña, puntera y suela
+    var fx = pts[4], fy = pts[5] + 2;
+    var kx = fx + (pts[2] - fx) * 0.45, ky = fy - 2 + (pts[3] - fy + 2) * 0.45;
+    segment(ctx, [kx, ky, fx, fy - 2.4], 0, 4.8, back ? c.bootDark : c.boot, c.line);
+    G.poly(ctx, [fx - 2.8, fy - 4, fx + 1.8, fy - 4, fx + 5.6, fy - 1.8, fx + 5.4, fy, fx - 2.8, fy], back ? c.bootDark : c.boot);
+    G.line(ctx, [fx - 2.8, fy, fx + 5.4, fy], c.sole, 1.5);
+    G.line(ctx, [fx + 3.2, fy - 2.4, fx + 5.2, fy - 1.4], c.metal, 1);
+    G.line(ctx, [kx - 2.2, ky, kx + 2.2, ky], c.gold, 1.2);
+  }
+
+  function arm(ctx, c, shoulder, hand, back, bend) {
+    var pts = limb(shoulder[0], shoulder[1], hand[0], hand[1], 7, 7, bend === undefined ? 1 : bend);
+    segment(ctx, pts, 0, 4, back ? c.coatDark : c.coat, c.line);
+    segment(ctx, pts, 2, 3.2, back ? c.skinDark : c.skin, c.line);
+    // Brazal y guante
+    var mx = (pts[2] + pts[4]) / 2, my = (pts[3] + pts[5]) / 2;
+    G.line(ctx, [mx, my, (mx + pts[4]) / 2, (my + pts[5]) / 2], back ? c.bootDark : c.leather, 4.2);
+    G.circle(ctx, pts[4], pts[5], 2.7, c.line);
+    G.circle(ctx, pts[4], pts[5], 2.1, c.glove);
+    return [pts[4], pts[5]];
+  }
+
+  function head(ctx, c, x, y, o) {
+    var t = o.time || 0, wind = o.wind || 0;
+    var flick = Math.sin(t * 9) * 0.7;
+    // Melena trasera
+    G.poly(ctx, [x - 2, y - 7, x - 9 - wind, y - 6 + flick, x - 6.5, y - 3, x - 11 - wind * 1.4, y + 1.5 - flick, x - 6, y + 1, x - 8.5 - wind, y + 7 + flick, x - 2, y + 4], c.hairDark);
+    G.circle(ctx, x, y, 7.6, c.line);
+    // Cara
+    G.ellipse(ctx, x + 0.4, y + 0.4, 6.8, 6.9, c.skin);
+    G.ellipse(ctx, x - 2.4, y + 3, 3.6, 3, c.skinDark);
+    G.ellipse(ctx, x - 3.4, y + 0.8, 1.5, 2, c.skin);
+    // Ojos, cejas, nariz y boca
+    var open = o.blink === undefined ? 1 : o.blink;
+    var eyeColor = o.hurt ? '#e0434f' : c.eye;
+    if (o.hurt) {
+      G.line(ctx, [x + 1.2, y - 0.6, x + 3.4, y + 0.8, x + 1.2, y + 1.8], c.line, 1.1);
+      G.line(ctx, [x + 6.6, y - 0.4, x + 4.8, y + 0.8, x + 6.6, y + 1.8], c.line, 1.1);
+    } else {
+      G.ellipse(ctx, x + 2.4, y + 0.6, 1.35, 1.7 * open + 0.2, c.line);
+      G.ellipse(ctx, x + 5.7, y + 0.6, 0.95, 1.6 * open + 0.2, c.line);
+      if (open > 0.5) {
+        G.circle(ctx, x + 2.7, y + 0.9, 0.85, eyeColor);
+        G.circle(ctx, x + 5.8, y + 0.9, 0.65, eyeColor);
+        G.circle(ctx, x + 2.9, y + 0.1, 0.45, '#ffffff');
+      }
+    }
+    G.line(ctx, [x + 1, y - 2.1, x + 3.8, y - 1.5 - (o.angry ? -0.6 : 0.4)], c.hairDark, 1.2);
+    G.line(ctx, [x + 5.2, y - 1.6 - (o.angry ? -0.4 : 0.3), x + 6.9, y - 1.9], c.hairDark, 1);
+    G.line(ctx, [x + 6.4, y + 2.2, x + 7.2, y + 3.1, x + 6, y + 3.4], c.skinDark, 0.9);
+    if (o.angry) G.ellipse(ctx, x + 3.8, y + 5, 1.3, 1.1, c.line);
+    else G.line(ctx, [x + 2.8, y + 4.9, x + 4.8, y + 4.8], c.skinDark, 0.9);
+    // Cinta de la frente
+    G.line(ctx, [x - 6.6, y - 2.4, x - 1, y - 4.2, x + 6.4, y - 3.4], c.scarf, 2.2);
+    G.circle(ctx, x + 2.6, y - 3.9, 1.3, c.gold);
+    G.line(ctx, [x - 6.6, y - 2.4, x - 11 - wind, y - 1 + flick * 1.6], c.scarf, 1.6);
+    // Pelo ceniza en mechones
+    G.poly(ctx, [x - 7.4, y - 1, x - 8.6, y - 7, x - 5.4, y - 6.4, x - 6 - wind * 0.5, y - 12 + flick,
+      x - 1.8, y - 8.8, x + 0.4 - wind * 0.4, y - 13.4 - flick, x + 2.8, y - 8.8, x + 7 - wind * 0.3, y - 11 + flick,
+      x + 6.4, y - 6.8, x + 9.4, y - 4.2, x + 6.2, y - 4.2, x + 6.8, y - 1.6, x + 3.4, y - 4.4, x - 0.6, y - 3.8,
+      x - 3.6, y - 5, x - 4.8, y - 1.6, x - 6, y + 2], c.hair);
+    G.line(ctx, [x - 4, y - 7, x - 1, y - 9.4, x + 3, y - 7.6], '#ffffff', 0.8);
+    // Puntas encendidas
+    var tips = [[x - 6 - wind * 0.5, y - 12 + flick], [x + 0.4 - wind * 0.4, y - 13.4 - flick], [x + 7 - wind * 0.3, y - 11 + flick]];
+    for (var i = 0; i < 3; i++) {
+      G.glow(ctx, tips[i][0], tips[i][1] + 1, 6, c.ember, 0.75);
+      G.circle(ctx, tips[i][0], tips[i][1] + 1.2, 1.1, c.ember);
+    }
+  }
+
+  function torso(ctx, c, lean, bob, o) {
+    var t = o.time || 0, wind = o.wind || 0;
+    var hy = -15 + bob, sy = -28 + bob + (o.breathe || 0);
+    var sx = lean;
+    var flap = Math.sin(t * 7) * (0.5 + wind * 0.45);
+    // Faldón trasero del abrigo
+    G.poly(ctx, [-4, hy - 2, -7 - wind * 1.8, hy + 8 + flap, -3 - wind, hy + 6, -1 - wind * 0.5, hy + 9 - flap, 2, hy], c.coatDark);
+    G.poly(ctx, [sx - 6.4, sy, sx + 6.2, sy, 5.4, hy + 1.5, -5.4, hy + 1.5], c.line);
+    G.poly(ctx, [sx - 5.6, sy + 0.6, sx + 5.4, sy + 0.6, 4.6, hy + 0.8, -4.6, hy + 0.8], c.coat);
+    // Camisa, solapas y ribetes
+    G.poly(ctx, [sx - 0.5, sy + 0.8, sx + 4.4, sy + 0.8, 2.6, hy - 3], c.shirt);
+    G.line(ctx, [sx - 0.8, sy + 0.8, 2.4, hy - 2.6, 2.8, hy + 0.6], c.gold, 0.9);
+    G.line(ctx, [sx - 5, sy + 2, -4, hy], c.coatLight, 1.2);
+    // Correa en bandolera
+    G.line(ctx, [sx - 4.8, sy + 1.4, 4.2, hy - 2], c.leather, 2.2);
+    G.circle(ctx, (sx - 0.4), (sy + hy) / 2, 1.3, c.gold);
+    // Cinturón, hebilla, bolsa y frasco
+    G.line(ctx, [-5, hy, 5, hy], c.bootDark, 3);
+    ctx.fillStyle = c.gold; ctx.fillRect(1, hy - 1.8, 3.4, 3.6);
+    ctx.fillStyle = c.line; ctx.fillRect(2.1, hy - 0.7, 1.2, 1.4);
+    G.poly(ctx, [-6.4, hy + 0.5, -2.6, hy + 0.5, -2.8, hy + 5.4, -5.8, hy + 5.4], c.leather);
+    G.line(ctx, [-6.2, hy + 2.2, -2.8, hy + 2.2], c.bootDark, 0.8);
+    // Faldón delantero
+    G.poly(ctx, [0, hy + 1, 5, hy + 1, 7 - wind * 0.6, hy + 7 + flap * 0.6, 3 - wind * 0.4, hy + 5], c.coat);
+    G.line(ctx, [5, hy + 1, 7 - wind * 0.6, hy + 7 + flap * 0.6, 3 - wind * 0.4, hy + 5], c.gold, 0.8);
+  }
+
+  function pauldron(ctx, c, x, y) {
+    G.ellipse(ctx, x, y + 0.6, 4.8, 3.8, c.line);
+    G.ellipse(ctx, x, y + 0.4, 4.1, 3.1, c.metal);
+    G.ellipse(ctx, x - 0.6, y + 1.5, 3.6, 1.5, c.metalDark);
+    G.line(ctx, [x - 3.4, y + 1.6, x, y + 3.2, x + 3.4, y + 1.6], c.gold, 0.9);
+    G.circle(ctx, x - 0.6, y - 0.6, 0.9, '#ffffff');
+  }
+
+  // Cuello de la bufanda que cubre la unión con la cabeza.
+  function collar(ctx, c, x, y) {
+    G.poly(ctx, [x - 6, y - 1.6, x + 1, y - 3.2, x + 6.4, y - 1, x + 4.4, y + 2.8, x - 1, y + 4, x - 5, y + 2], c.scarf);
+    G.line(ctx, [x - 4.6, y + 0.4, x + 0.6, y + 1.8, x + 5.2, y - 0.2], c.scarfDark, 1.1);
+  }
+
+  function weaponAt(ctx, w, hand, angle, t, scale, whip) {
+    ctx.save();
+    ctx.translate(hand[0], hand[1]);
+    ctx.rotate(angle);
+    ctx.scale(scale || 0.9, scale || 0.9);
+    SC.Sprites.weaponShape(ctx, w, t, whip);
+    ctx.restore();
+  }
+
+  // Dibuja la figura completa. o: pose, colores y arma.
+  function figure(ctx, o) {
+    var c = o.colors || NORMAL, t = o.time || 0;
+    var lean = o.lean || 0, bob = o.bob || 0, br = o.breathe || 0;
+    var hipB = [-2.4, -14 + bob], hipF = [2.4, -14 + bob];
+    var shB = [lean - 4, -26 + bob + br], shF = [lean + 3.6, -26 + bob + br];
+    var feet = o.feet || [[-4, 0], [4, 0]];
+    var hands = o.hands || [[-7, -15], [8, -16]];
+
+    // Arma de repuesto a la espalda, en su funda
+    if (o.back) {
+      weaponAt(ctx, o.back, [lean - 8, -33 + bob], 1.05, t, 0.8, 14);
+      G.line(ctx, [lean - 6.5, -30 + bob, lean + 1, -18 + bob], c.bootDark, 3.4);
+    }
+    arm(ctx, c, shB, hands[0], true, o.bendBack);
+    leg(ctx, c, hipB, feet[0], true);
+    torso(ctx, c, lean, bob, o);
+    leg(ctx, c, hipF, feet[1], false);
+    collar(ctx, c, lean + 0.4, -28.5 + bob + br);
+    head(ctx, c, lean + (o.headX || 1), -37 + bob + br + (o.headY || 0), o);
+
+    if (o.weapon && o.weaponBehind) weaponAt(ctx, o.weapon, hands[1], o.angle, t, o.weaponScale, o.whip);
+    var hand = arm(ctx, c, shF, hands[1], false, o.bendFront);
+    if (o.weapon && !o.weaponBehind) {
+      weaponAt(ctx, o.weapon, hand, o.angle, t, o.weaponScale, o.whip);
+      G.circle(ctx, hand[0], hand[1], 2, c.glove);
+    }
+    ctx.save(); ctx.translate(shF[0] - 1.2, shF[1] - 0.2); ctx.scale(0.82, 0.82); pauldron(ctx, c, 0, 0); ctx.restore();
+    return hand;
+  }
+
+  // ---------- Animación del jugador ----------
+
+  function animState(p) {
+    if (!p.vis) p.vis = { t: p.age, scarf: [], ground: true, vy: 0, squash: 0, stretch: 0, run: 0, ghosts: [] };
+    return p.vis;
+  }
+
+  // Dos puntas de bufanda con inercia, en coordenadas del mundo.
+  function updateScarf(p, v, dt) {
+    var ax = p.x + p.w / 2 - p.dir * 3, ay = p.y + p.h - 32, s, i;
+    if (!v.scarf.length || Math.abs(v.scarf[0][0].x - ax) > 70 || Math.abs(v.scarf[0][0].y - ay) > 70) {
+      v.scarf = [0, 1].map(function (n) {
+        var list = [];
+        for (var j = 0; j < 7; j++) list.push({ x: ax - p.dir * j * 3, y: ay + j * (1 + n) });
+        return list;
+      });
+    }
+    var k = Math.min(1, dt * 24);
+    for (s = 0; s < 2; s++) {
+      var chain = v.scarf[s];
+      chain[0].x = ax; chain[0].y = ay + s * 2;
+      for (i = 1; i < chain.length; i++) {
+        var prev = chain[i - 1], c = chain[i];
+        var wave = Math.sin(p.age * (10 - s) - i * 0.95 + s * 2) * (0.5 + Math.min(2.2, Math.abs(p.vx) / 100)) * i * 0.25;
+        var tx = prev.x - p.dir * (3 - s * 0.6) - p.vx * 0.012;
+        var ty = prev.y + 1.7 + s * 1.1 - SC.clamp(p.vy * 0.011, -4.5, 4.5) + wave;
+        c.x += (tx - c.x) * k; c.y += (ty - c.y) * k;
+        var dx = c.x - prev.x, dy = c.y - prev.y, d = Math.hypot(dx, dy) || 1;
+        if (d > 4.4) { c.x = prev.x + dx / d * 4.4; c.y = prev.y + dy / d * 4.4; }
+      }
+    }
+  }
+
+  function drawScarf(ctx, v, cam, flash) {
+    for (var s = 1; s >= 0; s--) {
+      var c = v.scarf[s], top = [], bottom = [], i;
+      for (i = 0; i < c.length; i++) {
+        var half = 3 - i * 0.28;
+        top.push(c[i].x - cam.x, c[i].y - cam.y - half);
+        bottom.unshift(c[i].x - cam.x, c[i].y - cam.y + half);
+      }
+      var color = flash ? '#ffffff' : s ? NORMAL.scarfDark : NORMAL.scarf;
+      G.poly(ctx, top.concat(bottom), color);
+      G.line(ctx, top, flash ? '#ffffff' : s ? '#b0384a' : '#ff7a5e', 0.9);
+      var end = c[c.length - 1];
+      G.glow(ctx, end.x - cam.x, end.y - cam.y, 7, NORMAL.ember, 0.5);
+    }
+  }
+
+  function backWeapon(p) {
+    if (p.ownedWeapons.length < 2) return null;
+    return SC.weaponById[p.ownedWeapons[(p.weaponIndex + 1) % p.ownedWeapons.length]] || null;
+  }
+
+  // Calcula la pose del jugador según lo que está haciendo.
+  function pose(p, v) {
+    var w = p.weaponDef(), type = SC.Sprites.weaponClass[w.cls] || 'nail';
+    var running = p.onGround && Math.abs(p.vx) > 25 && p.dashT <= 0;
+    var o = {
+      time: p.age, weapon: w, back: backWeapon(p), angle: 0.62, hurt: p.hurtT > 0,
+      blink: (p.age % 3.4) < 0.11 ? 0 : 1, wind: Math.min(5, Math.abs(p.vx) / 55), whip: 14,
+      lean: 0, bob: 0, breathe: 0
+    };
+    if (p.sitting) {
+      o.bob = 7; o.feet = [[8, 0], [13, 0]]; o.hands = [[-3, -9], [8, -10]]; o.blink = 0.15; o.headY = 1.5; o.weapon = null;
+    } else if (p.dashT > 0) {
+      o.lean = 7; o.bob = 3; o.feet = [[-13, -5], [-4, -1]]; o.hands = [[-10, -18], [-6, -13]]; o.angle = 3.0; o.wind = 6; o.angry = true;
+    } else if (p.wallSlide > 0) {
+      o.feet = [[5, -3], [7, -10]]; o.hands = [[11, -34], [-6, -16]]; o.angle = 1.9; o.lean = -1.5;
+    } else if (!p.onGround) {
+      if (p.vy < 0) { o.feet = [[-7, -3], [4, -8]]; o.hands = [[-10, -24], [9, -21]]; o.angle = 0.35; o.lean = 1.5; }
+      else { o.feet = [[-5, -1], [6, -5]]; o.hands = [[-11, -30], [10, -27]]; o.angle = -0.3; }
+    } else if (running) {
+      var a = v.run, s1 = Math.cos(a), s2 = Math.cos(a + Math.PI);
+      o.feet = [[s1 * 9, -Math.max(0, -Math.sin(a)) * 7], [s2 * 9, -Math.max(0, -Math.sin(a + Math.PI)) * 7]];
+      o.bob = -Math.abs(Math.sin(a)) * 2 + 1;
+      o.lean = 3.2;
+      o.hands = [[s2 * 8 - 1, -17 - Math.max(0, s2) * 4], [s1 * 7 + 3, -17 - Math.max(0, s1) * 3]];
+      o.angle = 0.45 + s1 * 0.25;
+    } else {
+      o.breathe = Math.sin(p.age * 2.4) * 0.7;
+      o.hands = [[-7, -14 + o.breathe], [9, -16 + o.breathe]];
+    }
+    if (type === 'fist' || type === 'claw' || type === 'shield') o.angle = 0.1;
+    if (type === 'spear' || type === 'staff') o.angle = o.angle * 0.35 - 0.65;
+    if (type === 'whip') o.angle = 1.1;
+
+    if (p.healT > 0) { o.hands = [[0, -22], [3, -21]]; o.weapon = null; o.blink = 0; }
+    else if (p.castT > 0 && p.attackT <= 0) { o.hands = [[12, -23], [14, -26]]; o.angle = -0.15; o.angry = true; o.lean = 1.5; }
+    else if (p.parryT > 0) { o.hands = [[4, -18], [11, -24]]; o.angle = -1.45; o.angry = true; o.lean = -1; }
+    return o;
+  }
+
+  // Estela en media luna del golpe, alrededor del hombro.
+  function swoosh(ctx, radius, from, to, color, heavy) {
+    var n = 14, i, a, pts = [];
+    var thick = radius * (heavy ? 0.52 : 0.36);
+    for (i = 0; i <= n; i++) {
+      a = from + (to - from) * i / n;
+      pts.push(Math.cos(a) * radius, Math.sin(a) * radius);
+    }
+    for (i = n; i >= 0; i--) {
+      var k = i / n;
+      a = from + (to - from) * k;
+      var r = radius - thick * Math.sin(k * Math.PI * 0.5) * k;
+      pts.push(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    G.poly(ctx, pts, SC.shade(color, 0.55));
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = heavy ? 3 : 1.8;
+    ctx.beginPath(); ctx.arc(0, 0, radius, from + (to - from) * 0.35, to, to < from); ctx.stroke();
+  }
+
+  // Ajusta brazos y arma para el ataque y devuelve lo que se pinta encima.
+  function attackPose(p, o) {
+    var w = p.weaponDef(), type = SC.Sprites.weaponClass[w.cls] || 'nail';
+    var window = p.attackWindow || 0.32;
+    var k = SC.clamp(1 - p.attackT / window, 0, 1);
+    var e = 1 - Math.pow(1 - k, 3);
+    var reach = w.reach + (p.hasCharm('longnail') ? 10 : 0);
+    var color = p.heavy ? SC.PAL.gold : (w.color || '#e6e0cc');
+    var base = p.attackKind === 'up' ? -Math.PI / 2 : p.attackKind === 'down' ? Math.PI / 2 : 0;
+    var flip = p.combo % 2 === 0 ? -1 : 1;
+    var shoulder = [3.6, -24];
+    function at(angle, len) { return [shoulder[0] + Math.cos(angle) * len, shoulder[1] + Math.sin(angle) * len]; }
+    var angle, len = 11, fx;
+    o.angry = true;
+    o.lean = base === 0 ? 2.5 + Math.sin(k * Math.PI) * 2 : 0;
+    if (p.onGround && base === 0) o.feet = [[-8, 0], [8, 0]];
+
+    if (w.kind === 'projectile' || w.kind === 'magic') {
+      angle = base;
+      len = 12 - Math.sin(k * Math.PI) * 4;
+      fx = function (ctx) {
+        if (k >= 0.45) return;
+        var tip = at(base, len + 22);
+        G.glow(ctx, tip[0], tip[1], 34 * (1 - k), color, 0.9);
+        G.ring(ctx, tip[0], tip[1], 4 + k * 30, SC.shade(color, 1 - k * 2), 2);
+      };
+    } else if (type === 'spear' || type === 'fist') {
+      var thrust = Math.sin(Math.min(1, k * 1.3) * Math.PI);
+      angle = base;
+      len = 6 + thrust * 8;
+      o.weaponReach = thrust * Math.max(0, reach - 34);
+      fx = function (ctx) {
+        ctx.save();
+        ctx.translate(shoulder[0], shoulder[1]); ctx.rotate(base);
+        ctx.globalAlpha = 1 - k;
+        for (var i = -1; i <= 1; i++) G.line(ctx, [reach * 0.1 + i * 4, i * 8, reach + 8, i * 4], SC.shade(color, 0.85), i ? 1 : 2.6);
+        G.glow(ctx, reach + 8, 0, 20, color, 0.85);
+        ctx.restore();
+      };
+    } else if (type === 'whip') {
+      angle = base - 0.45 + e * 0.45;
+      o.whip = Math.max(14, reach * Math.sin(Math.min(1, k * 1.2) * Math.PI));
+      fx = null;
+    } else {
+      var from = -2.0, to = from + 3.1 * e;
+      angle = base + to * flip;
+      fx = function (ctx) {
+        ctx.save();
+        ctx.translate(shoulder[0], shoulder[1]); ctx.rotate(base); ctx.scale(1, flip);
+        ctx.globalAlpha = k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4);
+        var radius = reach + 6;
+        swoosh(ctx, radius, Math.max(from, to - 2.2), to, color, p.heavy);
+        if (type === 'claw') {
+          swoosh(ctx, radius - 8, Math.max(from, to - 1.8), to - 0.1, color, false);
+          swoosh(ctx, radius - 15, Math.max(from, to - 1.4), to - 0.2, color, false);
+        }
+        ctx.restore();
+      };
+    }
+    o.angle = angle;
+    o.hands = [at(angle + 2.4, 9), at(angle, len + (o.weaponReach || 0) * 0.35)];
+    o.weaponScale = p.heavy ? 1.2 : 0.98;
+    o.weaponBehind = Math.cos(angle) < -0.2;
+    return fx;
+  }
+
+  SC.Player.prototype.draw = function (ctx, camera) {
+    var v = animState(this);
+    var dt = SC.clamp(this.age - v.t, 0, 0.05);
+    v.t = this.age;
+    var speed = Math.abs(this.vx);
+    if (this.onGround && speed > 25 && this.dashT <= 0) v.run += dt * (5 + speed * 0.046);
+    if (this.onGround && !v.ground && v.vy > 160) v.squash = Math.min(1, v.vy / 520);
+    if (!this.onGround && v.ground && this.vy < -100) v.stretch = 1;
+    v.ground = this.onGround;
+    v.vy = this.vy;
+    v.squash = Math.max(0, v.squash - dt * 6);
+    v.stretch = Math.max(0, v.stretch - dt * 5);
+    if (this.castT > 0) this.castT -= dt;
+    updateScarf(this, v, dt);
+
+    var cx = this.x + this.w / 2 - camera.x, cy = this.y + this.h / 2 - camera.y;
+    var feetY = this.y + this.h - camera.y;
+    var i;
+    var o = pose(this, v);
+    var attackFx = this.attackT > 0 ? attackPose(this, o) : null;
+
+    // Siluetas del esprint
+    if (this.dashT > 0) v.ghosts.push({ x: this.x + this.w / 2, y: this.y + this.h, dir: this.dir, a: 0.5 });
+    for (i = v.ghosts.length - 1; i >= 0; i--) {
+      var gh = v.ghosts[i];
+      gh.a -= dt * 2.8;
+      if (gh.a <= 0) { v.ghosts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = gh.a;
+      ctx.translate(gh.x - camera.x, gh.y - camera.y);
+      ctx.scale(gh.dir * SCALE, SCALE);
+      figure(ctx, { colors: GHOST, lean: 7, bob: 3, feet: [[-13, -5], [-4, -1]], hands: [[-10, -18], [-6, -13]] });
+      ctx.restore();
+    }
+
+    var blinking = this.invuln > 0 && Math.floor(this.age * 22) % 2 === 0 && !this.dead;
+    ctx.save();
+    if (blinking) ctx.globalAlpha = 0.4;
+    if (this.dead) ctx.globalAlpha = SC.clamp(1 - this.deathT * 1.4, 0, 1);
+
+    G.glow(ctx, cx, cy - 3, 58, '#ffc890', 0.2);
+    if (this.onGround) G.ellipse(ctx, cx, feetY, 13, 3.2, 'rgba(0,0,0,0.45)');
+    drawScarf(ctx, v, camera, this.flash > 0);
+
+    ctx.translate(cx, feetY);
+    ctx.scale(this.dir * SCALE, SCALE);
+    ctx.scale(1 + v.squash * 0.22 - v.stretch * 0.1, 1 - v.squash * 0.2 + v.stretch * 0.12);
+    if (this.flash > 0) o.colors = FLASH;
+    figure(ctx, o);
+    if (attackFx) attackFx(ctx);
+    ctx.restore();
+
+    // Efectos alrededor del cuerpo
+    ctx.save();
+    ctx.translate(cx, cy - 3);
+    ctx.scale(this.dir, 1);
+    if (this.castT > 0) G.glow(ctx, 18, -3, 30, this.spellDef().color, this.castT * 3);
+    if (this.healT > 0) {
+      var hk = 1 - SC.clamp(this.healT / 0.42, 0, 1);
+      G.glow(ctx, 0, 0, 50, '#d8fff4', 0.45 + hk * 0.4);
+      G.ring(ctx, 0, 0, 36 - hk * 28, 'rgba(220,255,245,0.9)', 2);
+      for (i = 0; i < 8; i++) {
+        var ha = i * TAU / 8 + this.age * 5;
+        G.circle(ctx, Math.cos(ha) * 30 * (1 - hk), Math.sin(ha) * 30 * (1 - hk), 2, '#eafff8');
+      }
+    }
+    if (this.parryT > 0) {
+      G.glow(ctx, 20, -2, 32, '#7ad6d0', 0.8);
+      G.ring(ctx, 8, -2, 20, '#e9fffb', 4, -1.2, 1.2);
+      G.ring(ctx, 8, -2, 26, SC.shade(SC.PAL.gold, 0.8), 1.4, -1.4, 1.4);
+    }
+    if (this.parrySuccessT > 0) {
+      var pk = 0.3 - this.parrySuccessT;
+      G.ring(ctx, 0, 0, 24 + pk * 130, SC.shade(SC.PAL.gold, SC.clamp(this.parrySuccessT * 3, 0, 1)), 3);
+      G.glow(ctx, 0, 0, 70, SC.PAL.gold, this.parrySuccessT * 2.5);
+    }
+    if (this.spellShieldT > 0) {
+      var sa = Math.min(1, this.spellShieldT);
+      G.glow(ctx, 0, 0, 50, '#8b6fc4', 0.45 * sa);
+      G.ring(ctx, 0, 0, 33 + Math.sin(this.age * 5) * 1.5, SC.shade('#c8a6ff', 0.75 * sa), 2);
+      for (i = 0; i < 6; i++) {
+        var a = this.age * 2.2 + i * TAU / 6;
+        var rx = Math.cos(a) * 33, ry = Math.sin(a) * 33;
+        G.poly(ctx, [rx, ry - 5, rx + 3.5, ry, rx, ry + 5, rx - 3.5, ry], SC.shade('#e5d4ff', 0.85 * sa));
+      }
+    }
+    if (this.wallSlide > 0 && this.vy > 20) {
+      for (i = 0; i < 3; i++) {
+        var wk = (this.age * 4 + i * 0.33) % 1;
+        G.circle(ctx, 13 - wk * 4, 14 - wk * 24, 2.6 * (1 - wk), 'rgba(255,210,150,0.8)');
+      }
+    }
+    ctx.restore();
+  };
+
+  // La sombra es el reflejo oscuro del viajero.
+  SC.Entities.Shade.prototype.draw = function (ctx, camera) {
+    var x = this.x + this.w / 2 - camera.x, y = this.y + this.h - camera.y;
+    var t = this.age, i;
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 3) * 2);
+    ctx.globalAlpha = this.flash > 0 ? 0.55 : 0.92;
+    G.glow(ctx, 0, -18, 52, '#6b63b5', 0.55);
+    for (i = 0; i < 7; i++) {
+      var d = (t * 0.9 + i * 0.143) % 1;
+      G.circle(ctx, (G.hash(i * 5) - 0.5) * 24, -d * 38, 4 * (1 - d), 'rgba(60,48,110,' + (1 - d) + ')');
+    }
+    ctx.scale((this.vx < 0 ? -1 : 1) * SCALE, SCALE);
+    var walk = t * 8;
+    figure(ctx, {
+      colors: SHADOW, time: t, lean: 2.5, wind: 3,
+      feet: [[Math.cos(walk) * 7, -Math.max(0, -Math.sin(walk)) * 5], [-Math.cos(walk) * 7, -Math.max(0, Math.sin(walk)) * 5]],
+      weapon: SC.weaponById.una, angle: 0.4
+    });
+    ctx.restore();
+  };
+
+  SC.Hero = { figure: figure, SCALE: SCALE, colors: { normal: NORMAL, shadow: SHADOW } };
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
+
+</script>
+<script>
 (function (SC) {
   'use strict';
 
@@ -4619,19 +4934,18 @@ body.touch.keyboard #touch { display: none; }
       SC.Gfx.line(ctx, [x + w - n, y + h + 2, x + w + 2, y + h + 2, x + w + 2, y + h - n], c, 2);
     },
     mask: function (ctx, x, y, filled, scale) {
-      var s = scale || 1;
+      var s = scale || 1, G = SC.Gfx;
       ctx.save();
       ctx.translate(x, y); ctx.scale(s, s);
-      ctx.beginPath();
-      ctx.moveTo(0, -8); ctx.lineTo(7, -3); ctx.lineTo(5, 7);
-      ctx.lineTo(0, 10); ctx.lineTo(-5, 7); ctx.lineTo(-7, -3);
-      ctx.closePath();
-      ctx.fillStyle = filled ? '#e8e2d0' : '#2b303a';
-      ctx.fill();
-      ctx.strokeStyle = filled ? '#ffffff' : '#454b57';
-      ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = filled ? '#1a2029' : '#161a21';
-      ctx.fillRect(-4, -3, 2, 3); ctx.fillRect(2, -3, 2, 3);
+      if (filled) G.glow(ctx, 0, 0, 15, '#ff7a4a', 0.5);
+      var outline = [0, 10, -8, 1, -8, -4, -4.5, -8, 0, -4.5, 4.5, -8, 8, -4, 8, 1];
+      G.poly(ctx, outline, filled ? '#e0483f' : '#262b36');
+      if (filled) {
+        G.poly(ctx, [0, 10, -8, 1, 0, -1, 8, 1], '#a82a38');
+        G.poly(ctx, [-6.5, -4, -4.5, -6.5, -1.5, -4, -4, -1.5], '#ffb08a');
+        G.poly(ctx, [0, -1, 3, 2, 0, 6, -3, 2], '#ffd27a');
+      }
+      G.line(ctx, outline.concat([0, 10]), filled ? '#f6d48a' : '#4a515e', 1.2);
       ctx.restore();
     },
 
@@ -4762,24 +5076,21 @@ body.touch.keyboard #touch { display: none; }
       ctx.fillStyle = shade; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
 
       // El viajero y su sombra, a los lados del menú.
-      function figure(x, y, dir, body, head, eyeColor, glow) {
-        var br = Math.sin(t * 1.8 + x) * 2;
-        ctx.save(); ctx.translate(x, y); ctx.scale(dir * 3, 3);
-        G.glow(ctx, 0, 0, 46, glow, 0.3);
-        var flap = Math.sin(t * 2.4) * 3;
-        G.line(ctx, [-5, -4, -17 - flap, 6, -25 - flap, 19 + flap * 0.5, -10, 17, 10, 19, 7, -4], SC.shade(glow, 0.7), 1);
-        G.poly(ctx, [-4, -4 + br * 0.2, -16 - flap, 6, -24 - flap, 19 + flap * 0.5, -10, 16, 0, 18], '#243446');
-        G.poly(ctx, [-9, 18, -6, -4 + br * 0.2, 6, -4 + br * 0.2, 9, 18], body);
-        G.poly(ctx, [-8, -16, -12, -31, -2, -19], head);
-        G.poly(ctx, [8, -16, 12, -32, 2, -19], head);
-        G.ellipse(ctx, 0, -12 + br * 0.3, 10, 8.6, head);
-        G.ellipse(ctx, 1, -11 + br * 0.3, 2, 3, eyeColor);
-        G.ellipse(ctx, 7, -11 + br * 0.3, 1.8, 2.8, eyeColor);
-        G.line(ctx, [8, 4, 26, -8], '#d8d2c0', 1.8);
+      function hero(x, dir, colors, weapon, glow) {
+        var br = Math.sin(t * 1.8 + x);
+        ctx.save(); ctx.translate(x, 428); ctx.scale(dir * 3.4, 3.4);
+        G.glow(ctx, 0, -20, 42, glow, 0.28);
+        G.ellipse(ctx, 0, 0, 17, 2.4, 'rgba(0,0,0,0.5)');
+        var flap = Math.sin(t * 3) * 2;
+        G.poly(ctx, [-2, -30, -14, -29 + flap, -26, -23 - flap, -23, -20 - flap, -13, -23 + flap, -1, -26], colors.scarf);
+        SC.Hero.figure(ctx, {
+          colors: colors, time: t, wind: 2.4, breathe: br * 0.6, weapon: weapon, angle: -0.62,
+          feet: [[-8, 0], [7, 0]], hands: [[-8, -15], [11, -18 + br * 0.6]], blink: (t % 3.4) < 0.11 ? 0 : 1
+        });
         ctx.restore();
       }
-      figure(170, 385, 1, '#3a5270', '#ece7d8', '#0c1018', '#7ad6d0');
-      figure(790, 385, -1, '#3a2f66', '#4a3f7c', '#c4b6ff', '#8b6fc4');
+      hero(165, 1, SC.Hero.colors.normal, SC.weaponById.espada_ceniza, '#ffc890');
+      hero(795, -1, SC.Hero.colors.shadow, SC.weaponById.espada_trono, '#8b6fc4');
 
       for (i = 0; i < 3; i++) G.glow(ctx, SC.VIEW_W / 2 - 150 + i * 150, 138, 130, '#7ad6d0', 0.13 + Math.sin(t * 1.4 + i) * 0.05);
       var lift = Math.sin(t * 1.1) * 3;

@@ -383,6 +383,13 @@
         bx += bw; k++;
       }
     }
+    if (s.h >= 40 && s.w >= 40) {
+      for (var r = 0; r < s.w * s.h / 9000; r++) {
+        var rx = s.x + 14 + hash(seed + r * 12.1) * (s.w - 28), ry = s.y + 16 + hash(seed + r * 7.7) * (s.h - 30);
+        G.ring(c, rx, ry, 7, 'rgba(0,0,0,0.35)', 2);
+        G.line(c, [rx - 4, ry + 3, rx, ry - 5, rx + 4, ry + 3, rx - 4, ry + 3], SC.shade(p.glow, 0.28), 1);
+      }
+    }
     for (var n = 0; n < s.w * s.h / 260; n++) {
       c.fillStyle = n % 3 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.08)';
       c.fillRect(s.x + hash(seed + n * 5.3) * s.w, s.y + hash(seed + n * 9.7) * s.h, 2, 1);
@@ -804,6 +811,83 @@
     }
   }
 
+  // ---------- Animales y plano delantero ----------
+
+  var CRITTER = {
+    santuario: 'moth', verde: 'butterfly', fuente: 'fish', cruce: 'butterfly', niebla: 'crow', cripta: 'bat',
+    minas: 'bat', cima: 'bird', archivo: 'moth', fortaleza: 'crow', trono: 'bat', camaras: 'moth',
+    secreto: 'butterfly', alba: 'butterfly'
+  };
+
+  function critters(ctx, game, cam, p, t) {
+    var kind = CRITTER[game.room.zone] || 'moth';
+    var count = kind === 'bird' || kind === 'crow' ? 4 : 6;
+    var hero = game.player;
+    for (var i = 0; i < count; i++) {
+      var seed = i * 17.3 + game.room.id.length;
+      var wx = 80 + hash(seed) * (game.room.w * SC.TILE - 160) + Math.sin(t * (0.3 + hash(seed + 1) * 0.4) + i) * 90;
+      var wy = 90 + hash(seed + 2) * 300 + Math.sin(t * (0.8 + hash(seed + 3)) + i * 2) * 26;
+      if (kind === 'fish') wy = 490 + Math.sin(t + i) * 8;
+      // Se apartan cuando el viajero se acerca.
+      var dx = wx - (hero.x + hero.w / 2), dy = wy - (hero.y + hero.h / 2), d = Math.hypot(dx, dy) || 1;
+      if (d < 90) { wx += dx / d * (90 - d) * 0.9; wy += dy / d * (90 - d) * 0.9; }
+      var x = wx - cam.x, y = wy - cam.y, flap = Math.sin(t * 14 + i * 3);
+      var dir = Math.cos(t * (0.3 + hash(seed + 1) * 0.4) + i) > 0 ? 1 : -1;
+      if (kind === 'butterfly' || kind === 'moth') {
+        var wing = kind === 'moth' ? '#d8d0bc' : i % 2 ? p.accent : p.glow;
+        G.glow(ctx, x, y, 12, wing, 0.35);
+        var open = 1.2 + Math.abs(flap) * 3.4;
+        G.ellipse(ctx, x - open * 0.7, y - 1, open, 3.2, wing, -0.5);
+        G.ellipse(ctx, x + open * 0.7, y - 1, open, 3.2, wing, 0.5);
+        G.ellipse(ctx, x, y, 0.9, 3, '#1a1618');
+      } else if (kind === 'fish') {
+        G.ellipse(ctx, x, y, 6, 2.6, SC.shade(p.accent, 0.7));
+        G.poly(ctx, [x - dir * 5, y, x - dir * 10, y - 3.5 + flap, x - dir * 10, y + 3.5 + flap], SC.shade(p.accent, 0.55));
+        G.circle(ctx, x + dir * 3, y - 0.6, 0.8, '#08141a');
+      } else {
+        var body = kind === 'bird' ? '#d4e2f2' : '#14111c';
+        var span = kind === 'bat' ? 11 : 9, lift = flap * 6;
+        G.poly(ctx, [x - 2, y, x - span, y - lift, x - span * 0.6, y - lift * 0.3 + 3, x - span * 0.3, y + 1], body);
+        G.poly(ctx, [x + 2, y, x + span, y - lift, x + span * 0.6, y - lift * 0.3 + 3, x + span * 0.3, y + 1], body);
+        G.ellipse(ctx, x, y + 0.5, 3.4, 2.4, body);
+        if (kind === 'bat') {
+          G.circle(ctx, x - 1.2, y, 0.7, '#ff6a5a');
+          G.circle(ctx, x + 1.2, y, 0.7, '#ff6a5a');
+        } else G.poly(ctx, [x + dir * 3, y - 1, x + dir * 7, y, x + dir * 3, y + 1], '#d9a84a');
+      }
+    }
+  }
+
+  // Siluetas muy cercanas en los bordes, que dan profundidad sin tapar el camino.
+  function frame(ctx, game, cam, p, t) {
+    var zone = game.room.zone, i;
+    var dark = SC.mix(p.near, '#000000', 0.55);
+    var leafy = zone === 'verde' || zone === 'fuente' || zone === 'secreto' || zone === 'cruce' || zone === 'alba';
+    for (i = 0; i < 9; i++) {
+      var x = ((i * 173 + hash(i + zone.length) * 90 - cam.x * 1.5) % 1400 + 1400) % 1400 - 200;
+      var sway = Math.sin(t * 1.3 + i) * 3;
+      if (leafy) {
+        for (var b = -3; b <= 3; b++) {
+          var h = 24 + hash(i * 7 + b) * 26;
+          G.poly(ctx, [x + b * 7 - 4, SC.VIEW_H + 4, x + b * 11 + sway, SC.VIEW_H - h, x + b * 7 + 5, SC.VIEW_H + 4], dark);
+        }
+        if (i % 3 === 0) {
+          G.line(ctx, [x + 60, -4, x + 66 + sway, 34, x + 58 + sway * 2, 62], dark, 4);
+          for (b = 1; b < 5; b++) G.ellipse(ctx, x + 62 + sway * b * 0.4 + (b % 2 ? 7 : -7), b * 14, 9, 4, dark, b % 2 ? 0.6 : -0.6);
+        }
+      } else {
+        var rock = 14 + hash(i * 5) * 24;
+        G.poly(ctx, [x - 40, SC.VIEW_H + 4, x - 18, SC.VIEW_H - rock * 0.6, x, SC.VIEW_H - rock, x + 14, SC.VIEW_H - rock * 0.45, x + 46, SC.VIEW_H + 4], dark);
+        if (i % 3 === 0) {
+          for (b = 0; b < 8; b++) {
+            ctx.strokeStyle = dark; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.ellipse(x + 70 + sway * b * 0.15, b * 11, b % 2 ? 2.5 : 5, 7, 0, 0, TAU); ctx.stroke();
+          }
+        }
+      }
+    }
+  }
+
   // ---------- Iluminación ----------
 
   var light = null;
@@ -918,7 +1002,9 @@
       var room = game.room, p = pal(room.zone), t = game.time, i;
       for (i = 0; i < room.water.length; i++) water(ctx, room.water[i], cam, p, t);
       if (!G.high) return;
+      critters(ctx, game, cam, p, t);
       lighting(ctx, game, cam);
+      frame(ctx, game, cam, p, t);
       weather(ctx, WEATHER[room.zone] || 'ash', p, t, cam, true);
       var mist = ctx.createLinearGradient(0, SC.VIEW_H - 90, 0, SC.VIEW_H);
       mist.addColorStop(0, SC.shade(p.far, 0));

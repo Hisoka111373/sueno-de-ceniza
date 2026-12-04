@@ -31,6 +31,8 @@
   function weaponShape(ctx, w, t, whipReach) {
     var c = w.color || '#e6e0cc', type = CLASS[w.cls] || 'nail', i;
     var steel = SC.mix(c, '#ffffff', 0.45), wood = '#6a4c38';
+    // Contorno suave y gema propia para distinguir cada arma.
+    if (type !== 'whip' && type !== 'fist' && type !== 'claw') G.line(ctx, [0, 0, type === 'spear' ? 40 : 17, 0], 'rgba(8,10,16,0.5)', 5);
     switch (type) {
       case 'nail':
         G.poly(ctx, [4, -2.4, 20, -1.6, 25, 0, 20, 1.6, 4, 2.4], c);
@@ -109,278 +111,21 @@
         for (i = 0; i < 6; i++) G.poly(ctx, [7 + i * 4, 2, 9 + i * 4, 7, 11 + i * 4, 2], steel);
         break;
     }
-  }
-
-  // Estela en media luna del golpe.
-  function swoosh(ctx, radius, from, to, color, heavy) {
-    var n = 14, i, a, pts = [];
-    var thick = radius * (heavy ? 0.5 : 0.34);
-    for (i = 0; i <= n; i++) {
-      a = from + (to - from) * i / n;
-      pts.push(Math.cos(a) * radius, Math.sin(a) * radius);
+    // Empuñadura vendada
+    if (type !== 'whip' && type !== 'fist' && type !== 'claw' && type !== 'bow' && type !== 'shield') {
+      for (i = 0; i < 3; i++) G.line(ctx, [-2 + i * 2.4, -1.8, -0.8 + i * 2.4, 1.8], '#2a1c16', 0.9);
     }
-    for (i = n; i >= 0; i--) {
-      var k = i / n;
-      a = from + (to - from) * k;
-      var r = radius - thick * Math.sin(k * Math.PI * 0.5) * k;
-      pts.push(Math.cos(a) * r, Math.sin(a) * r);
+    // Las armas con nombre propio brillan y llevan runas.
+    if (w.id !== 'una') {
+      var gem = w.id.length % 3 === 0 ? '#ff7a6a' : w.id.length % 3 === 1 ? '#7ae8ff' : '#c8a0ff';
+      G.glow(ctx, 5, 0, 7, gem, 0.7);
+      G.circle(ctx, 5, 0, 1.5, gem);
     }
-    G.poly(ctx, pts, SC.shade(color, 0.55));
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = heavy ? 3 : 1.8;
-    ctx.beginPath(); ctx.arc(0, 0, radius, from + (to - from) * 0.35, to, to < from); ctx.stroke();
-  }
-
-  function drawAttack(ctx, p, w) {
-    var window = p.attackWindow || 0.32;
-    var k = SC.clamp(1 - p.attackT / window, 0, 1);
-    var e = 1 - Math.pow(1 - k, 3);
-    var type = CLASS[w.cls] || 'nail';
-    var reach = w.reach + (p.hasCharm('longnail') ? 10 : 0);
-    var color = p.heavy ? SC.PAL.gold : (w.color || '#e6e0cc');
-    var base = p.attackKind === 'up' ? -Math.PI / 2 : p.attackKind === 'down' ? Math.PI / 2 : 0;
-    var ranged = w.kind === 'projectile' || w.kind === 'magic';
-    ctx.save();
-    ctx.translate(2, -1);
-    ctx.rotate(base);
-    var flip = p.combo % 2 === 0 ? -1 : 1;
-    ctx.scale(1, flip);
-    if (ranged) {
-      ctx.translate(6 - Math.sin(k * Math.PI) * 4, 0);
-      weaponShape(ctx, w, p.age);
-      if (k < 0.45) {
-        G.glow(ctx, 22, 0, 34 * (1 - k), color, 0.9);
-        G.ring(ctx, 22, 0, 4 + k * 30, SC.shade(color, 1 - k * 2), 2);
-      }
-    } else if (type === 'spear' || type === 'fist') {
-      var thrust = Math.sin(Math.min(1, k * 1.3) * Math.PI);
-      ctx.translate(thrust * (type === 'spear' ? reach - 34 : reach - 8), 0);
-      weaponShape(ctx, w, p.age);
-      ctx.globalAlpha = 1 - k;
-      for (var i = -1; i <= 1; i++) G.line(ctx, [-18 + i * 4, i * 8, 24, i * 5], SC.shade(color, 0.8), i ? 1 : 2.4);
-      G.glow(ctx, type === 'spear' ? 46 : 12, 0, 20, color, 0.8);
-    } else if (type === 'whip') {
-      ctx.rotate(-0.5 + e * 0.5);
-      weaponShape(ctx, w, p.age, Math.max(14, reach * Math.sin(Math.min(1, k * 1.2) * Math.PI)));
-    } else {
-      var from = -2.0, to = from + 3.1 * e;
-      ctx.globalAlpha = k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4);
-      swoosh(ctx, reach + 4, Math.max(from, to - 2.2), to, color, p.heavy);
-      if (type === 'claw') {
-        swoosh(ctx, reach - 4, Math.max(from, to - 1.8), to - 0.1, color, false);
-        swoosh(ctx, reach - 12, Math.max(from, to - 1.4), to - 0.2, color, false);
-      }
-      ctx.globalAlpha = 1;
-      ctx.rotate(to);
-      if (p.heavy) ctx.scale(1.25, 1.25);
-      weaponShape(ctx, w, p.age);
-    }
-    ctx.restore();
-  }
-
-  // ---------- Jugador ----------
-
-  function animState(p) {
-    if (!p.vis) p.vis = { t: p.age, cape: [], ground: true, vy: 0, squash: 0, stretch: 0, run: 0, ghosts: [], lastX: p.x };
-    return p.vis;
-  }
-
-  // Capa de varios segmentos que sigue al cuerpo con inercia.
-  function updateCape(p, v, dt) {
-    var ax = p.x + p.w / 2 - p.dir * 3, ay = p.y + 15, i;
-    if (v.cape.length === 0 || Math.abs(v.cape[0].x - ax) > 70 || Math.abs(v.cape[0].y - ay) > 70) {
-      v.cape = [];
-      for (i = 0; i < 6; i++) v.cape.push({ x: ax - p.dir * i * 2, y: ay + i * 4 });
-    }
-    v.cape[0].x = ax; v.cape[0].y = ay;
-    var k = Math.min(1, dt * 22);
-    for (i = 1; i < v.cape.length; i++) {
-      var prev = v.cape[i - 1], c = v.cape[i];
-      var flutter = Math.sin(p.age * 11 - i * 0.9) * (0.5 + Math.min(2.4, Math.abs(p.vx) / 90)) * i * 0.28;
-      var tx = prev.x - p.dir * 1.4 - p.vx * 0.016 + (p.dir > 0 ? -1 : 1) * Math.sin(p.age * 2 + i) * 0.4;
-      var ty = prev.y + 4.4 - SC.clamp(p.vy * 0.012, -5, 5) + flutter;
-      c.x += (tx - c.x) * k; c.y += (ty - c.y) * k;
-      var dx = c.x - prev.x, dy = c.y - prev.y, d = Math.hypot(dx, dy) || 1;
-      if (d > 6) { c.x = prev.x + dx / d * 6; c.y = prev.y + dy / d * 6; }
+    if (w.price === 0 || w.dmg >= 3) {
+      G.glow(ctx, 20, 0, 16, c, 0.35 + Math.sin(t * 4) * 0.12);
+      for (i = 0; i < 3; i++) G.line(ctx, [11 + i * 5, -1.4, 13 + i * 5, 1.4], 'rgba(255,255,255,0.75)', 0.8);
     }
   }
-
-  function drawCape(ctx, v, cam, p) {
-    var c = v.cape, i, left = [], right = [];
-    for (i = 0; i < c.length; i++) {
-      var half = 6 + i * 1.5;
-      var a = c[Math.min(i + 1, c.length - 1)], b = c[Math.max(i - 1, 0)];
-      var dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || 1;
-      var nx = -dy / d, ny = dx / d;
-      left.push(c[i].x - cam.x + nx * half, c[i].y - cam.y + ny * half);
-      right.unshift(c[i].x - cam.x - nx * half, c[i].y - cam.y - ny * half);
-    }
-    var tip = c[c.length - 1];
-    var pts = left.concat([tip.x - cam.x - p.dir * 2, tip.y - cam.y - 1], right);
-    G.poly(ctx, pts, p.flash > 0 ? '#ffffff' : '#2d4256');
-    G.line(ctx, left, p.dashCd > 0 && p.abilities.dash ? '#46566a' : '#6fa9b0', 1.2);
-  }
-
-  function heroHead(ctx, p, y, blink) {
-    var white = p.flash > 0 ? '#ffffff' : '#ece7d8';
-    // Cuernos
-    ctx.fillStyle = white;
-    ctx.beginPath(); ctx.moveTo(-8, y - 4); ctx.quadraticCurveTo(-15, y - 14, -9, y - 21);
-    ctx.quadraticCurveTo(-9, y - 12, -2, y - 7); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(8, y - 4); ctx.quadraticCurveTo(15, y - 14, 10, y - 22);
-    ctx.quadraticCurveTo(9, y - 12, 2, y - 7); ctx.fill();
-    G.ellipse(ctx, 0, y, 10, 8.6, white);
-    G.ellipse(ctx, -3, y + 3, 7, 4, 'rgba(90,110,130,0.18)');
-    var ec = p.hurtT > 0 ? '#e0535d' : '#0c1018';
-    G.ellipse(ctx, 0, y + 1, 2.2, 3.4 * blink + 0.3, ec, -0.12);
-    G.ellipse(ctx, 6.2, y + 1, 1.9, 3.2 * blink + 0.3, ec, 0.12);
-  }
-
-  SC.Player.prototype.draw = function (ctx, camera) {
-    var v = animState(this);
-    var dt = SC.clamp(this.age - v.t, 0, 0.05);
-    v.t = this.age;
-    var speed = Math.abs(this.vx);
-    var running = this.onGround && speed > 25 && this.dashT <= 0;
-    if (running) v.run += dt * (6 + speed * 0.045);
-    if (this.onGround && !v.ground && v.vy > 160) v.squash = Math.min(1, v.vy / 520);
-    if (!this.onGround && v.ground && this.vy < -100) v.stretch = 1;
-    v.ground = this.onGround;
-    v.vy = this.vy;
-    v.squash = Math.max(0, v.squash - dt * 6);
-    v.stretch = Math.max(0, v.stretch - dt * 5);
-    updateCape(this, v, dt);
-
-    var cx = this.x + this.w / 2 - camera.x, cy = this.y + this.h / 2 - camera.y;
-    var i;
-
-    // Estelas del esprint
-    if (this.dashT > 0) v.ghosts.push({ x: this.x + this.w / 2, y: this.y + this.h / 2, dir: this.dir, a: 0.55 });
-    for (i = v.ghosts.length - 1; i >= 0; i--) {
-      var gh = v.ghosts[i];
-      gh.a -= dt * 2.6;
-      if (gh.a <= 0) { v.ghosts.splice(i, 1); continue; }
-      ctx.save();
-      ctx.globalAlpha = gh.a;
-      ctx.translate(gh.x - camera.x, gh.y - camera.y);
-      ctx.scale(gh.dir, 1);
-      G.poly(ctx, [-12, 15, -7, -4, 6, -4, 9, 15], '#58c7d6');
-      G.ellipse(ctx, 0, -9, 10, 8.6, '#8fe6e0');
-      ctx.restore();
-    }
-
-    var blinking = this.invuln > 0 && Math.floor(this.age * 22) % 2 === 0 && !this.dead;
-    ctx.save();
-    if (blinking) ctx.globalAlpha = 0.35;
-    if (this.dead) ctx.globalAlpha = SC.clamp(1 - this.deathT * 1.4, 0, 1);
-
-    G.glow(ctx, cx, cy, 56, '#7ad6d0', 0.24);
-    if (this.onGround) G.ellipse(ctx, cx, cy + this.h / 2, 12, 3, 'rgba(0,0,0,0.4)');
-    drawCape(ctx, v, camera, this);
-
-    ctx.translate(cx, cy);
-    ctx.scale(this.dir, 1);
-    var sx = 1 + v.squash * 0.28 - v.stretch * 0.16;
-    var sy = 1 - v.squash * 0.24 + v.stretch * 0.2;
-    ctx.translate(0, this.h / 2); ctx.scale(sx, sy); ctx.translate(0, -this.h / 2);
-    if (this.dashT > 0) ctx.rotate(0.28);
-    else if (running) ctx.rotate(0.07);
-
-    var breathe = !running && this.onGround ? Math.sin(this.age * 2.4) * 0.8 : 0;
-    var bob = running ? -Math.abs(Math.sin(v.run)) * 2 : 0;
-    var body = this.flash > 0 ? '#ffffff' : '#17202e';
-    var tunic = this.flash > 0 ? '#ffffff' : '#34495f';
-
-    // Piernas
-    var legs;
-    if (this.sitting) legs = [[-4, 9, 4, 11, 8, 17], [3, 9, 11, 11, 13, 17]];
-    else if (this.wallSlide > 0) legs = [[-4, 8, 3, 11, 7, 14], [3, 7, 9, 8, 10, 12]];
-    else if (!this.onGround) {
-      legs = this.vy < 0 ? [[-4, 8, -7, 13, -9, 16], [3, 8, 7, 10, 5, 15]] : [[-4, 8, -6, 14, -4, 18], [3, 8, 6, 13, 9, 16]];
-    } else if (running) {
-      var s1 = Math.sin(v.run), s2 = Math.sin(v.run + Math.PI);
-      legs = [[-3, 8, -3 + s1 * 5, 13, -3 + s1 * 9, 17 - Math.max(0, Math.cos(v.run)) * 5],
-        [3, 8, 3 + s2 * 5, 13, 3 + s2 * 9, 17 - Math.max(0, Math.cos(v.run + Math.PI)) * 5]];
-    } else legs = [[-4, 8, -4.5, 13, -5, 17], [4, 8, 4.5, 13, 5, 17]];
-    for (i = 0; i < 2; i++) {
-      G.line(ctx, legs[i], i ? body : '#0d131d', 3.6);
-      G.ellipse(ctx, legs[i][4] + 1.2, legs[i][5], 3, 1.8, '#0a0e16');
-    }
-
-    // Cuerpo
-    ctx.fillStyle = tunic;
-    ctx.beginPath();
-    ctx.moveTo(-9, 11 + bob); ctx.quadraticCurveTo(-9, -4 + bob, -4, -5 + bob + breathe);
-    ctx.lineTo(5, -5 + bob + breathe); ctx.quadraticCurveTo(10, -3 + bob, 9, 11 + bob);
-    ctx.lineTo(5, 9 + bob); ctx.lineTo(2, 12 + bob); ctx.lineTo(-2, 9 + bob); ctx.lineTo(-5, 12 + bob);
-    ctx.closePath(); ctx.fill();
-    G.line(ctx, [-7, 4 + bob, 7, 4 + bob], '#c9a15c', 1.6);
-    G.line(ctx, [-8, -5 + bob + breathe, 0, -2 + bob, 8, -5 + bob + breathe], '#6fa9b0', 3);
-
-    var w = this.weaponDef();
-    // Brazo y arma en reposo
-    var casting = this.castT > 0;
-    if (casting) this.castT -= dt;
-    if (casting && this.attackT <= 0) {
-      G.line(ctx, [-2, -1 + bob, 11, -3 + bob], body, 3.4);
-      G.line(ctx, [2, 1 + bob, 12, 1 + bob], body, 3.4);
-      G.glow(ctx, 14, -1 + bob, 26, this.spellDef().color, this.castT * 3);
-    } else if (this.attackT <= 0 && this.parryT <= 0 && this.healT <= 0) {
-      var swing = running ? Math.sin(v.run) * 4 : 0;
-      G.line(ctx, [2, -1 + bob, 6 + swing, 6 + bob], body, 3.4);
-      ctx.save();
-      ctx.translate(6 + swing, 6 + bob);
-      ctx.rotate(CLASS[w.cls] === 'shield' || CLASS[w.cls] === 'fist' ? 0 : 0.75 + breathe * 0.04);
-      ctx.scale(0.8, 0.8);
-      weaponShape(ctx, w, this.age);
-      ctx.restore();
-    } else if (this.healT > 0) {
-      G.line(ctx, [-5, 0, -2, -6, 2, -3], body, 3.4);
-      G.line(ctx, [5, 0, 5, -6, 1, -3], body, 3.4);
-    } else G.line(ctx, [2, -1 + bob, 10, -1 + bob], body, 3.6);
-
-    var blink = this.sitting ? 0.1 : (this.age % 3.4) < 0.11 ? 0 : 1;
-    heroHead(ctx, this, -12 + bob + breathe + (this.sitting ? 2 : 0), blink);
-
-    if (this.attackT > 0) drawAttack(ctx, this, w);
-
-    if (this.healT > 0) {
-      var hk = 1 - SC.clamp(this.healT / 0.42, 0, 1);
-      G.glow(ctx, 0, -2, 46, '#d8fff4', 0.5 + hk * 0.4);
-      G.ring(ctx, 0, -2, 34 - hk * 26, 'rgba(220,255,245,0.9)', 2);
-      for (i = 0; i < 8; i++) {
-        var ha = i * TAU / 8 + this.age * 5;
-        G.circle(ctx, Math.cos(ha) * 28 * (1 - hk), Math.sin(ha) * 28 * (1 - hk) - 2, 2, '#eafff8');
-      }
-    }
-    if (this.parryT > 0) {
-      G.glow(ctx, 18, -2, 30, '#7ad6d0', 0.8);
-      G.ring(ctx, 6, -2, 18, '#e9fffb', 4, -1.2, 1.2);
-      G.ring(ctx, 6, -2, 24, SC.shade(SC.PAL.gold, 0.8), 1.4, -1.4, 1.4);
-      G.line(ctx, [20, -14, 26, 10], '#ffffff', 1.2);
-    }
-    if (this.parrySuccessT > 0) {
-      var pk = 0.3 - this.parrySuccessT;
-      G.ring(ctx, 0, 0, 22 + pk * 130, SC.shade(SC.PAL.gold, SC.clamp(this.parrySuccessT * 3, 0, 1)), 3);
-      G.glow(ctx, 0, 0, 70, SC.PAL.gold, this.parrySuccessT * 2.5);
-    }
-    if (this.spellShieldT > 0) {
-      var sa = Math.min(1, this.spellShieldT);
-      G.glow(ctx, 0, 0, 46, '#8b6fc4', 0.45 * sa);
-      G.ring(ctx, 0, 0, 29 + Math.sin(this.age * 5) * 1.5, SC.shade('#c8a6ff', 0.75 * sa), 2);
-      for (i = 0; i < 6; i++) {
-        var a = this.age * 2.2 + i * TAU / 6;
-        var rx = Math.cos(a) * 29, ry = Math.sin(a) * 29;
-        G.poly(ctx, [rx, ry - 5, rx + 3.5, ry, rx, ry + 5, rx - 3.5, ry], SC.shade('#e5d4ff', 0.85 * sa));
-      }
-    }
-    if (this.wallSlide > 0 && this.vy > 20) {
-      for (i = 0; i < 3; i++) {
-        var wk = (this.age * 4 + i * 0.33) % 1;
-        G.circle(ctx, -11 - wk * 3, 12 - wk * 22, 2.6 * (1 - wk), 'rgba(200,205,215,0.7)');
-      }
-    }
-    ctx.restore();
-  };
 
   // ---------- Enemigos ----------
 
@@ -504,6 +249,8 @@
     var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
     if (x < -60 || x > SC.VIEW_W + 60 || y < -60 || y > SC.VIEW_H + 60) return;
     ctx.save();
+    G.glow(ctx, x, y, this.w * 1.35, this.kind === 'wisp' ? '#9a80f0' : '#e8a0a0', 0.17);
+    if (this.onGround) G.ellipse(ctx, x, y + this.h / 2, this.w * 0.55, 3, 'rgba(0,0,0,0.35)');
     ctx.translate(x, y);
     ctx.scale(this.dir, 1);
     if (this.stun > 0) ctx.rotate(Math.sin(this.age * 60) * 0.12);
@@ -914,32 +661,6 @@
       G.ring(ctx, x, y - this.h * 0.78, 3 + warn * 14, 'rgba(255,235,170,' + (1 - warn * 0.6) + ')', 2);
       G.glow(ctx, x, y - this.h * 0.78, 18, '#ffe28a', 1 - warn);
     }
-  };
-
-  // ---------- Sombra ----------
-
-  E.Shade.prototype.draw = function (ctx, camera) {
-    var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
-    var t = this.age, i;
-    ctx.save();
-    ctx.translate(x, y + Math.sin(t * 3) * 2);
-    ctx.scale(this.vx < 0 ? -1 : 1, 1);
-    ctx.globalAlpha = this.flash > 0 ? 0.55 : 0.92;
-    G.glow(ctx, 0, 0, 48, '#6b63b5', 0.55);
-    for (i = 0; i < 7; i++) {
-      var d = (t * 0.9 + i * 0.143) % 1;
-      G.circle(ctx, (G.hash(i * 5) - 0.5) * 22 - d * 8, 14 - d * 38, 4 * (1 - d), 'rgba(40,34,74,' + (1 - d) + ')');
-    }
-    var pts = [-6, -4];
-    for (i = 0; i <= 4; i++) pts.push(-12 + i * 6, 17 - (i % 2) * 5 + Math.sin(t * 7 + i) * 2);
-    pts.push(6, -4);
-    G.poly(ctx, pts, '#141129');
-    G.poly(ctx, [-8, -14, -12, -29, -2, -18], '#141129');
-    G.poly(ctx, [8, -14, 12, -30, 2, -18], '#141129');
-    G.ellipse(ctx, 0, -10, 10, 8.6, '#141129');
-    eye(ctx, 0, -9, 2.2, 3.2, '#c4b6ff');
-    eye(ctx, 6.2, -9, 1.9, 3, '#c4b6ff');
-    ctx.restore();
   };
 
   // ---------- Proyectiles ----------

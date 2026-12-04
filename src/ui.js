@@ -30,19 +30,18 @@
       SC.Gfx.line(ctx, [x + w - n, y + h + 2, x + w + 2, y + h + 2, x + w + 2, y + h - n], c, 2);
     },
     mask: function (ctx, x, y, filled, scale) {
-      var s = scale || 1;
+      var s = scale || 1, G = SC.Gfx;
       ctx.save();
       ctx.translate(x, y); ctx.scale(s, s);
-      ctx.beginPath();
-      ctx.moveTo(0, -8); ctx.lineTo(7, -3); ctx.lineTo(5, 7);
-      ctx.lineTo(0, 10); ctx.lineTo(-5, 7); ctx.lineTo(-7, -3);
-      ctx.closePath();
-      ctx.fillStyle = filled ? '#e8e2d0' : '#2b303a';
-      ctx.fill();
-      ctx.strokeStyle = filled ? '#ffffff' : '#454b57';
-      ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = filled ? '#1a2029' : '#161a21';
-      ctx.fillRect(-4, -3, 2, 3); ctx.fillRect(2, -3, 2, 3);
+      if (filled) G.glow(ctx, 0, 0, 15, '#ff7a4a', 0.5);
+      var outline = [0, 10, -8, 1, -8, -4, -4.5, -8, 0, -4.5, 4.5, -8, 8, -4, 8, 1];
+      G.poly(ctx, outline, filled ? '#e0483f' : '#262b36');
+      if (filled) {
+        G.poly(ctx, [0, 10, -8, 1, 0, -1, 8, 1], '#a82a38');
+        G.poly(ctx, [-6.5, -4, -4.5, -6.5, -1.5, -4, -4, -1.5], '#ffb08a');
+        G.poly(ctx, [0, -1, 3, 2, 0, 6, -3, 2], '#ffd27a');
+      }
+      G.line(ctx, outline.concat([0, 10]), filled ? '#f6d48a' : '#4a515e', 1.2);
       ctx.restore();
     },
 
@@ -173,24 +172,21 @@
       ctx.fillStyle = shade; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
 
       // El viajero y su sombra, a los lados del menú.
-      function figure(x, y, dir, body, head, eyeColor, glow) {
-        var br = Math.sin(t * 1.8 + x) * 2;
-        ctx.save(); ctx.translate(x, y); ctx.scale(dir * 3, 3);
-        G.glow(ctx, 0, 0, 46, glow, 0.3);
-        var flap = Math.sin(t * 2.4) * 3;
-        G.line(ctx, [-5, -4, -17 - flap, 6, -25 - flap, 19 + flap * 0.5, -10, 17, 10, 19, 7, -4], SC.shade(glow, 0.7), 1);
-        G.poly(ctx, [-4, -4 + br * 0.2, -16 - flap, 6, -24 - flap, 19 + flap * 0.5, -10, 16, 0, 18], '#243446');
-        G.poly(ctx, [-9, 18, -6, -4 + br * 0.2, 6, -4 + br * 0.2, 9, 18], body);
-        G.poly(ctx, [-8, -16, -12, -31, -2, -19], head);
-        G.poly(ctx, [8, -16, 12, -32, 2, -19], head);
-        G.ellipse(ctx, 0, -12 + br * 0.3, 10, 8.6, head);
-        G.ellipse(ctx, 1, -11 + br * 0.3, 2, 3, eyeColor);
-        G.ellipse(ctx, 7, -11 + br * 0.3, 1.8, 2.8, eyeColor);
-        G.line(ctx, [8, 4, 26, -8], '#d8d2c0', 1.8);
+      function hero(x, dir, colors, weapon, glow) {
+        var br = Math.sin(t * 1.8 + x);
+        ctx.save(); ctx.translate(x, 428); ctx.scale(dir * 3.4, 3.4);
+        G.glow(ctx, 0, -20, 42, glow, 0.28);
+        G.ellipse(ctx, 0, 0, 17, 2.4, 'rgba(0,0,0,0.5)');
+        var flap = Math.sin(t * 3) * 2;
+        G.poly(ctx, [-2, -30, -14, -29 + flap, -26, -23 - flap, -23, -20 - flap, -13, -23 + flap, -1, -26], colors.scarf);
+        SC.Hero.figure(ctx, {
+          colors: colors, time: t, wind: 2.4, breathe: br * 0.6, weapon: weapon, angle: -0.62,
+          feet: [[-8, 0], [7, 0]], hands: [[-8, -15], [11, -18 + br * 0.6]], blink: (t % 3.4) < 0.11 ? 0 : 1
+        });
         ctx.restore();
       }
-      figure(170, 385, 1, '#3a5270', '#ece7d8', '#0c1018', '#7ad6d0');
-      figure(790, 385, -1, '#3a2f66', '#4a3f7c', '#c4b6ff', '#8b6fc4');
+      hero(165, 1, SC.Hero.colors.normal, SC.weaponById.espada_ceniza, '#ffc890');
+      hero(795, -1, SC.Hero.colors.shadow, SC.weaponById.espada_trono, '#8b6fc4');
 
       for (i = 0; i < 3; i++) G.glow(ctx, SC.VIEW_W / 2 - 150 + i * 150, 138, 130, '#7ad6d0', 0.13 + Math.sin(t * 1.4 + i) * 0.05);
       var lift = Math.sin(t * 1.1) * 3;
