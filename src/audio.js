@@ -1,10 +1,14 @@
 (function (SC) {
   'use strict';
 
+  // Motor de audio 100 % procedural: música por zonas, ambiente y efectos.
+  // No usa archivos externos, así que funciona igual en el navegador y en el APK.
   var AUDIO = {
-    ctx: null, master: null, sfxGain: null, musicGain: null,
+    ctx: null, master: null, sfxGain: null, musicGain: null, echoSend: null,
     muted: false, ready: false, musicOn: true,
     timer: 0, step: 0, zone: 'santuario', noise: null,
+    ambientTimer: 5, musicVolume: 1, sfxVolume: 1,
+    baseMusic: 0.30, baseSfx: 0.80,
 
     init: function () {
       if (AUDIO.ready) return true;
@@ -14,15 +18,42 @@
       try {
         AUDIO.ctx = new Ctor();
         AUDIO.master = AUDIO.ctx.createGain();
-        AUDIO.master.gain.value = AUDIO.muted ? 0 : 0.75;
-        AUDIO.master.connect(AUDIO.ctx.destination);
+        AUDIO.master.gain.value = AUDIO.muted ? 0 : 0.80;
+
+        // Compresor suave para que la mezcla no sature en móviles.
+        var comp = AUDIO.ctx.createDynamicsCompressor();
+        comp.threshold.value = -18;
+        comp.knee.value = 24;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.006;
+        comp.release.value = 0.24;
+        AUDIO.master.connect(comp);
+        comp.connect(AUDIO.ctx.destination);
+
         AUDIO.sfxGain = AUDIO.ctx.createGain();
-        AUDIO.sfxGain.gain.value = 0.75;
+        AUDIO.sfxGain.gain.value = AUDIO.baseSfx * AUDIO.sfxVolume;
         AUDIO.sfxGain.connect(AUDIO.master);
+
         AUDIO.musicGain = AUDIO.ctx.createGain();
-        AUDIO.musicGain.gain.value = 0.22;
+        AUDIO.musicGain.gain.value = AUDIO.baseMusic * AUDIO.musicVolume;
         AUDIO.musicGain.connect(AUDIO.master);
-        var len = Math.floor(AUDIO.ctx.sampleRate * 0.5);
+
+        // Eco corto compartido por la música y el ambiente.
+        var delay = AUDIO.ctx.createDelay(1.0);
+        delay.delayTime.value = 0.28;
+        var feedback = AUDIO.ctx.createGain();
+        feedback.gain.value = 0.26;
+        var wet = AUDIO.ctx.createGain();
+        wet.gain.value = 0.20;
+        AUDIO.echoSend = AUDIO.ctx.createGain();
+        AUDIO.echoSend.gain.value = 1;
+        AUDIO.echoSend.connect(delay);
+        delay.connect(feedback);
+        feedback.connect(delay);
+        delay.connect(wet);
+        wet.connect(AUDIO.master);
+
+        var len = Math.floor(AUDIO.ctx.sampleRate * 2);
         AUDIO.noise = AUDIO.ctx.createBuffer(1, len, AUDIO.ctx.sampleRate);
         var data = AUDIO.noise.getChannelData(0);
         for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -36,14 +67,14 @@
     },
     toggleMute: function () {
       AUDIO.muted = !AUDIO.muted;
-      if (AUDIO.master) AUDIO.master.gain.value = AUDIO.muted ? 0 : 0.75;
+      if (AUDIO.master) AUDIO.master.gain.value = AUDIO.muted ? 0 : 0.80;
       return AUDIO.muted;
     },
     setLevels: function (music, sfx) {
-      AUDIO.musicVolume = music;
-      AUDIO.sfxVolume = sfx;
-      if (AUDIO.musicGain) AUDIO.musicGain.gain.value = 0.22 * music;
-      if (AUDIO.sfxGain) AUDIO.sfxGain.gain.value = 0.75 * sfx;
+      AUDIO.musicVolume = Math.max(0, Math.min(1, music === undefined ? 1 : music));
+      AUDIO.sfxVolume = Math.max(0, Math.min(1, sfx === undefined ? 1 : sfx));
+      if (AUDIO.musicGain) AUDIO.musicGain.gain.value = AUDIO.baseMusic * AUDIO.musicVolume;
+      if (AUDIO.sfxGain) AUDIO.sfxGain.gain.value = AUDIO.baseSfx * AUDIO.sfxVolume;
     },
     tone: function (freq, dur, type, vol, glide, delay) {
       if (!AUDIO.ready || AUDIO.muted) return;
@@ -59,20 +90,57 @@
       o.connect(g); g.connect(AUDIO.sfxGain);
       o.start(t); o.stop(t + dur + 0.02);
     },
-    burst: function (dur, vol, filterFreq) {
+    burst: function (dur, vol, filterFreq, type) {
       if (!AUDIO.ready || AUDIO.muted || !AUDIO.noise) return;
       var t = AUDIO.ctx.currentTime;
       var s = AUDIO.ctx.createBufferSource();
       s.buffer = AUDIO.noise;
       var f = AUDIO.ctx.createBiquadFilter();
-      f.type = 'bandpass';
+      f.type = type || 'bandpass';
       f.frequency.value = filterFreq || 900;
+      f.Q.value = type === 'bandpass' ? 0.8 : 0.5;
       var g = AUDIO.ctx.createGain();
       g.gain.setValueAtTime(vol || 0.2, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       s.connect(f); f.connect(g); g.connect(AUDIO.sfxGain);
       s.start(t); s.stop(t + dur);
     },
+
+    // Voz de música/ambiente: va al bus de música y al eco compartido.
+    musicVoice: function (freq, dur, type, vol, attack, echo) {
+      if (!AUDIO.ready || AUDIO.muted) return;
+      var c = AUDIO.ctx, t = c.currentTime;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'triangle';
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.05), t + Math.max(0.008, attack || 0.015));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(AUDIO.musicGain);
+      if (echo && AUDIO.echoSend) {
+        var e = c.createGain(); e.gain.value = echo;
+        g.connect(e); e.connect(AUDIO.echoSend);
+      }
+      o.start(t); o.stop(t + dur + 0.04);
+    },
+    musicNoise: function (dur, vol, freq, type, echo) {
+      if (!AUDIO.ready || AUDIO.muted || !AUDIO.noise) return;
+      var c = AUDIO.ctx, t = c.currentTime;
+      var s = c.createBufferSource(); s.buffer = AUDIO.noise;
+      var f = c.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = freq || 700;
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.02), t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(AUDIO.musicGain);
+      if (echo && AUDIO.echoSend) {
+        var e = c.createGain(); e.gain.value = echo;
+        g.connect(e); e.connect(AUDIO.echoSend);
+      }
+      var offset = Math.random() * Math.max(0.01, (AUDIO.noise.duration || 2) - dur - 0.05);
+      s.start(t, offset); s.stop(t + dur + 0.02);
+    },
+
     play: function (name) {
       if (!AUDIO.ready || AUDIO.muted) return;
       switch (name) {
@@ -100,61 +168,196 @@
         case 'roar': AUDIO.tone(90, 0.7, 'sawtooth', 0.22, 45); AUDIO.burst(0.5, 0.2, 260); break;
         case 'menu': AUDIO.tone(520, 0.07, 'triangle', 0.1, 620); break;
         case 'save': AUDIO.tone(440, 0.3, 'sine', 0.12, 880); break;
+        case 'drip': AUDIO.tone(920, 0.12, 'sine', 0.09, 380); AUDIO.burst(0.08, 0.05, 2100); break;
+        case 'rumble': AUDIO.tone(62, 0.7, 'sawtooth', 0.1, 40); AUDIO.burst(0.6, 0.12, 180); break;
+        case 'chime': AUDIO.tone(880, 0.5, 'sine', 0.09, 1320); AUDIO.tone(1320, 0.4, 'triangle', 0.05, 1760, 0.08); break;
+        case 'rain': AUDIO.burst(0.7, 0.1, 1400); AUDIO.tone(320, 0.6, 'sine', 0.04, 260); break;
+        case 'spark': AUDIO.tone(1480, 0.1, 'square', 0.06, 2210); AUDIO.burst(0.08, 0.09, 3600); break;
+        case 'water': AUDIO.tone(340, 0.4, 'sine', 0.1, 160); AUDIO.burst(0.3, 0.12, 900); break;
+        case 'quake': AUDIO.tone(54, 0.9, 'sawtooth', 0.16, 34); AUDIO.burst(0.8, 0.18, 200); break;
+        case 'cine': AUDIO.tone(220, 0.9, 'sine', 0.1, 440); AUDIO.tone(330, 1.2, 'triangle', 0.07, 660, 0.2); break;
+        case 'step': AUDIO.tone(96, 0.05, 'sine', 0.035, 70); AUDIO.burst(0.045, 0.05, 420, 'lowpass'); break;
+        case 'land': AUDIO.tone(84, 0.16, 'sine', 0.14, 44); AUDIO.burst(0.13, 0.13, 320, 'lowpass'); break;
+        case 'enemyDie': AUDIO.tone(300, 0.24, 'sawtooth', 0.09, 80); AUDIO.burst(0.2, 0.11, 620); break;
+        case 'boss': AUDIO.tone(68, 1.05, 'sawtooth', 0.2, 34); AUDIO.burst(0.8, 0.18, 190); break;
+        case 'bossDown': AUDIO.tone(180, 0.7, 'triangle', 0.13, 90); AUDIO.tone(120, 1.0, 'sine', 0.11, 55, 0.12); break;
+        case 'victory': AUDIO.tone(523.25, 0.5, 'triangle', 0.14, 523.25); AUDIO.tone(659.25, 0.5, 'triangle', 0.13, 659.25, 0.16); AUDIO.tone(783.99, 0.6, 'triangle', 0.13, 783.99, 0.32); AUDIO.tone(1046.5, 0.9, 'sine', 0.12, 1046.5, 0.50); break;
+        case 'secret': AUDIO.tone(740, 0.18, 'sine', 0.12, 1100); AUDIO.tone(1100, 0.3, 'triangle', 0.09, 1480, 0.09); AUDIO.burst(0.18, 0.08, 3000, 'highpass'); break;
+        case 'unlock': AUDIO.tone(392, 0.18, 'triangle', 0.12, 523.25); AUDIO.tone(523.25, 0.2, 'triangle', 0.11, 659.25, 0.1); AUDIO.tone(783.99, 0.35, 'sine', 0.1, 1046.5, 0.2); break;
+        case 'buy': AUDIO.tone(988, 0.1, 'square', 0.08, 1319); AUDIO.tone(1319, 0.18, 'sine', 0.07, 1568, 0.07); break;
+        case 'deny': AUDIO.tone(164, 0.22, 'square', 0.09, 110); break;
+        case 'splash': AUDIO.burst(0.3, 0.16, 1100, 'lowpass'); AUDIO.tone(280, 0.25, 'sine', 0.05, 140); break;
+        case 'heart': AUDIO.tone(62, 0.12, 'sine', 0.16, 45); AUDIO.tone(54, 0.14, 'sine', 0.12, 40, 0.16); break;
+        case 'whisper': AUDIO.burst(0.8, 0.08, 900, 'bandpass'); AUDIO.tone(82, 0.9, 'sine', 0.04, 74); break;
       }
     },
+
     setZone: function (zone) {
-      if (AUDIO.zone !== zone) { AUDIO.zone = zone; AUDIO.step = 0; AUDIO.timer = 0; }
+      if (AUDIO.zone !== zone) {
+        AUDIO.zone = zone;
+        AUDIO.step = 0;
+        AUDIO.timer = 0.05;
+        AUDIO.ambientTimer = 2.5;
+        // Pequeña caída de volumen para que el cambio de zona no chasquee.
+        if (AUDIO.musicGain && AUDIO.ctx) {
+          var t = AUDIO.ctx.currentTime;
+          var target = AUDIO.baseMusic * AUDIO.musicVolume;
+          AUDIO.musicGain.gain.cancelScheduledValues(t);
+          AUDIO.musicGain.gain.setValueAtTime(Math.max(0.0001, AUDIO.musicGain.gain.value), t);
+          AUDIO.musicGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+          AUDIO.musicGain.gain.exponentialRampToValueAtTime(Math.max(0.0002, target), t + 0.85);
+        }
+      }
     },
     stopMusic: function () { AUDIO.musicOn = false; },
-    startMusic: function () { AUDIO.musicOn = true; },
+    startMusic: function () { AUDIO.musicOn = true; AUDIO.timer = 0.05; },
+
+    // Ambiente procedural por bioma, encima de la música.
+    ambient: function () {
+      var amb = MUSIC[AUDIO.zone] ? MUSIC[AUDIO.zone].amb : 'dust';
+      switch (amb) {
+        case 'forest':
+          AUDIO.musicVoice(1250 + Math.random() * 500, 0.14, 'sine', 0.028, 0.01, 0.3);
+          AUDIO.musicVoice(1650 + Math.random() * 500, 0.12, 'sine', 0.022, 0.01, 0.3);
+          AUDIO.musicNoise(1.6, 0.016, 520, 'bandpass', 0.4);
+          break;
+        case 'water':
+          AUDIO.musicVoice(880 + Math.random() * 300, 0.18, 'sine', 0.04, 0.01, 0.5);
+          AUDIO.musicNoise(0.5, 0.018, 1400, 'highpass', 0.3);
+          break;
+        case 'cave':
+          AUDIO.musicVoice(1100 + Math.random() * 200, 0.2, 'sine', 0.035, 0.01, 0.6);
+          AUDIO.musicNoise(1.8, 0.014, 260, 'lowpass', 0.5);
+          break;
+        case 'fire':
+          for (var i = 0; i < 3; i++) AUDIO.musicNoise(0.06 + Math.random() * 0.1, 0.03, 900 + Math.random() * 1600, 'bandpass', 0.2);
+          AUDIO.musicNoise(2.0, 0.02, 420, 'lowpass', 0.3);
+          break;
+        case 'void':
+          AUDIO.musicNoise(1.4, 0.02, 700, 'bandpass', 0.6);
+          AUDIO.musicVoice(73.42 + Math.random() * 12, 2.2, 'sine', 0.035, 0.6, 0.5);
+          break;
+        case 'wind':
+          AUDIO.musicNoise(2.6, 0.026, 520 + Math.random() * 400, 'bandpass', 0.5);
+          break;
+        case 'storm':
+          AUDIO.musicNoise(1.2, 0.03, 1600, 'highpass', 0.3);
+          AUDIO.musicVoice(82, 1.4, 'sine', 0.03, 0.4, 0.4);
+          break;
+        case 'nightmare':
+          AUDIO.musicNoise(1.6, 0.022, 620, 'bandpass', 0.7);
+          AUDIO.musicVoice(55, 2.8, 'sawtooth', 0.025, 0.9, 0.4);
+          AUDIO.musicVoice(58.27, 2.8, 'sine', 0.022, 0.9, 0.4);
+          break;
+        case 'dawn':
+          AUDIO.musicVoice(1046.5, 1.6, 'sine', 0.04, 0.12, 0.6);
+          AUDIO.musicVoice(1318.5, 1.4, 'triangle', 0.025, 0.2, 0.6);
+          break;
+        case 'metal':
+          AUDIO.musicNoise(0.35, 0.02, 2400, 'bandpass', 0.6);
+          AUDIO.musicVoice(196, 0.5, 'triangle', 0.025, 0.01, 0.6);
+          break;
+        default:
+          AUDIO.musicNoise(2.4, 0.018, 420, 'lowpass', 0.4);
+          break;
+      }
+    },
+
     update: function (dt) {
       if (!AUDIO.ready || !AUDIO.musicOn || AUDIO.muted) return;
-      var scales = {
-        santuario: [196, 233.08, 293.66, 349.23, 392],
-        verde: [220, 261.63, 329.63, 392, 440],
-        fuente: [174.61, 220, 261.63, 349.23, 392],
-        cruce: [185, 233.08, 277.18, 370, 415.3],
-        niebla: [146.83, 184.99, 220, 277.18, 311.13],
-        cripta: [130.81, 174.61, 207.65, 261.63, 311.13],
-        minas: [164.81, 196, 246.94, 329.63, 392],
-        cima: [246.94, 293.66, 369.99, 440, 493.88],
-        archivo: [174.61, 233.08, 293.66, 349.23, 466.16],
-        fortaleza: [138.59, 185, 233.08, 277.18, 369.99],
-        trono: [110, 155.56, 185, 246.94, 311.13],
-        camaras: [123.47, 155.56, 196, 233.08, 293.66],
-        secreto: [196, 246.94, 293.66, 369.99, 440],
-        alba: [261.63, 329.63, 392, 493.88, 587.33]
-      };
-      var scale = scales[AUDIO.zone] || scales.santuario;
+      if (!AUDIO.ctx) return;
+
+      AUDIO.ambientTimer -= dt;
+      if (AUDIO.ambientTimer <= 0) {
+        AUDIO.ambientTimer = 7 + Math.random() * 10;
+        AUDIO.ambient();
+      }
+
+      var cfg = MUSIC[AUDIO.zone] || MUSIC.santuario;
+      var scale = cfg.scale;
       AUDIO.timer -= dt;
       if (AUDIO.timer > 0) return;
-      AUDIO.timer = 0.42;
-      var i = AUDIO.step++;
-      var note = scale[(i * 3 + Math.floor(i / 4)) % scale.length];
-      if (i % 8 === 0) note *= 0.5;
-      if (!AUDIO.ctx) return;
-      var t = AUDIO.ctx.currentTime;
-      var o = AUDIO.ctx.createOscillator();
-      var g = AUDIO.ctx.createGain();
-      o.type = i % 4 === 0 ? 'sine' : 'triangle';
-      o.frequency.setValueAtTime(note, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.12, t + 0.06);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
-      o.connect(g); g.connect(AUDIO.musicGain);
-      o.start(t); o.stop(t + 1.2);
-      if (i % 8 === 0) {
-        var bass = AUDIO.ctx.createOscillator();
-        var bg = AUDIO.ctx.createGain();
-        bass.type = 'sine';
-        bass.frequency.setValueAtTime(note * 0.5, t);
-        bg.gain.setValueAtTime(0.0001, t);
-        bg.gain.exponentialRampToValueAtTime(0.16, t + 0.1);
-        bg.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-        bass.connect(bg); bg.connect(AUDIO.musicGain);
-        bass.start(t); bass.stop(t + 2.3);
+      AUDIO.timer = cfg.tempo;
+      var step = AUDIO.step++;
+      var beat = step % 8;
+      var bar = Math.floor(step / 8) % cfg.chords.length;
+      var chord = cfg.chords[bar];
+      var i;
+
+      function note(degree, octave) {
+        var n = scale[((degree % scale.length) + scale.length) % scale.length];
+        return n * Math.pow(2, octave + Math.floor(degree / scale.length));
+      }
+
+      // Colchón armónico al inicio de cada compás.
+      if (beat === 0) {
+        for (i = 0; i < chord.length; i++) {
+          AUDIO.musicVoice(note(chord[i], 0), cfg.tempo * 7.2, cfg.pad || 'triangle', 0.030, 0.55, 0.35);
+        }
+        AUDIO.musicVoice(note(chord[0], -1), cfg.tempo * 7.5, 'sine', 0.055, 0.08, 0.15);
+      }
+
+      // Bajo en pulso lento.
+      if (beat === 0 || beat === 3 || beat === 6) {
+        AUDIO.musicVoice(note(chord[0], -1), cfg.tempo * 3.6, cfg.bass || 'sine', 0.085, 0.02, 0.1);
+      }
+
+      // Arpegio: el corazón de la melodía.
+      var deg = chord[(beat + (bar % 2)) % chord.length] +
+        (beat % 4 === 3 ? scale.length : 0);
+      AUDIO.musicVoice(note(deg, 1), cfg.tempo * 1.7, cfg.wave || 'triangle', 0.040, 0.012, 0.28);
+
+      // Melodía más aguda y espaciada.
+      if (beat === 2 || beat === 6) {
+        var mel = cfg.mel[(bar + (beat === 6 ? 1 : 0)) % cfg.mel.length];
+        AUDIO.musicVoice(note(mel, 2), cfg.tempo * 3.4, cfg.lead || 'sine', 0.030, 0.06, 0.45);
+      }
+
+      // Campana lejana cada cuatro compases.
+      if (beat === 0 && bar === 0 && Math.floor(step / 8) % 4 === 0) {
+        AUDIO.musicVoice(note(chord[2], 2), cfg.tempo * 6, 'sine', 0.024, 0.02, 0.7);
+      }
+
+      // Percusión y texturas rítmicas.
+      if (cfg.perc === 'drum' && (beat === 0 || beat === 4)) {
+        AUDIO.musicNoise(0.22, 0.10, 90, 'lowpass', 0.05);
+        AUDIO.musicVoice(54, 0.22, 'sine', 0.07, 0.005, 0.05);
+      } else if (cfg.perc === 'tick' && (beat === 2 || beat === 6)) {
+        AUDIO.musicNoise(0.05, 0.028, 3800, 'highpass', 0.25);
+      } else if (cfg.perc === 'water' && (beat === 0 || beat === 5)) {
+        AUDIO.musicNoise(0.38, 0.022, 1300, 'bandpass', 0.5);
+      } else if (cfg.perc === 'ember' && (beat === 1 || beat === 3 || beat === 7)) {
+        AUDIO.musicNoise(0.06, 0.02, 1800 + Math.random() * 1600, 'bandpass', 0.3);
+      } else if (cfg.perc === 'metal' && beat === 4) {
+        AUDIO.musicVoice(392, 0.35, 'triangle', 0.018, 0.01, 0.6);
       }
     }
+  };
+
+  // Escalas, tempo y carácter de cada zona. Las 21 zonas del juego tienen
+  // una identidad musical propia, pero todas comparten el mismo motor.
+  var MUSIC = {
+    santuario: { scale: [196, 233.08, 293.66, 349.23, 392], tempo: 0.46, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [1, 3, 4]], mel: [4, 3, 2, 4], amb: 'dust', perc: 'none' },
+    verde: { scale: [220, 261.63, 329.63, 392, 440], tempo: 0.42, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [3, 0, 2], [2, 4, 1], [1, 3, 0]], mel: [2, 4, 3, 1], amb: 'forest', perc: 'none' },
+    fuente: { scale: [174.61, 220, 261.63, 349.23, 392], tempo: 0.56, wave: 'sine', pad: 'triangle', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 0], [3, 1, 2]], mel: [4, 2, 1, 3], amb: 'water', perc: 'water' },
+    cruce: { scale: [185, 233.08, 277.18, 370, 415.3], tempo: 0.40, wave: 'triangle', pad: 'sine', bass: 'triangle', lead: 'triangle', chords: [[0, 2, 4], [3, 0, 2], [1, 3, 4], [2, 4, 1]], mel: [4, 1, 3, 2], amb: 'forest', perc: 'tick' },
+    niebla: { scale: [146.83, 184.99, 220, 277.18, 311.13], tempo: 0.62, wave: 'sine', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [2, 4, 1], [1, 3, 0], [4, 1, 3]], mel: [4, 3, 1, 2], amb: 'wind', perc: 'none' },
+    cripta: { scale: [130.81, 174.61, 207.65, 261.63, 311.13], tempo: 0.66, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [0, 3, 4]], mel: [3, 1, 4, 2], amb: 'cave', perc: 'tick' },
+    minas: { scale: [164.81, 196, 246.94, 329.63, 392], tempo: 0.36, wave: 'square', pad: 'triangle', bass: 'sawtooth', lead: 'triangle', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [2, 4, 1, 3], amb: 'metal', perc: 'drum' },
+    cima: { scale: [246.94, 293.66, 369.99, 440, 493.88], tempo: 0.34, wave: 'sine', pad: 'triangle', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [2, 4, 1], [3, 0, 2], [1, 3, 4]], mel: [4, 3, 2, 1], amb: 'wind', perc: 'none' },
+    archivo: { scale: [174.61, 233.08, 293.66, 349.23, 466.16], tempo: 0.50, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'triangle', chords: [[0, 2, 4], [3, 0, 2], [1, 4, 2], [2, 3, 0]], mel: [2, 1, 4, 3], amb: 'cave', perc: 'tick' },
+    fortaleza: { scale: [138.59, 185, 233.08, 277.18, 369.99], tempo: 0.38, wave: 'sawtooth', pad: 'triangle', bass: 'sawtooth', lead: 'triangle', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [4, 2, 3, 1], amb: 'metal', perc: 'drum' },
+    trono: { scale: [110, 155.56, 185, 246.94, 311.13], tempo: 0.72, wave: 'sine', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [0, 3, 4]], mel: [2, 4, 3, 1], amb: 'void', perc: 'none' },
+    camaras: { scale: [123.47, 155.56, 196, 233.08, 293.66], tempo: 0.52, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [2, 4, 1], [4, 1, 3], [1, 3, 0]], mel: [4, 1, 2, 3], amb: 'void', perc: 'tick' },
+    secreto: { scale: [196, 246.94, 293.66, 369.99, 440], tempo: 0.44, wave: 'sine', pad: 'triangle', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [4, 3, 2, 1], amb: 'dawn', perc: 'none' },
+    alba: { scale: [261.63, 329.63, 392, 493.88, 587.33], tempo: 0.40, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [2, 4, 1], [3, 0, 2], [1, 3, 4]], mel: [4, 2, 3, 1], amb: 'dawn', perc: 'none' },
+    templo: { scale: [174.61, 220, 261.63, 329.63, 440], tempo: 0.54, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [0, 3, 4]], mel: [4, 3, 2, 4], amb: 'dawn', perc: 'none' },
+    fuego: { scale: [130.81, 155.56, 196, 261.63, 311.13], tempo: 0.30, wave: 'sawtooth', pad: 'triangle', bass: 'sawtooth', lead: 'square', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [2, 4, 1, 3], amb: 'fire', perc: 'ember' },
+    agua: { scale: [146.83, 196, 246.94, 293.66, 392], tempo: 0.60, wave: 'sine', pad: 'triangle', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [2, 4, 1], [4, 1, 3], [1, 3, 0]], mel: [4, 3, 1, 2], amb: 'water', perc: 'water' },
+    tierra: { scale: [110, 146.83, 174.61, 220, 293.66], tempo: 0.50, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [2, 3, 4, 1], amb: 'forest', perc: 'drum' },
+    aire: { scale: [293.66, 369.99, 440, 587.33, 739.99], tempo: 0.32, wave: 'sine', pad: 'triangle', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [3, 0, 2], [2, 4, 1], [1, 3, 4]], mel: [4, 3, 2, 1], amb: 'wind', perc: 'tick' },
+    pesadilla: { scale: [92.5, 110, 130.81, 155.56, 185], tempo: 0.74, wave: 'sawtooth', pad: 'sine', bass: 'sawtooth', lead: 'triangle', chords: [[0, 1, 4], [1, 2, 3], [0, 3, 4], [2, 3, 1]], mel: [4, 3, 1, 2], amb: 'nightmare', perc: 'drum' },
+    tormenta: { scale: [123.47, 164.81, 196, 246.94, 329.63], tempo: 0.36, wave: 'triangle', pad: 'sine', bass: 'sawtooth', lead: 'triangle', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [4, 2, 3, 1], amb: 'storm', perc: 'drum' }
   };
 
   SC.Audio = AUDIO;

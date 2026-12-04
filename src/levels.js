@@ -49,6 +49,46 @@
     return m;
   }
 
+  // Break an opening in an existing border wall and register an exit. This is
+  // used to connect the new elemental rooms without touching the original
+  // room definitions or their save IDs.
+  function addDoor(room, side, pos, span, to, spawn) {
+    if (!room) return;
+    var start = pos * T, end = (pos + span) * T;
+    var out = [];
+    for (var i = 0; i < room.solids.length; i++) {
+      var s = room.solids[i];
+      var vertical = side === 'left' || side === 'right';
+      var onWall = vertical
+        ? (side === 'left' ? Math.abs(s.x) < 0.01 : Math.abs(s.x + s.w - room.w * T) < 0.01)
+        : (side === 'top' ? Math.abs(s.y) < 0.01 : Math.abs(s.y + s.h - room.h * T) < 0.01);
+      if (!onWall) { out.push(s); continue; }
+      var a = vertical ? s.y : s.x;
+      var b = a + (vertical ? s.h : s.w);
+      if (b <= start || a >= end) { out.push(s); continue; }
+      if (a < start) {
+        if (vertical) out.push(rect(s.x / T, a / T, s.w / T, (start - a) / T));
+        else out.push(rect(a / T, s.y / T, (start - a) / T, s.h / T));
+      }
+      if (b > end) {
+        if (vertical) out.push(rect(s.x / T, end / T, s.w / T, (b - end) / T));
+        else out.push(rect(end / T, s.y / T, (b - end) / T, s.h / T));
+      }
+    }
+    room.solids = out;
+    var r;
+    if (side === 'left') r = rect(0, pos, 0.5, span);
+    else if (side === 'right') r = rect(room.w - 0.5, pos, 0.5, span);
+    else if (side === 'top') r = rect(pos, 0, span, 0.5);
+    else r = rect(pos, room.h - 0.5, span, 0.5);
+    room.exits.push({
+      side: side, to: to,
+      spawn: { x: spawn.x * T, y: spawn.y * T },
+      requires: null, lock: 'No puedes pasar todavía.',
+      rect: r, once: null, hidden: null
+    });
+  }
+
   function segments(total, gaps) {
     var sorted = gaps.slice().sort(function (a, b) { return a[0] - b[0]; });
     var out = [], at = 0;
@@ -372,6 +412,204 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // La Pesadilla: the hidden descent behind the last chamber. Five long arenas
+  // with new enemies, spike/dart gauntlets, moving platforms and one guardian
+  // per floor. Each gate opens only when the previous dreamer falls.
+  // ---------------------------------------------------------------------------
+  var NIGHTMARE = [
+    {
+      id: 'pesadilla1', name: 'Pesadilla I · El Umbral', mx: 10, my: 5, w: 72,
+      solids: [[8, 18, 6, 1], [18, 14, 6, 1], [28, 10, 5, 1], [38, 14, 6, 1],
+        [50, 18, 7, 1], [58, 12, 6, 1], [64, 16, 4, 1]],
+      oneway: [[14, 10, 5, 1], [33, 7, 5, 1], [53, 9, 5, 1]],
+      hazards: [[43, 21, 4, 1]],
+      floors: [[0, 22, 34, 2], [38, 22, 34, 2]],
+      enemies: [
+        { type: 'serpent', x: 14, y: 20, hp: 4, damage: 2, soul: 3, geo: 20 },
+        { type: 'golem', x: 46, y: 20, hp: 6, damage: 2, soul: 4, geo: 26 },
+        { type: 'hunter', x: 30, y: 8, hp: 4, soul: 3, geo: 22 },
+        { type: 'wraith', x: 62, y: 10, hp: 4, soul: 3, geo: 22 }
+      ],
+      bosses: [{ type: 'vigia', x: 60, y: 17 }],
+      pickups: [
+        { type: 'mask', x: 10, y: 16 },
+        { type: 'geo', amount: 220, x: 45, y: 12 },
+        { type: 'soul', x: 55, y: 7 }
+      ],
+      signs: [
+        { x: 6, y: 20, text: 'PESADILLA I · EL UMBRAL. Lo que el reino soñó mientras moría sigue aquí abajo.' },
+        { x: 50, y: 16, text: 'EL VIGÍA DEL ABISMO mira hacia dentro. No le enseñes lo que recuerdas.' }
+      ],
+      benches: [[4, 22]],
+      lore: ['pesadilla1'],
+      traps: [['spikes', 22, 21, 4, 1, { period: 2.2 }], ['dart', 40, 13, 1, 1, { dir: 'left', period: 2.4 }]],
+      movers: [[34, 18, 5, 1, 'y', 7, 0.8]],
+      exits: [
+        { side: 'bottom', pos: 34, span: 4, to: 'camara15', spawn: { x: 12, y: 3 } },
+        { side: 'right', pos: 10, span: 4, to: 'pesadilla2', spawn: { x: 5, y: 19 }, requires: 'boss:vigia', lock: 'El Vigía aún te mira.' }
+      ]
+    },
+    {
+      id: 'pesadilla2', name: 'Pesadilla II · Galería de Espejos', mx: 10, my: 6, w: 72,
+      solids: [[6, 18, 5, 1], [10, 9, 2, 13], [24, 7, 2, 15], [30, 17, 5, 1],
+        [38, 9, 2, 13], [44, 18, 5, 1], [52, 7, 2, 15], [60, 17, 6, 1], [64, 12, 2, 10]],
+      oneway: [[14, 12, 5, 1], [34, 12, 5, 1], [56, 11, 5, 1]],
+      hazards: [[20, 21, 4, 1], [48, 21, 4, 1]],
+      enemies: [
+        { type: 'hunter', x: 18, y: 8, hp: 4, soul: 3, geo: 22 },
+        { type: 'wraith', x: 34, y: 8, hp: 4, soul: 3, geo: 22 },
+        { type: 'oracle', x: 60, y: 11, hp: 5, soul: 4, geo: 26 },
+        { type: 'serpent', x: 46, y: 20, hp: 4, damage: 2, soul: 3, geo: 22 }
+      ],
+      bosses: [{ type: 'devorador', x: 57, y: 17 }],
+      pickups: [
+        { type: 'soul', x: 28, y: 15 },
+        { type: 'geo', amount: 240, x: 42, y: 15 },
+        { type: 'mask', x: 8, y: 16 }
+      ],
+      signs: [
+        { x: 6, y: 20, text: 'PESADILLA II · GALERÍA DE ESPEJOS. Cada reflejo sostiene una uña distinta.' },
+        { x: 46, y: 16, text: 'EL DEVORADOR DE NOMBRES escupe los nombres que no puede tragar.' }
+      ],
+      benches: [[4, 22]],
+      lore: ['pesadilla2'],
+      traps: [['dart', 16, 14, 1, 1, { dir: 'right', period: 2.1 }], ['spikes', 30, 21, 5, 1, { period: 2.8 }]],
+      movers: [[20, 18, 4, 1, 'x', 8, 0.9]],
+      exits: [
+        { side: 'left', pos: 10, span: 4, to: 'pesadilla1', spawn: { x: 66, y: 19 } },
+        { side: 'right', pos: 10, span: 4, to: 'pesadilla3', spawn: { x: 5, y: 19 }, requires: 'boss:devorador', lock: 'El Devorador aún mastica tu nombre.' }
+      ]
+    },
+    {
+      id: 'pesadilla3', name: 'Pesadilla III · Pozo de Nombres', mx: 9, my: 6, w: 72,
+      solids: [[6, 18, 5, 1], [15, 15, 5, 1], [24, 12, 5, 1], [33, 9, 5, 1],
+        [42, 12, 5, 1], [51, 15, 5, 1], [60, 18, 5, 1], [35, 5, 5, 1]],
+      oneway: [[10, 10, 5, 1], [28, 7, 5, 1], [46, 7, 5, 1], [58, 10, 5, 1]],
+      hazards: [[20, 21, 4, 1], [52, 21, 4, 1]],
+      enemies: [
+        { type: 'oracle', x: 20, y: 8, hp: 5, soul: 4, geo: 26 },
+        { type: 'golem', x: 44, y: 19, hp: 6, damage: 2, soul: 4, geo: 28 },
+        { type: 'serpent', x: 56, y: 19, hp: 4, damage: 2, soul: 3, geo: 22 },
+        { type: 'hunter', x: 62, y: 9, hp: 4, soul: 3, geo: 22 }
+      ],
+      bosses: [{ type: 'reina', x: 52, y: 17 }],
+      pickups: [
+        { type: 'mask', x: 36, y: 15 },
+        { type: 'soul', x: 30, y: 5 },
+        { type: 'geo', amount: 260, x: 56, y: 12 }
+      ],
+      signs: [
+        { x: 6, y: 20, text: 'PESADILLA III · POZO DE NOMBRES. Aquí caen las palabras cuando nadie las pronuncia.' },
+        { x: 44, y: 16, text: 'LA REINA DE LOS ECOS exige que le respondas con tu nombre verdadero.' }
+      ],
+      benches: [[4, 22]],
+      lore: ['pesadilla3'],
+      traps: [['dart', 12, 12, 1, 1, { dir: 'right', period: 2.3 }], ['spikes', 42, 21, 5, 1, { period: 2.6 }]],
+      movers: [[24, 18, 4, 1, 'y', 8, 0.8], [50, 18, 5, 1, 'x', 8, 0.7]],
+      exits: [
+        { side: 'left', pos: 10, span: 4, to: 'pesadilla2', spawn: { x: 66, y: 19 } },
+        { side: 'top', pos: 34, span: 4, to: 'pesadilla4', spawn: { x: 36, y: 20 }, requires: 'boss:reina', lock: 'La Reina aún espera tu respuesta.' }
+      ]
+    },
+    {
+      id: 'pesadilla4', name: 'Pesadilla IV · Jardín Marchito', mx: 8, my: 6, w: 72,
+      solids: [[7, 18, 6, 1], [16, 14, 5, 1], [25, 10, 6, 1], [35, 14, 5, 1],
+        [44, 10, 6, 1], [54, 14, 5, 1], [62, 18, 5, 1]],
+      oneway: [[12, 10, 5, 1], [30, 8, 5, 1], [50, 8, 5, 1]],
+      hazards: [[18, 21, 5, 1], [46, 21, 5, 1]],
+      floors: [[0, 22, 34, 2], [38, 22, 34, 2]],
+      enemies: [
+        { type: 'golem', x: 22, y: 19, hp: 6, damage: 2, soul: 4, geo: 28 },
+        { type: 'serpent', x: 40, y: 19, hp: 4, damage: 2, soul: 3, geo: 22 },
+        { type: 'hunter', x: 30, y: 7, hp: 4, soul: 3, geo: 22 },
+        { type: 'hunter', x: 56, y: 7, hp: 4, soul: 3, geo: 22 },
+        { type: 'wraith', x: 64, y: 10, hp: 4, soul: 3, geo: 22 }
+      ],
+      bosses: [{ type: 'titan', x: 56, y: 17 }],
+      pickups: [
+        { type: 'mask', x: 12, y: 16 },
+        { type: 'geo', amount: 300, x: 38, y: 16 },
+        { type: 'soul', x: 48, y: 7 }
+      ],
+      signs: [
+        { x: 6, y: 20, text: 'PESADILLA IV · JARDÍN MARCHITO. Las flores crecieron hacia dentro para buscar la lluvia.' },
+        { x: 45, y: 16, text: 'EL TITÁN DE CENIZA camina despacio para que el mundo tenga tiempo de apartarse.' }
+      ],
+      benches: [[4, 22]],
+      lore: ['pesadilla4'],
+      traps: [['spikes', 18, 21, 5, 1, { period: 2.4 }], ['dart', 38, 13, 1, 1, { dir: 'right', period: 2.5 }]],
+      movers: [[24, 19, 5, 1, 'x', 9, 0.85]],
+      exits: [
+        { side: 'bottom', pos: 34, span: 4, to: 'pesadilla3', spawn: { x: 36, y: 3 } },
+        { side: 'right', pos: 10, span: 4, to: 'pesadilla5', spawn: { x: 5, y: 19 }, requires: 'boss:titan', lock: 'El Titán aún sostiene el jardín.' }
+      ]
+    },
+    {
+      id: 'pesadilla5', name: 'Pesadilla V · Corazón de Ceniza', mx: 7, my: 6, w: 72,
+      solids: [[6, 18, 5, 1], [14, 15, 5, 1], [23, 12, 5, 1], [32, 9, 5, 1],
+        [41, 12, 5, 1], [50, 15, 5, 1], [59, 18, 5, 1], [64, 13, 4, 1]],
+      oneway: [[10, 10, 5, 1], [27, 7, 5, 1], [45, 7, 5, 1]],
+      hazards: [[20, 21, 4, 1], [54, 21, 4, 1]],
+      enemies: [
+        { type: 'wraith', x: 24, y: 8, hp: 5, soul: 4, geo: 24 },
+        { type: 'oracle', x: 38, y: 7, hp: 5, soul: 4, geo: 26 },
+        { type: 'serpent', x: 48, y: 19, hp: 5, damage: 2, soul: 4, geo: 24 },
+        { type: 'golem', x: 60, y: 19, hp: 7, damage: 2, soul: 5, geo: 30 }
+      ],
+      bosses: [{ type: 'durmiente', x: 52, y: 17 }],
+      pickups: [
+        { type: 'mask', x: 36, y: 16 },
+        { type: 'soul', x: 28, y: 5 },
+        { type: 'geo', amount: 400, x: 60, y: 12 }
+      ],
+      signs: [
+        { x: 6, y: 20, text: 'PESADILLA V · CORAZÓN DE CENIZA. No late: cuenta las promesas que el reino no cumplió.' },
+        { x: 45, y: 16, text: 'EL DURMIENTE DE CENIZA no quiere despertar. Quiere que alguien ocupe su lugar.' }
+      ],
+      benches: [[4, 22]],
+      lore: ['pesadilla5', 'pesadilla6'],
+      traps: [['spikes', 20, 21, 4, 1, { period: 2.2 }], ['dart', 44, 12, 1, 1, { dir: 'left', period: 2.1 }], ['dart', 60, 15, 1, 1, { dir: 'right', period: 2.5 }]],
+      movers: [[32, 18, 5, 1, 'y', 8, 0.9]],
+      exits: [
+        { side: 'left', pos: 10, span: 4, to: 'pesadilla4', spawn: { x: 66, y: 19 } }
+      ]
+    }
+  ];
+
+  for (var ni = 0; ni < NIGHTMARE.length; ni++) {
+    var nd = NIGHTMARE[ni];
+    var nroom = W.makeRoom({
+      id: nd.id, name: nd.name, zone: 'pesadilla', mapX: nd.mx, mapY: nd.my,
+      w: nd.w, h: 24,
+      solids: nd.solids, oneway: nd.oneway, hazards: nd.hazards,
+      floors: nd.floors, enemies: nd.enemies, bosses: nd.bosses,
+      pickups: nd.pickups, signs: nd.signs, benches: nd.benches,
+      lore: nd.lore, decor: 'pesadilla', exits: nd.exits
+    });
+    for (var nti = 0; nti < (nd.traps || []).length; nti++) {
+      var ntp = nd.traps[nti];
+      trap(nroom, ntp[0], ntp[1], ntp[2], ntp[3], ntp[4], ntp[5]);
+    }
+    for (var nmi = 0; nmi < (nd.movers || []).length; nmi++) {
+      var nmv = nd.movers[nmi];
+      mover(nroom, nmv[0], nmv[1], nmv[2], nmv[3], nmv[4], nmv[5], nmv[6]);
+    }
+    W.add(nroom);
+  }
+
+  // The last chamber grows a door in its ceiling after the final echo falls.
+  var camara15 = W.get('camara15');
+  if (camara15) {
+    addDoor(camara15, 'top', 22, 4, 'pesadilla1', { x: 34, y: 20 });
+    for (var cxi = 0; cxi < camara15.exits.length; cxi++) {
+      if (camara15.exits[cxi].to === 'pesadilla1') {
+        camara15.exits[cxi].requires = 'boss:nihil';
+        camara15.exits[cxi].lock = 'Nihil aún te mira. La pesadilla espera detrás del último eco.';
+      }
+    }
+  }
+
   // New hidden rooms, reachable from the wings.
   var HIDDEN = [
     {
@@ -397,6 +635,34 @@
       entrance: { x: 93, y: 9 }, back: { x: 93, y: 20 },
       picks: [['mask', 30, 17], ['soul', 38, 14], ['geo', 46, 17, 280]],
       text: 'La muralla tiene una puerta que no está en los planos.'
+    },
+    {
+      id: 'secreto11', name: 'Grieta del Umbral', mx: 11, my: 5, from: 'pesadilla1',
+      entrance: { x: 6, y: 19 }, back: { x: 6, y: 20 },
+      picks: [['mask', 30, 17], ['geo', 34, 14, 320], ['charm:swift', 40, 15], ['soul', 44, 12]],
+      lore: ['pesadilla1', 'secretos'],
+      text: 'El umbral tiene una grieta que respira cuando el Vigía parpadea.'
+    },
+    {
+      id: 'secreto12', name: 'Tras el Espejo Roto', mx: 12, my: 5, from: 'pesadilla2',
+      entrance: { x: 6, y: 19 }, back: { x: 5, y: 20 },
+      picks: [['nail', 28, 16], ['geo', 34, 15, 340], ['soul', 39, 13], ['charm:glutton', 44, 16]],
+      lore: ['pesadilla2', 'armas5'],
+      text: 'Detrás del espejo hay otra galería, y en ella nadie te devuelve la mirada.'
+    },
+    {
+      id: 'secreto13', name: 'Raíz del Jardín Marchito', mx: 13, my: 5, from: 'pesadilla4',
+      entrance: { x: 6, y: 19 }, back: { x: 6, y: 20 },
+      picks: [['mask', 27, 17], ['soul', 33, 15], ['geo', 39, 13, 380], ['charm:thorns', 45, 16]],
+      lore: ['pesadilla4', 'secretos'],
+      text: 'La raíz busca hacia abajo el recuerdo de la lluvia. Hay una cámara en su nudo.'
+    },
+    {
+      id: 'secreto14', name: 'Última Promesa', mx: 14, my: 5, from: 'pesadilla5',
+      entrance: { x: 6, y: 19 }, back: { x: 6, y: 20 },
+      picks: [['mask', 26, 17], ['nail', 32, 16], ['soul', 37, 14], ['geo', 42, 12, 460], ['charm:longnail', 46, 16]],
+      lore: ['pesadilla5', 'pesadilla6'],
+      text: 'El corazón de ceniza guarda una puerta para la promesa que nunca se dijo.'
     }
   ];
 
@@ -420,12 +686,125 @@
       pickups: picks,
       benches: [{ x: 4, y: 22 }],
       signs: [{ x: 6, y: 19, text: 'Un lugar que el reino escondió de sí mismo.' }],
-      lore: ['secretos', hd.id === 'secreto8' ? 'sombras' : 'armas5'],
+      lore: hd.lore || ['secretos', hd.id === 'secreto8' ? 'sombras' : 'armas5'],
       decor: 'secreto',
       exits: [{ side: 'bottom', pos: 24, span: 4, to: hd.from, spawn: hd.back }]
     });
     W.add(hiddenRoom);
     SC.SECRETS.push(hd);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Elemental sanctuaries. Four optional wings of the map, each with its own
+  // climate, hazard language, elite enemies and guardian. They are connected
+  // through carved side doors so the original room layout and save IDs remain
+  // untouched.
+  // ---------------------------------------------------------------------------
+  var ELEMENTAL = [
+    {
+      id: 'fuego', name: 'Horno de la Caldera', zone: 'fuego', element: 'fire', climate: 'heat',
+      mapX: 15, mapY: 0, from: 'minas', doorPos: 17,
+      solids: [[8, 18, 5, 1], [16, 14, 5, 1], [24, 17, 6, 1], [33, 13, 5, 1], [42, 17, 6, 1], [51, 14, 5, 1], [58, 18, 4, 1]],
+      oneway: [[12, 10, 4, 1], [29, 9, 5, 1], [47, 10, 4, 1], [55, 12, 4, 1]],
+      hazards: [[13, 21, 4, 1], [37, 21, 5, 1], [56, 21, 4, 1]],
+      enemies: [['brute', 20, 20, { hp: 7, damage: 2, geo: 25 }], ['spitter', 31, 20, { hp: 3, geo: 16 }],
+        ['sentinel', 45, 20, { hp: 4, geo: 20 }], ['wisp', 53, 10, { hp: 3, geo: 18 }]],
+      bosses: [{ type: 'ignis', x: 52, y: 18 }],
+      pickups: [['mask', 10, 17], ['geo', 30, 12, 220], ['soul', 49, 9], ['charm:thorns', 40, 12]],
+      traps: [['dart', 27, 12, 1, 1, { dir: 'right', period: 2.1 }], ['spikes', 37, 21, 5, 1, { period: 2.4 }]],
+      signs: [[6, 20, 'El horno respira. Cada brasa es un recuerdo que no quiso apagarse.'], [44, 16, 'IGNIS, EL CORAZÓN DE LA CALDERA']],
+      benches: [[4, 22]]
+    },
+    {
+      id: 'agua', name: 'Pozo de las Mareas', zone: 'agua', element: 'water', climate: 'bubbles',
+      mapX: 15, mapY: 1, from: 'fuente', doorPos: 16,
+      solids: [[7, 17, 5, 1], [15, 13, 5, 1], [23, 17, 6, 1], [32, 14, 5, 1], [41, 18, 6, 1], [51, 15, 5, 1], [58, 18, 4, 1]],
+      oneway: [[11, 9, 4, 1], [28, 10, 5, 1], [46, 11, 4, 1], [55, 12, 4, 1]],
+      water: [[0, 20, 15, 2], [20, 19, 20, 3], [43, 20, 13, 2], [58, 20, 6, 2]],
+      hazards: [[12, 21, 3, 1], [36, 21, 4, 1]],
+      enemies: [['weaver', 18, 19, { hp: 5, geo: 22 }], ['spitter', 30, 20, { hp: 3, geo: 16 }],
+        ['wisp', 44, 9, { hp: 3, geo: 18 }], ['brute', 47, 20, { hp: 6, damage: 2, geo: 24 }]],
+      bosses: [{ type: 'marea', x: 52, y: 18 }],
+      pickups: [['mask', 9, 15], ['geo', 27, 10, 240], ['soul', 48, 10], ['spell:marea', 40, 14]],
+      traps: [['dart', 25, 12, 1, 1, { dir: 'left', period: 2.3 }]],
+      signs: [[6, 20, 'El agua guarda la forma de todo lo que cayó en ella.'], [45, 16, 'MAREA, LA VOZ DEL POZO']],
+      benches: [[4, 22]]
+    },
+    {
+      id: 'tierra', name: 'Raíz de la Montaña', zone: 'tierra', element: 'earth', climate: 'sand',
+      mapX: 15, mapY: 2, from: 'verde', doorPos: 17,
+      solids: [[8, 18, 5, 1], [15, 15, 6, 1], [24, 11, 5, 1], [32, 16, 6, 1], [41, 12, 5, 1], [49, 17, 6, 1], [58, 14, 4, 1]],
+      oneway: [[12, 9, 4, 1], [28, 7, 5, 1], [45, 8, 4, 1], [54, 10, 4, 1]],
+      hazards: [[13, 21, 4, 1], [37, 21, 5, 1], [56, 21, 4, 1]],
+      enemies: [['brute', 20, 20, { hp: 7, damage: 2, geo: 25 }], ['lurker', 29, 21, { hp: 4, geo: 18 }],
+        ['hopper', 43, 20, { hp: 3, geo: 16 }], ['weaver', 54, 18, { hp: 5, geo: 22 }]],
+      bosses: [{ type: 'coloso', x: 53, y: 18 }],
+      pickups: [['mask', 10, 16], ['geo', 26, 9, 240], ['soul', 47, 8], ['charm:longnail', 34, 9]],
+      movers: [[30, 19, 4, 1, 'x', 10, 0.85]],
+      traps: [['spikes', 37, 21, 5, 1, { period: 2.8 }], ['dart', 22, 13, 1, 1, { dir: 'right', period: 2.4 }]],
+      signs: [[6, 20, 'La montaña no duerme: solo aprieta los dientes.'], [45, 16, 'COLOSO, LA RAÍZ QUE CAMINA']],
+      benches: [[4, 22]]
+    },
+    {
+      id: 'aire', name: 'Jardín de los Vientos', zone: 'aire', element: 'air', climate: 'wind',
+      mapX: 15, mapY: 3, from: 'cima', doorPos: 14,
+      solids: [[8, 18, 4, 1], [16, 14, 4, 1], [24, 10, 4, 1], [32, 15, 5, 1], [41, 11, 4, 1], [49, 16, 5, 1], [58, 13, 4, 1]],
+      oneway: [[12, 8, 4, 1], [28, 6, 4, 1], [45, 7, 4, 1], [54, 9, 4, 1]],
+      hazards: [[12, 21, 4, 1], [37, 21, 5, 1], [56, 21, 4, 1]],
+      enemies: [['priest', 22, 11, { hp: 5, geo: 22 }], ['flyer', 30, 7, { hp: 3, geo: 16 }],
+        ['wisp', 46, 8, { hp: 3, geo: 18 }], ['weaver', 54, 18, { hp: 5, geo: 22 }]],
+      bosses: [{ type: 'serafin', x: 53, y: 17 }],
+      pickups: [['mask', 10, 16], ['geo', 27, 8, 260], ['soul', 46, 5], ['spell:ciclon', 34, 13]],
+      movers: [[30, 18, 4, 1, 'y', 9, 0.9], [44, 17, 4, 1, 'x', 11, 1.05]],
+      traps: [['dart', 20, 13, 1, 1, { dir: 'left', period: 2.2 }], ['spikes', 37, 21, 5, 1, { period: 2.6 }]],
+      signs: [[6, 20, 'El viento no tiene casa. Por eso entra en todas.'], [45, 15, 'SERAFÍN, EL ALA SIN CUERPO']],
+      benches: [[4, 22]]
+    }
+  ];
+
+  for (var ee = 0; ee < ELEMENTAL.length; ee++) {
+    var ed = ELEMENTAL[ee];
+    var eroom = W.makeRoom({
+      id: ed.id, name: ed.name, zone: ed.zone, mapX: ed.mapX, mapY: ed.mapY,
+      w: 64, h: 24,
+      solids: ed.solids, oneway: ed.oneway, hazards: ed.hazards, water: ed.water || [],
+      enemies: ed.enemies.map(function (e) {
+        return { type: e[0], x: e[1], y: e[2], hp: e[3].hp, damage: e[3].damage || 1, soul: 3, geo: e[3].geo || 10 };
+      }),
+      bosses: ed.bosses,
+      pickups: ed.pickups.map(function (p) { return { type: p[0], x: p[1], y: p[2], amount: p[3] || 0 }; }),
+      traps: ed.traps,
+      signs: ed.signs.map(function (s) { return { x: s[0], y: s[1], text: s[2] }; }),
+      benches: ed.benches,
+      lore: [ed.id, 'elementos'],
+      decor: ed.zone,
+      exits: [{ side: 'left', pos: 17, span: 4, to: ed.from, spawn: { x: 91, y: 19 } }]
+    });
+    eroom.element = ed.element;
+    eroom.climate = ed.climate;
+    eroom.temple = false;
+    W.add(eroom);
+    var source = W.get(ed.from);
+    addDoor(source, 'right', ed.doorPos, 4, ed.id, { x: 5, y: 19 });
+  }
+
+  // Elemental identity for the original rooms. Weather and rendering read this
+  // metadata, so every chamber has a coherent tint and ambience.
+  var ELEMENTS = {
+    santuario: 'earth', verde: 'earth', fuente: 'water', cruce: 'earth',
+    niebla: 'water', cripta: 'void', minas: 'fire', cima: 'air',
+    archivo: 'earth', fortaleza: 'earth', trono: 'void',
+    camaras: 'void', alba: 'void', secreto: 'earth'
+  };
+  for (var ei = 0; ei < W.ids.length; ei++) {
+    var er = W.get(W.ids[ei]);
+    if (!er) continue;
+    if (!er.element) er.element = ELEMENTS[er.zone] || 'void';
+    if (er.id === 'santuario') {
+      er.temple = true;
+      er.climate = 'dust';
+      er.element = 'earth';
+    }
   }
 
   // Spike traps own their own damage windows, so drop the always-on hazard

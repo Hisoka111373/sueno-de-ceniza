@@ -251,6 +251,12 @@
       }
     }
 
+    // Elemental wind rooms push the body without stealing control.
+    if (game.windX && this.dashT <= 0 && this.wallLock <= 0) {
+      this.vx += game.windX * dt * (this.onGround ? 0.16 : 0.28);
+      this.vx = SC.clamp(this.vx, -P.RUN * 1.4, P.RUN * 1.4);
+    }
+
     if (this.buffer > 0) {
       if (this.onGround || this.coyote > 0) {
         this.vy = P.JUMP;
@@ -363,6 +369,17 @@
     if (this.healT > 0) this.healT -= dt;
 
     var g = P.GRAV;
+    var inWater = false;
+    if (room.water && room.water.length) {
+      for (var wi = 0; wi < room.water.length; wi++) {
+        if (SC.overlap(this, room.water[wi])) { inWater = true; break; }
+      }
+    }
+    if (inWater) {
+      g *= 0.52;
+      this.vy = Math.min(this.vy, 235);
+      if (Math.floor(this.anim * 14) % 4 === 0) game.burst(this.x + 11, this.y + 12, '#9fe6f0', 1, 18);
+    }
     if (this.wallSlide > 0 && this.vy > 0 && !this.abilities.walljump) g = 260;
     else if (this.wallSlide > 0 && this.vy > 0) g = 420;
     if (!I.isDown('jump') && this.vy < 0) g += 900;
@@ -377,12 +394,14 @@
     if (this.onGround && !wasGround && impactVy > 240) {
       game.burst(this.x + 11, this.y + this.h, SC.PAL.ash, 5 + Math.min(6, Math.floor(impactVy / 100)), 70);
       game.shake(Math.min(4, impactVy / 180));
+      SC.Audio.play('land');
     }
     if (this.onGround && Math.abs(this.vx) > 120 && !this.sitting) {
       this.stepT = (this.stepT || 0) + dt;
       if (this.stepT > 0.17) {
         this.stepT = 0;
         game.burst(this.x + 11 - this.dir * 5, this.y + this.h, SC.PAL.ash, 1, 26);
+        SC.Audio.play('step');
       }
     } else this.stepT = 0;
     if (this.y > room.h * SC.TILE + 80) this.damage(99, this.x);

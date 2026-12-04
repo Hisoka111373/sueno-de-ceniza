@@ -34,7 +34,16 @@
     { id: 'campana_alma', name: 'Campana de alma', cls: 'Magia', dmg: 2, reach: 20, speed: 0.52, kind: 'magic', cost: 44, pspeed: 290, radial: 8, color: '#e0b661', desc: 'Su tañido sale en todas direcciones a la vez.', price: 0 },
     { id: 'arco_tormenta', name: 'Arco de tormenta', cls: 'Arco', dmg: 3, reach: 20, speed: 0.42, kind: 'projectile', pspeed: 480, pierce: 3, homing: 0.4, color: '#b9c9ff', desc: 'El rayo aprendió a seguir a quien huye.', price: 0 },
     { id: 'baston_amanecer', name: 'Bastón del amanecer', cls: 'Magia', dmg: 4, reach: 20, speed: 0.5, kind: 'magic', cost: 55, pspeed: 300, pierce: 4, homing: 1.4, color: '#f0d98d', desc: 'Lo que quedó del primer sol, todavía calculando su rumbo.', price: 0 },
-    { id: 'daga_bruma', name: 'Daga de bruma', cls: 'Magia', dmg: 1, reach: 20, speed: 0.16, kind: 'magic', cost: 12, pspeed: 520, lifesteal: 2, color: '#b9a6ff', desc: 'Tan rápida que roba un poco de alma antes de herir.', price: 0 }
+    { id: 'daga_bruma', name: 'Daga de bruma', cls: 'Magia', dmg: 1, reach: 20, speed: 0.16, kind: 'magic', cost: 12, pspeed: 520, lifesteal: 2, color: '#b9a6ff', desc: 'Tan rápida que roba un poco de alma antes de herir.', price: 0 },
+    { id: 'filo_igneo', name: 'Filo de la caldera', cls: 'Espada', dmg: 3, reach: 42, speed: 0.3, kind: 'melee', kb: 260, color: '#ff9d5a', desc: 'La hoja conserva el latido del horno. Cada corte deja brasas.', price: 0 },
+    { id: 'tridente_marea', name: 'Tridente de marea', cls: 'Lanza', dmg: 3, reach: 60, speed: 0.4, kind: 'melee', pogo: 1.3, color: '#58c7d6', desc: 'Tres puntas que recuerdan el camino del agua.', price: 0 },
+    { id: 'martillo_raiz', name: 'Martillo de raíz', cls: 'Martillo', dmg: 5, reach: 34, speed: 0.58, kind: 'melee', kb: 480, color: '#a7c08b', desc: 'La montaña lo perdió al despertar. Ahora golpea por ti.', price: 0 },
+    { id: 'pluma_aire', name: 'Pluma del jardín', cls: 'Arco', dmg: 2, reach: 20, speed: 0.28, kind: 'projectile', pspeed: 520, pierce: 2, homing: 0.6, color: '#a7c0d0', desc: 'Una pluma que aprendió a buscar el cuello del viento.', price: 0 },
+    { id: 'espada_pesadilla', name: 'Espada de la pesadilla', cls: 'Espada', dmg: 6, reach: 48, speed: 0.34, kind: 'melee', lifesteal: 2, color: '#b48cff', desc: 'Corta el sueño por la mitad. Cada herida devuelve un recuerdo de alma.', price: 0 },
+    { id: 'guadana_eco', name: 'Guadaña de ecos', cls: 'Guadaña', dmg: 5, reach: 64, speed: 0.46, kind: 'melee', pogo: 1.4, color: '#9ad9e0', desc: 'Una hoja larga que siega ecos y deja el aire temblando.', price: 0 },
+    { id: 'cetro_abismo', name: 'Cetro del abismo', cls: 'Magia', dmg: 6, reach: 20, speed: 0.5, kind: 'magic', cost: 50, pspeed: 320, fan: 5, pierce: 3, homing: 1.0, color: '#c96a70', desc: 'Cinco chispas del fondo del sueño, cada una buscando su nombre.', price: 0 },
+    { id: 'arco_sueno', name: 'Arco del sueño profundo', cls: 'Arco', dmg: 5, reach: 20, speed: 0.3, kind: 'projectile', pspeed: 560, pierce: 4, homing: 1.2, color: '#d9b8ff', desc: 'Dispara saetas que atraviesan la vigilia y persiguen lo que queda.', price: 0 },
+    { id: 'corona_sueno', name: 'Corona del durmiente', cls: 'Corona', dmg: 7, reach: 20, speed: 0.46, kind: 'magic', cost: 70, pspeed: 300, radial: 12, color: '#f0d98d', desc: 'La corona del primer sueño. Su luz sale en todas direcciones y no pide permiso.', price: 0 }
   ];
   SC.weaponById = {};
   for (var wi = 0; wi < SC.WEAPONS.length; wi++) SC.weaponById[SC.WEAPONS[wi].id] = SC.WEAPONS[wi];
@@ -51,7 +60,13 @@
     { id: 'meteoro', name: 'Meteoro de vidrio', cls: 'Invocación', cost: 50, dmg: 4, color: '#e0a35b', desc: 'Tres fragmentos caen y estallan al romperse.' },
     { id: 'sangre', name: 'Sangre de recuerdo', cls: 'Curación', cost: 33, dmg: 0, color: '#c96a70', desc: 'Cambia alma por una máscara al instante.' },
     { id: 'eco', name: 'Eco perseguidor', cls: 'Proyectil', cost: 40, dmg: 2, color: '#9ad9e0', desc: 'Tres ecos que giran hacia quien te hirió.' },
-    { id: 'aurora', name: 'Aurora de doce filos', cls: 'Invocación', cost: 60, dmg: 3, color: '#d9b8ff', desc: 'Doce filos nacen de tu pecho en círculo.' }
+    { id: 'aurora', name: 'Aurora de doce filos', cls: 'Invocación', cost: 60, dmg: 3, color: '#d9b8ff', desc: 'Doce filos nacen de tu pecho en círculo.' },
+    { id: 'erupcion', name: 'Erupción de la caldera', cls: 'Fuego', cost: 44, dmg: 3, color: '#ff9d5a', desc: 'Tres columnas de lava atraviesan el suelo y lo que se esconda en él.' },
+    { id: 'marea', name: 'Marea que recuerda', cls: 'Agua', cost: 38, dmg: 2, color: '#58c7d6', desc: 'Una ola baja y ancha que arrastra a los enemigos lejos de ti.' },
+    { id: 'terremoto', name: 'Terremoto de raíz', cls: 'Tierra', cost: 46, dmg: 3, color: '#a7c08b', desc: 'El suelo se parte y clava a todo lo que toca.' },
+    { id: 'ciclon', name: 'Ciclón del jardín', cls: 'Aire', cost: 34, dmg: 1, color: '#a7c0d0', desc: 'Un vórtice que te eleva y desarma a los que se acercan.' },
+    { id: 'eclipse', name: 'Eclipse de ceniza', cls: 'Invocación', cost: 60, dmg: 5, color: '#d9b8ff', desc: 'Una corona de filos oscuros nace de tu pecho y se cierra sobre la sala.' },
+    { id: 'gravedad', name: 'Pozo de gravedad', cls: 'Vacío', cost: 48, dmg: 3, color: '#b58fe0', desc: 'El suelo recuerda su peso y arrastra a todo lo que respira.' }
   ];
   SC.spellById = {};
   for (var spi = 0; spi < SC.SPELLS.length; spi++) SC.spellById[SC.SPELLS[spi].id] = SC.SPELLS[spi];
@@ -116,7 +131,29 @@
     sol: { title: 'El sol que mintió', chapter: 7, text: 'No era un sol, era el último reflejo en una cuchara. Aun así, dio sombra a quienes la necesitaban.' },
     despertar2: { title: 'Despertar dos veces', chapter: 7, text: 'La primera vez abres los ojos. La segunda decides qué hacer con lo que viste.' },
     ecos2: { title: 'Ecos que se quedan', chapter: 4, text: 'Algunos ecos se quedan porque nadie les dijo que ya podían irse.' },
-    aurora2: { title: 'La aurora de ceniza', chapter: 7, text: 'No era luz nueva. Era toda la luz antigua aceptando que ya no volvería.' }
+    aurora2: { title: 'La aurora de ceniza', chapter: 7, text: 'No era luz nueva. Era toda la luz antigua aceptando que ya no volvería.' },
+    fuego: { title: 'El horno que respira', chapter: 1, text: 'Bajo las minas hay una caldera que nunca se apagó. No quema leña: quema las promesas que el reino no cumplió.' },
+    agua: { title: 'El pozo de las mareas', chapter: 1, text: 'El agua sube cuando alguien recuerda y baja cuando alguien olvida. Por eso nunca está quieta.' },
+    tierra: { title: 'La raíz que camina', chapter: 2, text: 'La montaña tiene raíces que se mueven despacio, como si buscaran el centro exacto del mundo.' },
+    aire: { title: 'El jardín sin suelo', chapter: 2, text: 'Allí las plantas crecen en el viento y las alas no necesitan cuerpo. El aire guarda a quien se atreva a soltarse.' },
+    elementos: { title: 'Las cuatro cámaras', chapter: 2, text: 'Fuego, agua, tierra y aire. El reino se partió en cuatro para no tener que elegir cuál de sus heridas era la primera.' },
+    ignis: { title: 'Ignis, corazón de la caldera', chapter: 3, text: 'Fue el primer guardián. Aprendió a arder para no tener que recordar el frío de antes.' },
+    marea2: { title: 'Marea, voz del pozo', chapter: 3, text: 'Cada ola que golpea la orilla es una frase que no terminó. Si escuchas mucho tiempo, aprendes a contestar.' },
+    coloso2: { title: 'Coloso, raíz que camina', chapter: 3, text: 'No defiende la montaña: la montaña es él. Cada paso suyo es un terremoto pequeño y necesario.' },
+    serafin2: { title: 'Serafín, ala sin cuerpo', chapter: 3, text: 'Nadie supo si era un ángel o un pájaro que olvidó posarse. El viento lo adoptó como hijo.' },
+    pesadilla1: { title: 'XXII. El umbral del sueño', chapter: 8, text: 'Detrás del trono hay una puerta que no lleva a otra habitación: lleva a lo que el reino soñó mientras moría.' },
+    pesadilla2: { title: 'XXIII. Galería de espejos', chapter: 8, text: 'Cada espejo devuelve una versión de ti que se quedó atrás. Algunas todavía sostienen la uña.' },
+    pesadilla3: { title: 'XXIV. El pozo de nombres', chapter: 8, text: 'Los nombres caen aquí cuando nadie los pronuncia. El fondo está lleno de bocas que intentan recordarlos.' },
+    pesadilla4: { title: 'XXV. El jardín marchito', chapter: 8, text: 'Flores que crecieron hacia dentro. Sus raíces buscan el recuerdo de la lluvia, no el agua.' },
+    pesadilla5: { title: 'XXVI. El corazón de ceniza', chapter: 8, text: 'No late. Cuenta. Cada golpe es una promesa que el reino no pudo cumplir.' },
+    pesadilla6: { title: 'XXVII. El durmiente', chapter: 8, text: 'El sueño no terminó: alguien se acostó dentro de él para que los demás pudieran seguir caminando.' },
+    vigia: { title: 'El Vigía del Abismo', chapter: 8, text: 'Mira hacia dentro en vez de hacia fuera. Por eso ve las intenciones antes que los cuerpos.' },
+    devorador: { title: 'El Devorador de Nombres', chapter: 8, text: 'Come palabras y escupe silencios. Lo que no puede nombrar, lo persigue hasta el fondo.' },
+    reina: { title: 'La Reina de los Ecos', chapter: 8, text: 'Reinó sobre un coro de voces que ya no tenían boca. Aún exige que le respondan.' },
+    titan: { title: 'El Titán de Ceniza', chapter: 8, text: 'Se formó con todo lo que el fuego no quiso quemar. Camina despacio para que el mundo tenga tiempo de apartarse.' },
+    durmiente: { title: 'El Durmiente de Ceniza', chapter: 8, text: 'El primer sueño y la última pesadilla. No quiere despertar; quiere que alguien ocupe su lugar.' },
+    abismo: { title: 'El abismo que respira', chapter: 8, text: 'No es un lugar vacío. Es un lugar lleno de todo lo que el reino decidió no mirar.' },
+    vigilia: { title: 'La vigilia prestada', chapter: 8, text: 'Los ojos del Vigía no duermen nunca. Si los miras demasiado, empiezas a ver lo que él ve.' }
   };
 
   SC.STORY = [
@@ -154,8 +191,55 @@
     alba3: { name: 'HORNO SIN FUEGO', hp: 50, speed: 46, patterns: ['charge', 'meteor', 'slam'], color: '#57463c', eye: '#f0a070', w: 56, h: 50, reward: 'hoz_espiritual', lore: 'alba3' },
     alba4: { name: 'EL CORO MUDO', hp: 54, speed: 50, patterns: ['laser', 'fan', 'whirl'], color: '#3f4358', eye: '#e5caf7', w: 50, h: 52, reward: 'campana_alma', spell: 'eco', lore: 'alba4' },
     alba5: { name: 'BIBLIOTECA ANDANTE', hp: 58, speed: 54, patterns: ['teleport', 'web', 'laser', 'clone'], color: '#4a4034', eye: '#d7c98e', w: 54, h: 54, reward: 'arco_tormenta', lore: 'alba5' },
-    alba6: { name: 'EL SOL MENTIROSO', hp: 70, speed: 60, patterns: ['fan', 'leap', 'laser', 'meteor', 'whirl', 'clone'], color: '#6a5a3e', eye: '#fff0a8', w: 62, h: 58, reward: 'baston_amanecer', lore: 'alba6', spell: 'aurora', phases: 3 }
+    alba6: { name: 'EL SOL MENTIROSO', hp: 70, speed: 60, patterns: ['fan', 'leap', 'laser', 'meteor', 'whirl', 'clone'], color: '#6a5a3e', eye: '#fff0a8', w: 62, h: 58, reward: 'baston_amanecer', lore: 'alba6', spell: 'aurora', phases: 3 },
+    ignis: { name: 'IGNIS, CORAZÓN DE LA CALDERA', hp: 48, speed: 52, patterns: ['charge', 'meteor', 'fan', 'beam'], color: '#5a2d1e', eye: '#ffb36b', w: 58, h: 54, reward: 'filo_igneo', lore: 'ignis', element: 'fire', weapon: 'flameblade', shape: 'brute', spell: 'erupcion', phases: 2 },
+    marea: { name: 'MAREA, VOZ DEL POZO', hp: 50, speed: 48, patterns: ['fan', 'ring', 'tears', 'beam'], color: '#244c5a', eye: '#9fe6f0', w: 52, h: 50, reward: 'tridente_marea', lore: 'marea2', element: 'water', weapon: 'trident', shape: 'wraith', spell: 'marea', phases: 2 },
+    coloso: { name: 'COLOSO, RAÍZ QUE CAMINA', hp: 56, speed: 38, patterns: ['slam', 'shock', 'charge', 'rain'], color: '#4b3f2a', eye: '#d7c98e', w: 62, h: 58, reward: 'martillo_raiz', lore: 'coloso2', element: 'earth', weapon: 'hammer', shape: 'brute', spell: 'terremoto', phases: 2 },
+    serafin: { name: 'SERAFÍN, ALA SIN CUERPO', hp: 52, speed: 64, patterns: ['dive', 'beam', 'fan', 'ring'], color: '#345161', eye: '#e6f2ff', w: 54, h: 50, reward: 'pluma_aire', lore: 'serafin2', element: 'air', weapon: 'spear', shape: 'angel', spell: 'ciclon', phases: 2 },
+    vigia: { name: 'EL VIGÍA DEL ABISMO', hp: 90, speed: 62, patterns: ['fan', 'teleport', 'laser', 'ring'], color: '#2d2740', eye: '#b48cff', w: 54, h: 54, reward: 'arco_sueno', lore: 'vigia', element: 'void', shape: 'crystal', weapon: 'mirror', phases: 3 },
+    devorador: { name: 'EL DEVORADOR DE NOMBRES', hp: 105, speed: 48, patterns: ['burrow', 'rain', 'slam', 'seeker'], color: '#3b2f35', eye: '#c96a70', w: 60, h: 50, reward: 'guadana_eco', lore: 'devorador', element: 'void', shape: 'worm', weapon: 'maw', phases: 3 },
+    reina: { name: 'LA REINA DE LOS ECOS', hp: 120, speed: 54, patterns: ['summon', 'web', 'whirl', 'nova'], color: '#3a2c4e', eye: '#d9b8ff', w: 56, h: 54, reward: 'cetro_abismo', lore: 'reina', element: 'void', shape: 'insect', weapon: 'needle', spell: 'eclipse', phases: 3 },
+    titan: { name: 'EL TITÁN DE CENIZA', hp: 140, speed: 40, patterns: ['slam', 'shock', 'meteor', 'spiral'], color: '#4a3a30', eye: '#ffb36b', w: 66, h: 60, reward: 'espada_pesadilla', lore: 'titan', element: 'fire', shape: 'brute', weapon: 'hammer', phases: 3 },
+    durmiente: { name: 'EL DURMIENTE DE CENIZA', hp: 175, speed: 66, patterns: ['meteor', 'laser', 'ring', 'spiral', 'teleport', 'rain', 'nova', 'summonElite'], color: '#241d36', eye: '#fff0a8', w: 64, h: 60, reward: 'corona_sueno', lore: 'durmiente', element: 'void', shape: 'dreamer', weapon: 'void', spell: 'gravedad', phases: 3 }
   };
+
+  // Silhouette, weapon and elemental traits for every guardian. Render-only
+  // data, kept here so a boss can be recognised by shape before the name bar
+  // appears.
+  var BOSS_STYLE = {
+    carcelero: { weapon: 'chain', shape: 'brute', element: 'void' },
+    arana: { weapon: 'web', shape: 'insect', element: 'void' },
+    molino: { weapon: 'scythe', shape: 'wheel', element: 'earth' },
+    sacerdote: { weapon: 'staff', shape: 'wraith', element: 'void' },
+    jabali: { weapon: 'tusks', shape: 'beast', element: 'earth' },
+    buho: { weapon: 'talons', shape: 'bird', element: 'air' },
+    espejo: { weapon: 'mirror', shape: 'crystal', element: 'void' },
+    gusano: { weapon: 'maw', shape: 'worm', element: 'earth' },
+    campana: { weapon: 'bell', shape: 'bell', element: 'void' },
+    tejedora: { weapon: 'needle', shape: 'insect', element: 'void' },
+    guardia: { weapon: 'shield', shape: 'brute', element: 'earth' },
+    llorona: { weapon: 'veil', shape: 'wraith', element: 'water' },
+    rey: { weapon: 'crownblade', shape: 'king', element: 'void' },
+    dragon: { weapon: 'breath', shape: 'beast', element: 'fire' },
+    nihil: { weapon: 'void', shape: 'wraith', element: 'void' },
+    alba1: { weapon: 'seed', shape: 'crystal', element: 'earth' },
+    alba2: { weapon: 'vines', shape: 'insect', element: 'earth' },
+    alba3: { weapon: 'forge', shape: 'brute', element: 'fire' },
+    alba4: { weapon: 'choir', shape: 'wraith', element: 'air' },
+    alba5: { weapon: 'book', shape: 'king', element: 'earth' },
+    alba6: { weapon: 'sun', shape: 'angel', element: 'fire' },
+    vigia: { weapon: 'mirror', shape: 'crystal', element: 'void' },
+    devorador: { weapon: 'maw', shape: 'worm', element: 'void' },
+    reina: { weapon: 'needle', shape: 'insect', element: 'void' },
+    titan: { weapon: 'hammer', shape: 'brute', element: 'fire' },
+    durmiente: { weapon: 'void', shape: 'dreamer', element: 'void' }
+  };
+  for (var bs in BOSS_STYLE) {
+    if (!SC.BOSS_ARCHETYPES[bs]) continue;
+    for (var bsk in BOSS_STYLE[bs]) {
+      if (SC.BOSS_ARCHETYPES[bs][bsk] === undefined) SC.BOSS_ARCHETYPES[bs][bsk] = BOSS_STYLE[bs][bsk];
+    }
+  }
 
   function addToRoom(id, data) {
     var r = W.get(id);

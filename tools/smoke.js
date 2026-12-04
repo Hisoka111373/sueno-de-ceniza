@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'art', 'textures', 'input', 'audio', 'world', 'content', 'levels', 'entities', 'player', 'ui', 'game'];
+const files = ['utils', 'art', 'textures', 'nature', 'weather', 'input', 'audio', 'world', 'content', 'levels', 'entities', 'player', 'ui', 'cinematic', 'game'];
 
 const noop = () => {};
 const ctxMethods = [
@@ -18,12 +18,16 @@ function makeCtx() {
   for (const m of ctxMethods) c[m] = noop;
   c.createLinearGradient = () => ({ addColorStop: noop });
   c.createRadialGradient = () => ({ addColorStop: noop });
+  c.createPattern = () => ({});
   c.measureText = (s) => ({ width: s.length * 8 });
   return c;
 }
 
 global.window = global;
-global.document = { getElementById: () => null };
+global.document = {
+  getElementById: () => null,
+  createElement: (tag) => ({ width: 0, height: 0, getContext: () => makeCtx() })
+};
 Object.defineProperty(global, 'navigator', { value: { getGamepads: () => [] }, configurable: true });
 global.addEventListener = noop;
 global.requestAnimationFrame = undefined;
@@ -55,6 +59,7 @@ if (inlineFile) {
 const SC = global.SC;
 const canvas = { getContext: () => makeCtx(), focus: noop, addEventListener: noop };
 const game = new SC.Game(canvas);
+SC.Cinematic.disabled = true;
 
 function press(name) {
   SC.Input.rawDown[name] = true;
@@ -80,12 +85,20 @@ function check(label, cond) {
 }
 
 check('estado inicial = title', game.mode === 'title');
-check('versión 0.2', SC.VERSION === '0.2');
+check('versión 0.3', SC.VERSION === '0.3');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
-check('contenido amplio', SC.World.ids.length >= 42 && SC.WEAPONS.length === 30 &&
-  SC.SPELLS.length === 12 && Object.keys(SC.BOSS_ARCHETYPES).length === 21 &&
-  Object.keys(SC.LORE).length === 60);
+check('contenido amplio', SC.World.ids.length >= 55 && SC.WEAPONS.length === 39 &&
+  SC.SPELLS.length === 18 && Object.keys(SC.BOSS_ARCHETYPES).length === 30 &&
+  Object.keys(SC.LORE).length === 82 && SC.SECRETS.length === 14);
+check('motor de audio con ambiente y mezcla', typeof SC.Audio.ambient === 'function' &&
+  typeof SC.Audio.musicVoice === 'function' && typeof SC.Audio.musicNoise === 'function');
+const zoneNames = Array.from(new Set(SC.World.ids.map(id => SC.World.get(id).zone))).sort();
+check('zonas con textura propia', zoneNames.length >= 19);
+for (const zone of zoneNames) {
+  check('textura procedural: ' + zone, !!SC.Textures.canvas(zone));
+  check('patrón repetible: ' + zone, !!SC.Textures.pattern(makeCtx(), zone));
+}
 press('interact'); release('interact');
 check('nueva partida arranca', game.mode === 'play' && game.room.id === 'santuario');
 check('jugador con 6 máscaras', game.player.health === 6 && game.player.maxHealth === 6);
@@ -95,7 +108,7 @@ game.player.selectWeapon('una');
 press('weapon'); release('weapon');
 check('Q cambia de arma', game.player.weapon === 'cuchillo' && game.player.weaponDef().speed < 0.3);
 game.player.selectWeapon('una');
-check('catálogo de hechizos', SC.SPELLS.length === 12 && game.player.spell === 'espiritu');
+check('catálogo de hechizos', SC.SPELLS.length === 18 && game.player.spell === 'espiritu');
 ['llama', 'rayo', 'escudo', 'parpadeo', 'lluvia'].forEach(id => game.player.ownSpell(id));
 game.player.soul = 100;
 game.player.selectSpell('rayo');
@@ -237,7 +250,8 @@ for (let i = 0; i < 200 && !sawActiveTrap; i++) {
   sawActiveTrap = game.room.traps.some(t => t.active);
 }
 check('pinchos alternan estado', sawActiveTrap);
-check('habitaciones ocultas conectadas', ['secreto7', 'secreto8', 'secreto9', 'secreto10'].every(id => {
+check('habitaciones ocultas conectadas', ['secreto7', 'secreto8', 'secreto9', 'secreto10',
+  'secreto11', 'secreto12', 'secreto13', 'secreto14'].every(id => {
   const r = SC.World.get(id);
   return !!r && r.exits.some(ex => !!ex.to);
 }));
@@ -369,6 +383,37 @@ sol.hp = 0;
 game.bossDefeated(sol);
 check('final del alba desbloqueado', game.mode === 'ending' && game.endingDawn &&
   game.player.ownedWeapons.includes('baston_amanecer') && game.player.ownedSpells.includes('aurora'));
+game.mode = 'play';
+
+check('muros secretos de la pesadilla', [['pesadilla1', 'secreto11'], ['pesadilla2', 'secreto12'],
+  ['pesadilla4', 'secreto13'], ['pesadilla5', 'secreto14']].every(([from, to]) =>
+  SC.World.get(from).secrets.some(s => s.to === to)));
+
+check('puerta de la pesadilla sellada por Nihil', SC.World.get('camara15').exits.some(e =>
+  e.to === 'pesadilla1' && e.requires === 'boss:nihil'));
+const nightmare = [
+  ['pesadilla1', 'vigia', 'pesadilla2'],
+  ['pesadilla2', 'devorador', 'pesadilla3'],
+  ['pesadilla3', 'reina', 'pesadilla4'],
+  ['pesadilla4', 'titan', 'pesadilla5'],
+  ['pesadilla5', 'durmiente', null]
+];
+for (const [roomId, bossKind, next] of nightmare) {
+  game.enterRoom(roomId, { x: 34 * SC.TILE, y: 20 * SC.TILE }, true);
+  check('sala de pesadilla renderizada: ' + roomId, game.room.id === roomId && game.room.w === 72);
+  const boss = game.bosses.find(b => b.kind === bossKind);
+  check('jefe de pesadilla presente: ' + bossKind, !!boss && !!boss.def &&
+    boss.def.phases === 3 && boss.def.patterns.length >= 4);
+  boss.hp = 0;
+  game.bossDefeated(boss);
+  check('jefe de pesadilla derrotado: ' + bossKind, game.save.defeated[bossKind] === true);
+  if (next) {
+    check('puerta abierta tras ' + bossKind, game.canPass(game.room.exits.find(e => e.to === next)));
+    game.mode = 'play';
+  }
+}
+check('final de pesadilla desbloqueado', game.mode === 'ending' && game.endingNightmare &&
+  game.player.ownedWeapons.includes('corona_sueno') && game.player.ownedSpells.includes('gravedad'));
 game.mode = 'play';
 
 let badSpawns = 0;
