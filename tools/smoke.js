@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'gfx', 'art', 'textures', 'nature', 'weather', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'fx'];
+const files = ['utils', 'gfx', 'art', 'textures', 'nature', 'weather', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'spellfx'];
 
 const noop = () => {};
 const ctxMethods = [
