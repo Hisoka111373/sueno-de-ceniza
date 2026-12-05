@@ -74,7 +74,7 @@
     archivo: 'dust', fortaleza: 'embers', trono: 'void', camaras: 'void',
     secreto: 'spores', alba: 'sand', templo: 'dust',
     fuego: 'heat', agua: 'bubbles', tierra: 'sand', aire: 'wind',
-    pesadilla: 'void'
+    pesadilla: 'void', aurora: 'fog'
   };
 
   var ELEMENT_COLORS = {

@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## 0.4 — La Cripta del Alba Rota
+
+- **Cripta opcional de pospartida:** cuatro galerías nuevas (`aurora1` a `aurora4`) detrás de una puerta en la Cámara XV que exige `boss:durmiente`. Se añaden a las 55 salas anteriores para un total de **59**.
+- **Superboss `La Aurora que no Llegó`:** tres fases, patrones nova/láser/anillo/meteoro/haz/invocación/teletransporte y recompensa doble: el arma `Filo de la aurora` y el hechizo `Amanecer prestado`. No crea un quinto final: los cuatro finales existentes se conservan intactos.
+- **Tres enemigos nuevos con IA y dibujo propios:** el `knight` avanza con guardia frontal y embiste con ondas de choque; la `siren` flota, guarda distancia y lanza notas teledirigidas; la `thorn` siembra espinas en arco y coronas de semillas. Integrados en las alas elementales, el archivo, la fortaleza, el trono y la nueva cripta.
+- **Sistema de élites:** variantes con +80 % de vida, armadura, daño de contacto, más alma y geo, aura y marca propias. Presentes ya en las alas y en la cripta.
+- **Nuevo módulo `src/fx.js`:** luces dinámicas aditivas para alma, antorchas, botín, proyectiles y telegrafías; haces de luz y motas por zona; cintas de aurora; tinte de color, viñeta, grano de película, latido con poca vida, destello de daño, estelas de esprint, aro de escudo y cartel de entrada a cada sala con nombre de zona.
+- **HUD y jefes más legibles:** medidor de hechizo, indicador de combo y de escudo, contador de élites, barra de jefe con marcas de fase y texto `FASE n/n`.
+- **Zona `aurora` completa:** paleta, textura procedural, bioma de naturaleza, clima de niebla, música procedural propia y entradas de lore (capítulo 9).
+- **APK 0.4:** `juego/SuenoDeCeniza-v0.4.apk` y copia en `apk/SuenoDeCeniza-v0.4.apk`; `versionCode 4`, `versionName '0.4'`.
+- Smoke test ampliado a 59 salas, 40 armas, 19 hechizos, 31 arquetipos, 86 entradas de lore y 16 módulos.
+
 ## 0.3 — Naturaleza viva y la Pesadilla
 
 - **Música de fondo renovada:** motor procedural por capas con 21 zonas, cada una con escala, tempo, acordes, arpegios, colchón armónico, bajo, melodía, percusión y eco propios.

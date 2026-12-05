@@ -43,7 +43,8 @@
     { id: 'guadana_eco', name: 'Guadaña de ecos', cls: 'Guadaña', dmg: 5, reach: 64, speed: 0.46, kind: 'melee', pogo: 1.4, color: '#9ad9e0', desc: 'Una hoja larga que siega ecos y deja el aire temblando.', price: 0 },
     { id: 'cetro_abismo', name: 'Cetro del abismo', cls: 'Magia', dmg: 6, reach: 20, speed: 0.5, kind: 'magic', cost: 50, pspeed: 320, fan: 5, pierce: 3, homing: 1.0, color: '#c96a70', desc: 'Cinco chispas del fondo del sueño, cada una buscando su nombre.', price: 0 },
     { id: 'arco_sueno', name: 'Arco del sueño profundo', cls: 'Arco', dmg: 5, reach: 20, speed: 0.3, kind: 'projectile', pspeed: 560, pierce: 4, homing: 1.2, color: '#d9b8ff', desc: 'Dispara saetas que atraviesan la vigilia y persiguen lo que queda.', price: 0 },
-    { id: 'corona_sueno', name: 'Corona del durmiente', cls: 'Corona', dmg: 7, reach: 20, speed: 0.46, kind: 'magic', cost: 70, pspeed: 300, radial: 12, color: '#f0d98d', desc: 'La corona del primer sueño. Su luz sale en todas direcciones y no pide permiso.', price: 0 }
+    { id: 'corona_sueno', name: 'Corona del durmiente', cls: 'Corona', dmg: 7, reach: 20, speed: 0.46, kind: 'magic', cost: 70, pspeed: 300, radial: 12, color: '#f0d98d', desc: 'La corona del primer sueño. Su luz sale en todas direcciones y no pide permiso.', price: 0 },
+    { id: 'filo_aurora', name: 'Filo de la aurora', cls: 'Espada', dmg: 7, reach: 52, speed: 0.32, kind: 'melee', lifesteal: 1, pogo: 1.25, color: '#9fe6f0', desc: 'Cayó del cielo antes de que existiera el cielo. Corta la noche en dos y deja un borde de luz.', price: 0 }
   ];
   SC.weaponById = {};
   for (var wi = 0; wi < SC.WEAPONS.length; wi++) SC.weaponById[SC.WEAPONS[wi].id] = SC.WEAPONS[wi];
@@ -66,7 +67,8 @@
     { id: 'terremoto', name: 'Terremoto de raíz', cls: 'Tierra', cost: 46, dmg: 3, color: '#a7c08b', desc: 'El suelo se parte y clava a todo lo que toca.' },
     { id: 'ciclon', name: 'Ciclón del jardín', cls: 'Aire', cost: 34, dmg: 1, color: '#a7c0d0', desc: 'Un vórtice que te eleva y desarma a los que se acercan.' },
     { id: 'eclipse', name: 'Eclipse de ceniza', cls: 'Invocación', cost: 60, dmg: 5, color: '#d9b8ff', desc: 'Una corona de filos oscuros nace de tu pecho y se cierra sobre la sala.' },
-    { id: 'gravedad', name: 'Pozo de gravedad', cls: 'Vacío', cost: 48, dmg: 3, color: '#b58fe0', desc: 'El suelo recuerda su peso y arrastra a todo lo que respira.' }
+    { id: 'gravedad', name: 'Pozo de gravedad', cls: 'Vacío', cost: 48, dmg: 3, color: '#b58fe0', desc: 'El suelo recuerda su peso y arrastra a todo lo que respira.' },
+    { id: 'amanecer', name: 'Amanecer prestado', cls: 'Luz', cost: 62, dmg: 5, color: '#f0d98d', desc: 'Doce rayos de un sol que nunca llegó a salir, cada uno buscando un nombre que borrar.' }
   ];
   SC.spellById = {};
   for (var spi = 0; spi < SC.SPELLS.length; spi++) SC.spellById[SC.SPELLS[spi].id] = SC.SPELLS[spi];
@@ -153,7 +155,12 @@
     titan: { title: 'El Titán de Ceniza', chapter: 8, text: 'Se formó con todo lo que el fuego no quiso quemar. Camina despacio para que el mundo tenga tiempo de apartarse.' },
     durmiente: { title: 'El Durmiente de Ceniza', chapter: 8, text: 'El primer sueño y la última pesadilla. No quiere despertar; quiere que alguien ocupe su lugar.' },
     abismo: { title: 'El abismo que respira', chapter: 8, text: 'No es un lugar vacío. Es un lugar lleno de todo lo que el reino decidió no mirar.' },
-    vigilia: { title: 'La vigilia prestada', chapter: 8, text: 'Los ojos del Vigía no duermen nunca. Si los miras demasiado, empiezas a ver lo que él ve.' }
+    vigilia: { title: 'La vigilia prestada', chapter: 8, text: 'Los ojos del Vigía no duermen nunca. Si los miras demasiado, empiezas a ver lo que él ve.' },
+    aurora1: { title: 'XXVIII. El reloj detenido', chapter: 9, text: 'La cripta se construyó para medir el tiempo que faltaba para el alba. El reloj se detuvo y el alba nunca llegó.' },
+    aurora2: { title: 'XXIX. Jardín de cristal', chapter: 9, text: 'Aquí las flores son de vidrio y guardan una gota de luz en el centro. Si las tocas, la luz recuerda tu nombre.' },
+    aurora3: { title: 'XXX. El coro roto', chapter: 9, text: 'Cantaban al sol para que se apiadara. Cuando se rompieron, el silencio siguió cantando con sus voces.' },
+    aurora4: { title: 'XXXI. El corazón del alba', chapter: 9, text: 'Late al revés: primero amanece, luego oscurece. Quien entra aquí sale con un día más de vida y una noche menos de recuerdo.' },
+    aurora_reina: { title: 'La Aurora que no llegó', chapter: 9, text: 'Fue la primera luz del reino y la última en apagarse. Ahora busca a alguien que se atreva a mirarla sin pedir un deseo.' }
   };
 
   SC.STORY = [
@@ -200,7 +207,8 @@
     devorador: { name: 'EL DEVORADOR DE NOMBRES', hp: 105, speed: 48, patterns: ['burrow', 'rain', 'slam', 'seeker'], color: '#3b2f35', eye: '#c96a70', w: 60, h: 50, reward: 'guadana_eco', lore: 'devorador', element: 'void', shape: 'worm', weapon: 'maw', phases: 3 },
     reina: { name: 'LA REINA DE LOS ECOS', hp: 120, speed: 54, patterns: ['summon', 'web', 'whirl', 'nova'], color: '#3a2c4e', eye: '#d9b8ff', w: 56, h: 54, reward: 'cetro_abismo', lore: 'reina', element: 'void', shape: 'insect', weapon: 'needle', spell: 'eclipse', phases: 3 },
     titan: { name: 'EL TITÁN DE CENIZA', hp: 140, speed: 40, patterns: ['slam', 'shock', 'meteor', 'spiral'], color: '#4a3a30', eye: '#ffb36b', w: 66, h: 60, reward: 'espada_pesadilla', lore: 'titan', element: 'fire', shape: 'brute', weapon: 'hammer', phases: 3 },
-    durmiente: { name: 'EL DURMIENTE DE CENIZA', hp: 175, speed: 66, patterns: ['meteor', 'laser', 'ring', 'spiral', 'teleport', 'rain', 'nova', 'summonElite'], color: '#241d36', eye: '#fff0a8', w: 64, h: 60, reward: 'corona_sueno', lore: 'durmiente', element: 'void', shape: 'dreamer', weapon: 'void', spell: 'gravedad', phases: 3 }
+    durmiente: { name: 'EL DURMIENTE DE CENIZA', hp: 175, speed: 66, patterns: ['meteor', 'laser', 'ring', 'spiral', 'teleport', 'rain', 'nova', 'summonElite'], color: '#241d36', eye: '#fff0a8', w: 64, h: 60, reward: 'corona_sueno', lore: 'durmiente', element: 'void', shape: 'dreamer', weapon: 'void', spell: 'gravedad', phases: 3 },
+    aurora: { name: 'LA AURORA QUE NO LLEGÓ', hp: 210, speed: 68, patterns: ['nova', 'laser', 'ring', 'meteor', 'beam', 'summonElite', 'teleport'], color: '#24404e', eye: '#fff0a8', w: 62, h: 58, reward: 'filo_aurora', lore: 'aurora_reina', element: 'air', shape: 'angel', weapon: 'sun', spell: 'amanecer', phases: 3 }
   };
 
   // Silhouette, weapon and elemental traits for every guardian. Render-only
@@ -232,7 +240,8 @@
     devorador: { weapon: 'maw', shape: 'worm', element: 'void' },
     reina: { weapon: 'needle', shape: 'insect', element: 'void' },
     titan: { weapon: 'hammer', shape: 'brute', element: 'fire' },
-    durmiente: { weapon: 'void', shape: 'dreamer', element: 'void' }
+    durmiente: { weapon: 'void', shape: 'dreamer', element: 'void' },
+    aurora: { weapon: 'sun', shape: 'angel', element: 'air' }
   };
   for (var bs in BOSS_STYLE) {
     if (!SC.BOSS_ARCHETYPES[bs]) continue;
@@ -250,7 +259,7 @@
       return {
         type: e.type, x: e.x * T, y: e.y * T, dir: e.dir || 1,
         hp: e.hp || 1, damage: e.damage || 1, soul: e.soul || 1,
-        geo: e.geo === undefined ? 5 : e.geo
+        geo: e.geo === undefined ? 5 : e.geo, elite: !!e.elite
       };
     }));
     if (data.pickups) r.pickups = r.pickups.concat(data.pickups.map(function (p) {
@@ -324,7 +333,8 @@
       oneway: [[10, 12, 6, 1], [32, 10, 5, 1]],
       enemies: [
         { type: 'hopper', x: 18, y: 20, hp: 2, soul: 2, geo: 10 },
-        { type: 'wisp', x: 42, y: 8, hp: 2, soul: 2, geo: 14 }
+        { type: 'wisp', x: 42, y: 8, hp: 2, soul: 2, geo: 14 },
+        { type: 'thorn', x: 36, y: 20, hp: 4, soul: 3, geo: 22 }
       ],
       pickups: [{ type: 'geo', amount: 70, x: 12, y: 10 }, { type: 'soul', x: 34, y: 8 }]
     },
@@ -353,7 +363,8 @@
       oneway: [[12, 11, 6, 1], [30, 10, 5, 1]],
       enemies: [
         { type: 'sentinel', x: 12, y: 20, hp: 3, soul: 2, geo: 18 },
-        { type: 'wisp', x: 34, y: 8, hp: 2, soul: 2, geo: 14 }
+        { type: 'wisp', x: 34, y: 8, hp: 2, soul: 2, geo: 14 },
+        { type: 'knight', x: 42, y: 20, hp: 5, damage: 2, soul: 3, geo: 26 }
       ],
       pickups: [{ type: 'soul', x: 14, y: 9 }, { type: 'geo', amount: 110, x: 32, y: 8 }]
     },
@@ -361,7 +372,8 @@
       oneway: [[8, 13, 5, 1], [26, 12, 5, 1], [40, 11, 5, 1]],
       enemies: [
         { type: 'sentinel', x: 20, y: 20, hp: 3, soul: 2, geo: 18 },
-        { type: 'wisp', x: 38, y: 9, hp: 2, soul: 2, geo: 14 }
+        { type: 'wisp', x: 38, y: 9, hp: 2, soul: 2, geo: 14 },
+        { type: 'thorn', x: 44, y: 20, hp: 5, soul: 3, geo: 24 }
       ],
       pickups: [{ type: 'mask', x: 44, y: 9 }, { type: 'geo', amount: 120, x: 28, y: 10 }]
     },
@@ -369,7 +381,8 @@
       oneway: [[12, 11, 5, 1], [28, 8, 5, 1], [40, 6, 5, 1]],
       enemies: [
         { type: 'wisp', x: 26, y: 6, hp: 2, soul: 2, geo: 14 },
-        { type: 'flyer', x: 34, y: 5, hp: 2, geo: 12 }
+        { type: 'flyer', x: 34, y: 5, hp: 2, geo: 12 },
+        { type: 'siren', x: 40, y: 6, hp: 4, soul: 3, geo: 22 }
       ],
       pickups: [{ type: 'mask', x: 44, y: 5 }, { type: 'soul', x: 14, y: 9 }]
     },
@@ -377,18 +390,26 @@
       oneway: [[18, 10, 5, 1], [36, 9, 5, 1]],
       enemies: [
         { type: 'sentinel', x: 22, y: 20, hp: 3, soul: 2, geo: 18 },
-        { type: 'wisp', x: 40, y: 8, hp: 2, soul: 2, geo: 14 }
+        { type: 'wisp', x: 40, y: 8, hp: 2, soul: 2, geo: 14 },
+        { type: 'knight', x: 44, y: 20, hp: 5, damage: 2, soul: 3, geo: 28, elite: true }
       ],
       pickups: [{ type: 'geo', amount: 160, x: 20, y: 8 }]
     },
     fortaleza: {
       oneway: [[14, 12, 6, 1], [28, 13, 6, 1]],
-      enemies: [{ type: 'sentinel', x: 16, y: 20, hp: 3, soul: 2, geo: 18 }],
+      enemies: [
+        { type: 'sentinel', x: 16, y: 20, hp: 3, soul: 2, geo: 18 },
+        { type: 'knight', x: 24, y: 20, hp: 6, damage: 2, soul: 4, geo: 32, elite: true },
+        { type: 'siren', x: 34, y: 10, hp: 4, soul: 3, geo: 24 }
+      ],
       pickups: [{ type: 'mask', x: 30, y: 11 }]
     },
     trono: {
       oneway: [[12, 11, 6, 1], [30, 10, 6, 1]],
-      enemies: [{ type: 'wisp', x: 24, y: 7, hp: 3, soul: 3, geo: 20 }],
+      enemies: [
+        { type: 'wisp', x: 24, y: 7, hp: 3, soul: 3, geo: 20 },
+        { type: 'siren', x: 36, y: 10, hp: 5, soul: 4, geo: 30, elite: true }
+      ],
       pickups: [{ type: 'soul', x: 14, y: 9 }]
     }
   };

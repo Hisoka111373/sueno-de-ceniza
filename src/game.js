@@ -204,6 +204,7 @@
   Game.prototype.enterRoom = function (id, spawn, quiet) {
     var room = SC.World.get(id) || SC.World.get('santuario');
     this.room = room;
+    this.roomEnterT = this.time;
     this.save.discovered[id] = true;
     this.unlockRoomLore(room);
     this.enemies = [];
@@ -221,14 +222,18 @@
       var e = room.enemies[i];
       this.enemies.push(new Ent.Enemy({
         kind: e.type, x: e.x, y: e.y, dir: e.dir,
+        elite: !!e.elite,
         w: e.type === 'spitter' || e.type === 'wisp' ? 24 :
           e.type === 'sentinel' ? 30 : e.type === 'brute' ? 36 :
           e.type === 'golem' ? 38 : e.type === 'serpent' ? 32 :
+          e.type === 'knight' ? 34 : e.type === 'siren' ? 30 :
+          e.type === 'thorn' ? 34 :
           e.type === 'priest' || e.type === 'weaver' ? 30 : 26,
         h: e.type === 'wisp' ? 22 : e.type === 'sentinel' ? 28 :
           e.type === 'brute' ? 30 : e.type === 'golem' ? 32 :
-          e.type === 'serpent' ? 22 : e.type === 'priest' ? 34 :
-          e.type === 'weaver' ? 26 : 22,
+          e.type === 'serpent' ? 22 : e.type === 'knight' ? 30 :
+          e.type === 'siren' ? 28 : e.type === 'thorn' ? 28 :
+          e.type === 'priest' ? 34 : e.type === 'weaver' ? 26 : 22,
         hp: e.hp, damage: e.damage, soul: e.soul, geo: e.geo
       }));
     }
@@ -352,10 +357,12 @@
 
   Game.prototype.spawnProjectile = function (o) { this.projectiles.push(new Ent.Projectile(o)); };
   Game.prototype.spawnEnemy = function (o) {
+    var kw = o.kind === 'wisp' || o.kind === 'siren' ? 24 : o.kind === 'knight' || o.kind === 'thorn' ? 34 : 26;
+    var kh = o.kind === 'siren' ? 28 : o.kind === 'knight' || o.kind === 'thorn' ? 30 : 22;
     this.enemies.push(new Ent.Enemy({
-      kind: o.kind, x: o.x, y: o.y, w: o.kind === 'wisp' ? 24 : 26, h: 22,
+      kind: o.kind, x: o.x, y: o.y, w: kw, h: kh,
       hp: o.hp || 1, damage: o.damage || 1, soul: o.soul === undefined ? 1 : o.soul,
-      geo: o.geo === undefined ? 5 : o.geo
+      geo: o.geo === undefined ? 5 : o.geo, elite: !!o.elite
     }));
   };
 
@@ -643,6 +650,22 @@
       }
       this.shake(10);
       this.audio.play('quake');
+    } else if (sp.id === 'amanecer') {
+      var dawnBlades = empowered ? 16 : 12;
+      for (i = 0; i < dawnBlades; i++) {
+        var da = (i / dawnBlades) * Math.PI * 2 + this.time * 0.6;
+        this.spawnProjectile({
+          x: cx, y: cy,
+          vx: Math.cos(da) * 300, vy: Math.sin(da) * 300,
+          dmg: dmg, type: 'magic', owner: 'player', life: 2.4,
+          w: 20, h: 20, pierce: 2, homing: 0.9, color: sp.color
+        });
+      }
+      p.heal(empowered ? 1 : 0);
+      p.invuln = Math.max(p.invuln, 0.4);
+      this.burst(cx, cy, sp.color, 30, 230);
+      this.shake(7);
+      this.audio.play('victory');
     }
     this.toastMessage(sp.name, 1.3);
     return true;
@@ -1459,7 +1482,8 @@
       minas: ['#332d2a', '#5d5048'], cima: ['#2d333e', '#556477'], archivo: ['#302c26', '#5a5044'],
       fortaleza: ['#2b2933', '#514b5d'], trono: ['#2a2438', '#574568'],
       camaras: ['#29243a', '#55476f'], secreto: ['#26313a', '#4c6570'],
-      alba: ['#332c3d', '#6a6279'], pesadilla: ['#1e1730', '#4a355f']
+      alba: ['#332c3d', '#6a6279'], pesadilla: ['#1e1730', '#4a355f'],
+      aurora: ['#243240', '#4a6572']
     };
     var pal = palette[room.zone] || palette.santuario;
     if (SC.Nature) SC.Nature.drawUndergrowth(ctx, this, cam);
@@ -1649,6 +1673,7 @@
       cam.y += Math.round(SC.rand(-this.shakeAmp, this.shakeAmp));
     }
     this.drawBackground(ctx, cam);
+    if (SC.FX) SC.FX.drawBack(ctx, this, cam);
     if (SC.Weather) SC.Weather.drawBack(ctx, this, cam);
     this.drawRoom(ctx, cam);
     var i;
@@ -1661,9 +1686,11 @@
     for (i = 0; i < this.particles.length; i++) this.particles[i].draw(ctx, cam);
     if (SC.Nature) SC.Nature.drawFront(ctx, this, cam);
     if (SC.Weather) SC.Weather.drawFront(ctx, this, cam);
+    if (SC.FX) { SC.FX.drawWorld(ctx, this, cam); SC.FX.drawScreen(ctx, this); }
 
     ctx.fillStyle = 'rgba(3,5,9,0.18)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
     if (this.mode !== 'title') SC.UI.drawHUD(ctx, this);
+    if (SC.FX && this.mode !== 'title') SC.FX.drawRoomBanner(ctx, this);
     if (this.activeBoss && !this.activeBoss.dead) SC.UI.drawBoss(ctx, this);
     SC.UI.drawPrompt(ctx, this);
     SC.UI.drawToast(ctx, this);

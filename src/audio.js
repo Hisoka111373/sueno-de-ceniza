@@ -357,6 +357,7 @@
     tierra: { scale: [110, 146.83, 174.61, 220, 293.66], tempo: 0.50, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [2, 3, 4, 1], amb: 'forest', perc: 'drum' },
     aire: { scale: [293.66, 369.99, 440, 587.33, 739.99], tempo: 0.32, wave: 'sine', pad: 'triangle', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [3, 0, 2], [2, 4, 1], [1, 3, 4]], mel: [4, 3, 2, 1], amb: 'wind', perc: 'tick' },
     pesadilla: { scale: [92.5, 110, 130.81, 155.56, 185], tempo: 0.74, wave: 'sawtooth', pad: 'sine', bass: 'sawtooth', lead: 'triangle', chords: [[0, 1, 4], [1, 2, 3], [0, 3, 4], [2, 3, 1]], mel: [4, 3, 1, 2], amb: 'nightmare', perc: 'drum' },
+    aurora: { scale: [155.56, 196, 233.08, 311.13, 392], tempo: 0.38, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [2, 4, 1], [3, 0, 2], [1, 4, 3]], mel: [4, 2, 3, 1], amb: 'dawn', perc: 'tick' },
     tormenta: { scale: [123.47, 164.81, 196, 246.94, 329.63], tempo: 0.36, wave: 'triangle', pad: 'sine', bass: 'sawtooth', lead: 'triangle', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [4, 2, 3, 1], amb: 'storm', perc: 'drum' }
   };
 

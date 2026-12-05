@@ -79,7 +79,7 @@
       return {
         type: e.type, x: e.x * T, y: e.y * T, dir: e.dir || 1,
         hp: e.hp || 1, damage: e.damage || 1, soul: e.soul || 1,
-        geo: e.geo === undefined ? 5 : e.geo
+        geo: e.geo === undefined ? 5 : e.geo, elite: !!e.elite
       };
     });
     room.pickups = (cfg.pickups || []).map(function (p) {

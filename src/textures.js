@@ -26,6 +26,7 @@
     camaras: { base: '#29233a', mid: '#40325a', light: '#655080', dark: '#110d1a', accent: '#8b6fc4', kind: 'void' },
     secreto: { base: '#223038', mid: '#344f57', light: '#5c7d82', dark: '#0e171b', accent: '#7ad6d0', kind: 'moss' },
     alba: { base: '#332c3d', mid: '#4f435f', light: '#7d6c8c', dark: '#17131d', accent: '#f0d98d', kind: 'marble' },
+    aurora: { base: '#22323d', mid: '#34505e', light: '#5f8494', dark: '#0c161d', accent: '#9fe6f0', kind: 'ice' },
     templo: { base: '#2d3140', mid: '#414a5f', light: '#6f7c95', dark: '#171b25', accent: '#e0b661', kind: 'temple' },
     fuego: { base: '#3a2620', mid: '#5a3528', light: '#9a5b3d', dark: '#170d09', accent: '#e0a35b', kind: 'lava' },
     agua: { base: '#1d3a45', mid: '#2c5a69', light: '#5f99a8', dark: '#081820', accent: '#58c7d6', kind: 'water' },

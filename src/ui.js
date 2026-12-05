@@ -43,7 +43,7 @@
         UI.mask(ctx, 26 + i * 21, 28, i < p.health, 0.92);
       }
       var bx = 26, by = 48, bw = 150, bh = 9;
-      ctx.fillStyle = 'rgba(6,9,14,0.75)'; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = 'rgba(6,9,14,0.75)'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       var cells = Math.floor(p.maxSoul / 33);
       for (var c = 0; c < cells; c++) {
         var xx = bx + c * (bw / cells) + 2;
@@ -58,6 +58,12 @@
       UI.text(ctx, 'GEO ' + p.geo, 26, 70, 13, SC.PAL.gold, 'left', true);
       UI.text(ctx, 'Q · ' + p.weaponDef().name.toUpperCase(), SC.VIEW_W - 24, 70, 12, p.weaponDef().color, 'right', true);
       UI.text(ctx, 'T · ' + p.spellDef().name.toUpperCase(), SC.VIEW_W - 24, 88, 11, p.spellDef().color, 'right');
+      ctx.fillStyle = p.spellCd > 0 ? '#4a4f5c' : SC.shade(p.spellDef().color, 0.7);
+      ctx.fillRect(SC.VIEW_W - 150, 96, 126, 2);
+      if (p.spellCd > 0) {
+        ctx.fillStyle = SC.shade(p.spellDef().color, 0.55);
+        ctx.fillRect(SC.VIEW_W - 150, 96, 126 * SC.clamp(1 - p.spellCd / 0.46, 0, 1), 2);
+      }
       UI.text(ctx, p.parryCd > 0 ? 'F ' + p.parryCd.toFixed(1) : 'F PARRY', SC.VIEW_W - 24, 104, 10,
         p.parryCd > 0 ? '#6d7480' : SC.PAL.gold, 'right');
       var icons = '';
@@ -65,11 +71,28 @@
       if (p.abilities.doublejump) icons += '⇈ ';
       if (p.abilities.walljump) icons += '↟';
       UI.text(ctx, icons, 26, 88, 15, SC.shade(SC.PAL.pale, 0.85), 'left');
+      var statusY = 106;
+      if (p.combo >= 2 && p.comboT > 0) {
+        UI.text(ctx, 'COMBO ×' + p.combo, 26, statusY, 11, SC.PAL.gold, 'left', true);
+        statusY += 16;
+      }
+      if (p.spellShieldT > 0) {
+        UI.text(ctx, 'ESCUDO ' + p.spellShieldT.toFixed(1) + 's', 26, statusY, 11, SC.PAL.violet, 'left', true);
+      }
       if (p.equipped.length) {
         UI.text(ctx, 'FRANJAS: ' + p.equipped.join(' · '), SC.VIEW_W - 24, 26, 11, SC.shade(SC.PAL.violet, 0.9), 'right');
       }
       if (game.roomEnemies > 0 || game.room.bosses.length) {
-        UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+        var elitesAlive = 0;
+        for (var ee = 0; ee < game.enemies.length; ee++) {
+          if (!game.enemies[ee].dead && game.enemies[ee].elite) elitesAlive++;
+        }
+        if (elitesAlive > 0) {
+          UI.text(ctx, 'ÉLITE ×' + elitesAlive, SC.VIEW_W / 2, 44, 10, '#e5caf7', 'center', true);
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+        } else {
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+        }
       }
     },
 
@@ -84,6 +107,13 @@
       ctx.fillStyle = b.phase >= 3 ? '#b07ad6' : '#c96a70';
       ctx.fillRect(x, y + 8, w * SC.clamp(b.hp / b.maxHp, 0, 1), 8);
       ctx.strokeStyle = '#5b5f6c'; ctx.strokeRect(x + 0.5, y + 8.5, w - 1, 7);
+      if (b.def && b.def.phases > 1) {
+        ctx.fillStyle = SC.shade('#000000', 0.55);
+        for (var ph = 1; ph < b.def.phases; ph++) {
+          ctx.fillRect(x + (w * ph / b.def.phases), y + 8, 1, 8);
+        }
+        UI.text(ctx, 'FASE ' + b.phase + '/' + b.def.phases, x + w, y - 2, 9, SC.shade(SC.PAL.bone, 0.55), 'right', true);
+      }
     },
 
     drawDialog: function (ctx, game) {
