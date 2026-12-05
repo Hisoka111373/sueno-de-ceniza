@@ -23,10 +23,21 @@
     alba: { top: '#5a4670', bottom: '#2a1c2c', far: '#7a5a76', mid: '#503c58', near: '#34273b', glow: '#ffe7a0', accent: '#e8c4ff', rock: '#43384c', edge: '#a28c9c', moss: '#d8b878' }
   };
 
+  var NEW_PALETTES = {
+    ascuas: { top: '#4a1c1c', bottom: '#150708', far: '#6a2a20', mid: '#451a18', near: '#2a0f10', glow: '#ff9a4a', accent: '#ffd070', rock: '#3a2326', edge: '#a0584a', moss: '#c8643c' },
+    glaciar: { top: '#1c3e66', bottom: '#0a1626', far: '#33628c', mid: '#244764', near: '#183148', glow: '#a8e8ff', accent: '#e8faff', rock: '#2c4c68', edge: '#8cc4e0', moss: '#d6f0ff' },
+    abismo: { top: '#072a33', bottom: '#02080c', far: '#0d434a', mid: '#0a2e36', near: '#061c22', glow: '#5affd6', accent: '#c77aff', rock: '#142f36', edge: '#3a8884', moss: '#34c4a0' },
+    relojeria: { top: '#40301a', bottom: '#120c07', far: '#5e4724', mid: '#3f301a', near: '#271d10', glow: '#ffcc6a', accent: '#7ad6c0', rock: '#3d3122', edge: '#a88a52', moss: '#8a9a5a' },
+    tesoro: { top: '#3c2c10', bottom: '#0e0a04', far: '#5a4418', mid: '#3c2d10', near: '#251c0a', glow: '#ffd85a', accent: '#fff0b0', rock: '#40341a', edge: '#c8a448', moss: '#e0bc50' },
+    espejismo: { top: '#3a2a66', bottom: '#150e2a', far: '#5a4290', mid: '#3e2e68', near: '#281e46', glow: '#ff9ad8', accent: '#9affee', rock: '#352a52', edge: '#a888d8', moss: '#e088c8' }
+  };
+  for (var zoneName in NEW_PALETTES) PALETTES[zoneName] = NEW_PALETTES[zoneName];
+
   var WEATHER = {
     santuario: 'ash', verde: 'leaves', fuente: 'bubbles', cruce: 'fireflies', niebla: 'fog', cripta: 'souls',
     minas: 'embers', cima: 'snow', archivo: 'pages', fortaleza: 'ash', trono: 'void', camaras: 'void',
-    secreto: 'fireflies', alba: 'petals'
+    secreto: 'fireflies', alba: 'petals', ascuas: 'embers', glaciar: 'snow', abismo: 'bubbles',
+    relojeria: 'ash', tesoro: 'fireflies', espejismo: 'petals'
   };
 
   function pal(zone) { return PALETTES[zone] || PALETTES.santuario; }
@@ -169,6 +180,56 @@
     }
   };
 
+  MOTIFS.ascuas = function (c, i, x, base, col, hole) {
+    if (i % 3 === 0) {
+      var h = 150 + hash(i) * 150;
+      G.poly(c, [x - 70, base, x + 20, base - h, x + 50, base - h, x + 150, base], col);
+      G.line(c, [x + 32, base - h, x + 24, base - h * 0.7, x + 44, base - h * 0.4, x + 30, base], 'rgba(255,130,50,0.55)', 4);
+    } else trunk(c, x + 30, base, 150 + hash(i * 5.3) * 140, 8 + hash(i) * 8, col, i * 23, true);
+  };
+  MOTIFS.glaciar = function (c, i, x, base, col, hole, near) {
+    var h = 140 + hash(i * 3.1) * 210;
+    G.poly(c, [x - 50, base, x - 8, base - h * 0.7, x + 8, base - h * 0.55, x + 34, base - h, x + 62, base - h * 0.5, x + 80, base - h * 0.74, x + 130, base], col);
+    G.line(c, [x + 34, base - h, x + 28, base - h * 0.6, x + 40, base - h * 0.3], 'rgba(210,240,255,0.25)', 3);
+    if (near) for (var k = 0; k < 5; k++) G.poly(c, [x + k * 18, base - 4, x + k * 18 + 6, base - 40 - hash(i + k) * 50, x + k * 18 + 13, base - 4], col);
+  };
+  MOTIFS.abismo = function (c, i, x, base, col) {
+    for (var k = 0; k < 4; k++) {
+      var h = 90 + hash(i * 7 + k) * 220, ox = x + k * 26;
+      c.strokeStyle = col; c.lineWidth = 13 - k * 2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(ox, base);
+      c.bezierCurveTo(ox - 40, base - h * 0.35, ox + 44, base - h * 0.65, ox - 6 + hash(i + k) * 30, base - h);
+      c.stroke();
+      G.circle(c, ox - 6 + hash(i + k) * 30, base - h, 9, col);
+      G.circle(c, ox - 6 + hash(i + k) * 30, base - h, 3, 'rgba(90,255,214,0.5)');
+    }
+  };
+  MOTIFS.relojeria = function (c, i, x, base, col, hole) {
+    var h = 200 + hash(i * 2.9) * 150;
+    c.fillStyle = col; c.fillRect(x + 20, base - h, 54, h);
+    G.poly(c, [x + 10, base - h, x + 47, base - h - 46, x + 84, base - h], col);
+    G.circle(c, x + 47, base - h + 40, 22, hole);
+    G.line(c, [x + 47, base - h + 40, x + 47, base - h + 25], col, 3);
+    G.line(c, [x + 47, base - h + 40, x + 58, base - h + 44], col, 3);
+    for (var k = 0; k < 3; k++) {
+      var r = 24 + hash(i + k) * 26, gx = x + 96 + (k % 2) * 30, gy = base - 40 - k * 74;
+      G.ring(c, gx, gy, r, col, 12);
+      for (var q = 0; q < 8; q++) G.line(c, [gx, gy, gx + Math.cos(q * 0.785) * (r + 12), gy + Math.sin(q * 0.785) * (r + 12)], col, 7);
+    }
+  };
+  MOTIFS.tesoro = function (c, i, x, base, col, hole) {
+    arch(c, x, base, 100, 170 + hash(i) * 120, col, hole);
+    for (var k = 0; k < 7; k++) G.ellipse(c, x + 130 + (hash(i + k) - 0.5) * 80, base - hash(i * 2 + k) * 26, 30, 16, col);
+    G.ellipse(c, x + 130, base - 40, 14, 22, col);
+  };
+  MOTIFS.espejismo = function (c, i, x, base, col, hole) {
+    var y = base - 120 - hash(i * 4.7) * 230, r = 26 + hash(i) * 34;
+    G.ellipse(c, x + 30, y, r * 1.5, r * 0.5, col);
+    G.poly(c, [x + 30 - r * 1.3, y + 4, x + 30, y + r * 1.8, x + 30 + r * 1.3, y + 4], col);
+    trunk(c, x + 30, y, r * 1.6, 5, col, i * 31, false);
+    arch(c, x + 100, base, 56, 80 + hash(i * 3) * 70, col, hole);
+  };
+
   var BG_W = 1200, BG_H = 600;
 
   function buildLayer(zone, depth) {
@@ -206,6 +267,8 @@
     return bgCache[zone];
   }
 
+  var INDOOR = { cripta: 1, minas: 1, archivo: 1, secreto: 1, abismo: 1, relojeria: 1, tesoro: 1 };
+
   function sky(ctx, p, t, cam, zone) {
     var g = ctx.createLinearGradient(0, 0, 0, SC.VIEW_H);
     g.addColorStop(0, p.top); g.addColorStop(1, p.bottom);
@@ -239,6 +302,9 @@
         var from = t * (0.2 + i * 0.09) * (i % 2 ? -1 : 1);
         G.ring(ctx, mx, my + 40, 62 + i * 24, SC.shade(p.glow, 0.34 - i * 0.06), 3 - i * 0.5, from, from + 4.2);
       }
+    } else if (INDOOR[zone]) {
+      // Bajo techo no hay luna: solo un resplandor difuso.
+      G.glow(ctx, mx, my, 220, p.glow, 0.16);
     } else {
       G.glow(ctx, mx, my, 170, p.glow, 0.3);
       G.circle(ctx, mx, my, 40, SC.mix(p.glow, '#ffffff', 0.55));
@@ -257,6 +323,246 @@
     }
     ctx.globalAlpha = 1;
   }
+
+  function wheel(ctx, x, y, r, rot, color) {
+    G.ring(ctx, x, y, r, color, r * 0.18);
+    G.ring(ctx, x, y, r * 0.25, color, r * 0.14);
+    for (var q = 0; q < 12; q++) {
+      var a = rot + q * TAU / 12;
+      G.line(ctx, [x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a) * r * 1.2, y + Math.sin(a) * r * 1.2], color, r * 0.16);
+      if (q % 3 === 0) G.line(ctx, [x, y, x + Math.cos(a) * r, y + Math.sin(a) * r], color, r * 0.1);
+    }
+  }
+
+  // Posición horizontal con paralaje que da la vuelta a la pantalla.
+  function loopX(v) { var w = SC.VIEW_W + 120; return ((v % w) + w) % w - 60; }
+
+  function bird(ctx, x, y, size, flap, color) {
+    G.line(ctx, [x - size, y - flap * size * 0.6, x, y, x + size, y - flap * size * 0.6], color, 2);
+  }
+
+  var LIVE = {
+    santuario: function (ctx, p, t, cam) {
+      // Farolillos de recuerdo que ascienden
+      for (var i = 0; i < 9; i++) {
+        var x = loopX(hash(i * 11) * 1100 + Math.sin(t * 0.5 + i) * 18 - cam.x * 0.25);
+        var y = 480 - ((t * (9 + i % 4 * 3) + hash(i * 13) * 520) % 520);
+        G.glow(ctx, x, y, 32, '#ffb45a', 0.7);
+        G.poly(ctx, [x - 3, y - 7, x + 3, y - 7, x + 6, y - 2, x + 4, y + 5, x - 4, y + 5, x - 6, y - 2], 'rgba(255,196,110,0.9)');
+        G.ellipse(ctx, x, y + 1, 2, 3.4, '#fff6d8');
+      }
+    },
+    verde: function (ctx, p, t, cam) {
+      // Lianas colgantes que se mecen
+      for (var i = 0; i < 11; i++) {
+        var x = loopX(i * 97 + hash(i) * 50 - cam.x * 0.35), len = 90 + hash(i * 3) * 170;
+        var sw = Math.sin(t * 0.8 + i) * 12;
+        G.line(ctx, [x, 0, x + sw * 0.4, len * 0.55, x + sw, len], SC.shade(p.moss, 0.35), 3);
+        for (var q = 1; q < 6; q++) G.ellipse(ctx, x + sw * q / 6 + (q % 2 ? 5 : -5), len * q / 6, 5, 3, SC.shade(p.moss, 0.42));
+        G.glow(ctx, x + sw, len, 12, p.accent, 0.35 + Math.sin(t * 2 + i) * 0.2);
+      }
+    },
+    cruce: function (ctx, p, t, cam) {
+      // Cintas de oración entre postes lejanos
+      for (var row = 0; row < 2; row++) {
+        for (var i = 0; i < 22; i++) {
+          var x = loopX(i * 50 + row * 25 - cam.x * 0.3);
+          var y = 110 + row * 90 + Math.sin(i / 22 * Math.PI * 3 + row) * 28;
+          var f = Math.sin(t * 3 + i + row) * 4;
+          G.poly(ctx, [x, y, x + 12, y + 1, x + 8 + f, y + 20], SC.shade(i % 3 ? p.accent : p.glow, 0.28));
+        }
+      }
+    },
+    niebla: function (ctx, p, t, cam) {
+      // Ojos que parpadean entre los árboles
+      for (var i = 0; i < 6; i++) {
+        if (Math.sin(t * 0.7 + i * 2.3) < 0.25) continue;
+        var x = loopX(hash(i * 19) * 1100 - cam.x * 0.3), y = 250 + hash(i * 23) * 170;
+        G.glow(ctx, x + 5, y, 18, p.glow, 0.35);
+        G.circle(ctx, x, y, 2, '#eef8ff'); G.circle(ctx, x + 10, y, 2, '#eef8ff');
+      }
+    },
+    cripta: function (ctx, p, t, cam) {
+      // Ecos: figuras pálidas que cruzan al fondo
+      for (var i = 0; i < 4; i++) {
+        var x = loopX(i * 290 + t * (11 + i * 3) - cam.x * 0.3), y = 200 + i * 55 + Math.sin(t + i * 2) * 16;
+        var a = 0.12 + 0.07 * Math.sin(t * 0.9 + i);
+        G.glow(ctx, x, y, 36, p.glow, a);
+        G.poly(ctx, [x - 10, y, x - 6, y - 14, x + 6, y - 14, x + 10, y, x + 4, y + 22, x, y + 14, x - 7, y + 25], SC.shade('#cfe0ff', a));
+        G.circle(ctx, x - 3, y - 7, 1.6, '#0b0e1c'); G.circle(ctx, x + 4, y - 7, 1.6, '#0b0e1c');
+      }
+    },
+    minas: function (ctx, p, t, cam) {
+      // Vagonetas que recorren un puente lejano
+      var y = 300 - cam.y * 0.2;
+      G.line(ctx, [0, y, SC.VIEW_W, y], SC.shade(p.edge, 0.4), 3);
+      for (var q = 0; q < 14; q++) {
+        var bx = loopX(q * 80 - cam.x * 0.3);
+        G.line(ctx, [bx, y, bx - 12, y + 90], SC.shade(p.edge, 0.22), 3);
+        G.line(ctx, [bx, y, bx + 12, y + 90], SC.shade(p.edge, 0.22), 3);
+      }
+      for (var i = 0; i < 3; i++) {
+        var x = loopX(t * 55 + i * 34 - cam.x * 0.3);
+        G.poly(ctx, [x - 14, y - 18, x + 14, y - 18, x + 10, y - 4, x - 10, y - 4], '#1a1210');
+        G.glow(ctx, x, y - 20, 16, p.accent, 0.55);
+        wheel(ctx, x - 7, y - 3, 3.5, t * 9, '#0c0806'); wheel(ctx, x + 7, y - 3, 3.5, t * 9, '#0c0806');
+      }
+    },
+    cima: function (ctx, p, t, cam) {
+      // Estrellas fugaces y una bandada
+      var k = (t % 4.5) / 0.8;
+      if (k < 1) {
+        var n = Math.floor(t / 4.5), sx = 160 + hash(n) * 620 + k * 190, sy = 30 + hash(n * 3) * 100 + k * 80;
+        G.line(ctx, [sx - 64, sy - 27, sx, sy], 'rgba(255,255,255,' + (0.7 * (1 - k)).toFixed(3) + ')', 2);
+        G.glow(ctx, sx, sy, 12, '#ffffff', 0.8 * (1 - k));
+      }
+      for (var i = 0; i < 7; i++) {
+        bird(ctx, loopX(t * 24 + i * 22 - cam.x * 0.15), 150 + Math.abs(i - 3) * 11 + Math.sin(t + i) * 5, 6, Math.sin(t * 7 + i), SC.shade('#dfe8ff', 0.5));
+      }
+    },
+    archivo: function (ctx, p, t, cam) {
+      // Libros que flotan y aletean
+      for (var i = 0; i < 8; i++) {
+        var x = loopX(hash(i * 29) * 1100 + Math.sin(t * 0.3 + i) * 40 - cam.x * 0.3);
+        var y = 90 + hash(i * 31) * 270 + Math.sin(t * 1.1 + i * 2) * 14;
+        var f = Math.sin(t * 4 + i) * 7;
+        G.glow(ctx, x, y, 24, p.glow, 0.22);
+        G.poly(ctx, [x, y, x - 14, y - 4 - f, x - 14, y + 4 - f, x, y + 7], 'rgba(226,214,176,0.55)');
+        G.poly(ctx, [x, y, x + 14, y - 4 - f, x + 14, y + 4 - f, x, y + 7], 'rgba(200,186,146,0.55)');
+      }
+    },
+    fortaleza: function (ctx, p, t, cam) {
+      // Estandartes al viento
+      for (var i = 0; i < 6; i++) {
+        var x = loopX(i * 180 + 40 - cam.x * 0.35), y = 70 + (i % 2) * 50;
+        var a = Math.sin(t * 2.2 + i) * 7, b = Math.sin(t * 2.2 + i + 1.3) * 10;
+        G.line(ctx, [x - 22, y, x + 22, y], SC.shade(p.edge, 0.6), 4);
+        G.poly(ctx, [x - 17, y, x + 17, y, x + 17 + a, y + 66, x + 17 + b, y + 118, x + b, y + 96, x - 17 + b, y + 118, x - 17 + a, y + 66], SC.shade('#8a2c3c', 0.5));
+        G.ring(ctx, x + a * 0.6, y + 44, 8, SC.shade(p.accent, 0.5), 2);
+      }
+    },
+    trono: function (ctx, p, t, cam) {
+      // Fragmentos de corona girando alrededor del eclipse
+      var cx = 730 - cam.x * 0.05, cy = 158;
+      for (var i = 0; i < 14; i++) {
+        var a = t * 0.18 + i * TAU / 14, r = 130 + Math.sin(t * 0.7 + i * 3) * 18;
+        var x = cx + Math.cos(a) * r * 1.5, y = cy + Math.sin(a) * r * 0.55, s = 5 + hash(i) * 8;
+        G.poly(ctx, [x, y - s, x + s * 0.5, y, x, y + s * 1.4, x - s * 0.5, y], SC.shade(p.glow, 0.45));
+      }
+    },
+    camaras: function (ctx, p, t, cam) {
+      // Sellos rúnicos que giran
+      for (var i = 0; i < 3; i++) {
+        var x = loopX(180 + i * 340 - cam.x * 0.25), y = 170 + (i % 2) * 90, r = 48 + i * 8;
+        var rot = t * (0.25 + i * 0.1) * (i % 2 ? -1 : 1);
+        G.ring(ctx, x, y, r, SC.shade(p.glow, 0.28), 2);
+        G.ring(ctx, x, y, r * 0.68, SC.shade(p.glow, 0.2), 1.5);
+        for (var q = 0; q < 6; q++) {
+          var a = rot + q * TAU / 6, c = a + TAU / 3;
+          G.line(ctx, [x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(c) * r, y + Math.sin(c) * r], SC.shade(p.glow, 0.17), 1.5);
+          G.circle(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, 3, SC.shade(p.accent, 0.6));
+        }
+      }
+    },
+    secreto: function (ctx, p, t, cam) {
+      // Enjambres de luces
+      for (var i = 0; i < 26; i++) {
+        var g = i % 3;
+        var x = loopX(180 + g * 360 + Math.sin(t * (0.6 + hash(i)) + i) * 60 - cam.x * 0.3);
+        var y = 190 + g * 60 + Math.cos(t * (0.5 + hash(i * 3)) + i * 2) * 46;
+        G.glow(ctx, x, y, 9, p.accent, 0.4 + 0.3 * Math.sin(t * 3 + i));
+      }
+    },
+    alba: function (ctx, p, t, cam) {
+      // Aves que vuelan hacia el amanecer
+      for (var i = 0; i < 16; i++) {
+        var x = loopX(t * (18 + i % 4 * 6) + hash(i * 37) * 1100 - cam.x * 0.2);
+        bird(ctx, x, 80 + hash(i * 39) * 200 + Math.sin(t * 0.9 + i) * 10, 4 + hash(i) * 4, Math.sin(t * 6 + i * 2), 'rgba(90,50,60,0.55)');
+      }
+    },
+    ascuas: function (ctx, p, t, cam) {
+      for (var f = 0; f < 3; f++) {
+        var x = 120 + f * 380 - cam.x * 0.3;
+        G.glow(ctx, x + 10, 520, 150, '#ff6a20', 0.45);
+        ctx.fillStyle = 'rgba(255,110,40,0.35)'; ctx.fillRect(x, 150 + f * 40, 20, 400);
+        for (var q = 0; q < 12; q++) {
+          var y = 150 + f * 40 + (q * 53 + t * 90) % 390;
+          G.ellipse(ctx, x + 4 + hash(q + f) * 12, y, 3, 14, 'rgba(255,210,110,0.65)');
+        }
+      }
+    },
+    glaciar: function (ctx, p, t) {
+      var cols = ['#6affc8', '#7ac8ff', '#c89aff'];
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (var b = 0; b < 3; b++) {
+        // Cada cortina son tres capas curvas superpuestas, sin bordes duros.
+        for (var k = 0; k < 3; k++) {
+          var pts = [], low = [];
+          for (var x = -24; x <= SC.VIEW_W + 24; x += 24) {
+            var y = 56 + b * 36 + Math.sin(x * 0.008 + t * 0.4 + b * 2) * 34;
+            var h = 58 + Math.sin(x * 0.021 - t * 0.7 + b) * 24;
+            pts.push(x, y + k * h * 0.18);
+            low.unshift(x, y + h * (1 - k * 0.12));
+          }
+          G.poly(ctx, pts.concat(low), SC.shade(cols[b], 0.035));
+        }
+        for (var r = 0; r < 24; r++) {
+          var rx = (r * 43 + b * 17 + Math.sin(t * 0.5 + r) * 12) % SC.VIEW_W;
+          var ry = 56 + b * 36 + Math.sin(rx * 0.008 + t * 0.4 + b * 2) * 34;
+          G.line(ctx, [rx, ry, rx, ry + 34 + hash(r + b) * 30], SC.shade(cols[b], 0.06 + 0.04 * Math.sin(t * 2 + r)), 2);
+        }
+      }
+      ctx.restore();
+    },
+    abismo: function (ctx, p, t, cam) {
+      for (var i = 0; i < 9; i++) {
+        var pulse = Math.sin(t * 1.8 + i * 2);
+        var x = ((hash(i * 9) * 1200 + Math.sin(t * 0.2 + i) * 60 - cam.x * 0.25) % 1100 + 1100) % 1100 - 70;
+        var y = (hash(i * 13) * 520 - t * (8 + i % 4 * 3) + 5200) % 520;
+        var r = 10 + hash(i * 3) * 14, col = i % 3 ? p.glow : p.accent;
+        G.glow(ctx, x, y, r * 3.4, col, 0.32 + pulse * 0.08);
+        ctx.fillStyle = SC.shade(col, 0.45);
+        ctx.beginPath(); ctx.ellipse(x, y, r * (1 + pulse * 0.12), r * (0.8 - pulse * 0.1), 0, Math.PI, 0); ctx.fill();
+        for (var k = -2; k <= 2; k++) {
+          ctx.strokeStyle = SC.shade(col, 0.35); ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x + k * r * 0.38, y);
+          ctx.quadraticCurveTo(x + k * r * 0.5 + Math.sin(t * 2.4 + k + i) * 9, y + r, x + k * r * 0.34, y + r * 2.1);
+          ctx.stroke();
+        }
+      }
+    },
+    relojeria: function (ctx, p, t, cam) {
+      var col = SC.shade(p.edge, 0.2);
+      wheel(ctx, 170 - cam.x * 0.3, 150, 90, t * 0.25, col);
+      wheel(ctx, 292 - cam.x * 0.3, 232, 48, -t * 0.47, col);
+      wheel(ctx, 780 - cam.x * 0.3, 330, 120, -t * 0.16, col);
+      var swing = Math.sin(t * 1.6) * 0.5, px = 500 - cam.x * 0.2;
+      var bx = px + Math.sin(swing) * 300, by = -20 + Math.cos(swing) * 300;
+      G.line(ctx, [px, -20, bx, by], col, 6);
+      G.circle(ctx, bx, by, 34, col);
+      G.glow(ctx, bx, by, 60, p.glow, 0.22);
+    },
+    tesoro: function (ctx, p, t, cam) {
+      for (var i = 0; i < 34; i++) {
+        var k = Math.max(0, Math.sin(t * 2.4 + i * 1.7));
+        var x = hash(i * 7) * SC.VIEW_W - cam.x * 0.1, y = 200 + hash(i * 11) * 320;
+        G.glow(ctx, x, y, 14, '#ffe27a', k * 0.8);
+        G.line(ctx, [x - 4 * k, y, x + 4 * k, y], '#fff6c8', 1);
+        G.line(ctx, [x, y - 4 * k, x, y + 4 * k], '#fff6c8', 1);
+      }
+    },
+    espejismo: function (ctx, p, t, cam) {
+      var cols = ['#ff9ad8', '#9affee', '#ffe29a', '#b8a0ff'];
+      for (var i = 0; i < 6; i++) {
+        var x = ((hash(i * 5) * 1100 + t * (6 + i)) % 1100) - 70 - cam.x * 0.15;
+        var y = 100 + hash(i * 17) * 300 + Math.sin(t * 0.7 + i) * 24;
+        G.ring(ctx, x, y, 20 + i * 4, SC.shade(cols[i % 4], 0.38), 2);
+        G.ring(ctx, x, y, 14 + i * 4, SC.shade(cols[(i + 1) % 4], 0.22), 4, t + i, t + i + 2);
+        G.glow(ctx, x, y, 40 + i * 5, cols[i % 4], 0.2);
+      }
+    }
+  };
 
   function godRays(ctx, p, t, cam) {
     ctx.save();
@@ -408,7 +714,7 @@
       for (x = x0; x < x0 + w; x += 5) {
         var h = hash(x * 0.31 + y);
         if (mossy) G.ellipse(c, x + 2, y + 2, 4, 2 + h * 4, SC.mix(p.moss, '#000000', h * 0.35));
-        else if (zone === 'cima') G.ellipse(c, x + 2, y + 1, 5, 2 + h * 3, '#e6f0fb');
+        else if (zone === 'cima' || zone === 'glaciar') G.ellipse(c, x + 2, y + 1, 5, 2 + h * 3, '#e6f0fb');
         else if (h > 0.55) G.ellipse(c, x + 2, y + 1, 3, 1 + h * 2, SC.shade(p.moss, 0.55));
       }
     });
@@ -462,7 +768,13 @@
     trono: ['brazier', 'candles', 'crystal'],
     camaras: ['crystal', 'candles', 'bones'],
     secreto: ['crystal', 'mushroom', 'flower', 'grass'],
-    alba: ['flower', 'grass', 'flower', 'crystal']
+    alba: ['flower', 'grass', 'flower', 'crystal'],
+    ascuas: ['brazier', 'grass', 'bones', 'flower', 'grass'],
+    glaciar: ['crystal', 'grass', 'crystal', 'pot'],
+    abismo: ['mushroom', 'reeds', 'mushroom', 'crystal', 'fern'],
+    relojeria: ['lantern', 'books', 'pot', 'candles'],
+    tesoro: ['coins', 'candles', 'coins', 'pot', 'coins'],
+    espejismo: ['flower', 'mushroom', 'flower', 'crystal', 'fern']
   };
 
   function clearOf(room, x, y) {
@@ -496,9 +808,9 @@
             var h = hash(x * 0.41 + s.y * 0.23);
             if (h < 0.5) continue;
             var z = room.zone;
-            var kind = z === 'verde' || z === 'cruce' || z === 'secreto' || z === 'fuente' || z === 'alba' ? 'vine' :
+            var kind = z === 'verde' || z === 'cruce' || z === 'secreto' || z === 'fuente' || z === 'alba' || z === 'abismo' || z === 'espejismo' ? 'vine' :
               z === 'fortaleza' || z === 'trono' ? (h > 0.75 ? 'banner' : 'chain') :
-                z === 'cima' ? 'icicle' : h > 0.8 ? 'hanglamp' : 'chain';
+                z === 'cima' || z === 'glaciar' ? 'icicle' : h > 0.8 ? 'hanglamp' : 'chain';
             list.push({ kind: kind, x: x, y: s.y + s.h, seed: h * 100 });
           }
         });
@@ -535,6 +847,13 @@
           ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + i * 3, ey - 4, ex, ey); ctx.stroke();
           G.ellipse(ctx, ex, ey, 5, 2.5, p.moss, i * 0.4);
         }
+        break;
+      case 'coins':
+        for (i = 0; i < 9; i++) {
+          var gx = x + (hash(s + i) - 0.5) * 22, gy = y - 2 - hash(s + i * 3) * (9 - Math.abs(gx - x) * 0.6);
+          G.ellipse(ctx, gx, gy, 4, 2.2, i % 2 ? '#d9a84a' : '#ffd86a');
+        }
+        G.glow(ctx, x, y - 6, 22, '#ffd85a', 0.25 + Math.max(0, Math.sin(t * 3 + s)) * 0.3);
         break;
       case 'flower':
         for (i = 0; i < 3; i++) {
@@ -708,15 +1027,42 @@
     G.glow(ctx, x + s.w / 2, y + 6, Math.min(90, s.w), p.glow, 0.16);
   }
 
-  function hazard(ctx, s, cam, p, t) {
-    var x = Math.round(s.x - cam.x), y = Math.round(s.y - cam.y);
+  function hazard(ctx, s, cam, p, t, zone) {
+    var x = Math.round(s.x - cam.x), y = Math.round(s.y - cam.y), k;
+    if (zone === 'ascuas') {
+      G.glow(ctx, x + s.w / 2, y + 8, s.w, '#ff6a20', 0.6);
+      ctx.fillStyle = '#c8341c';
+      ctx.beginPath(); ctx.moveTo(x, y + s.h);
+      for (k = 0; k <= s.w; k += 8) ctx.lineTo(x + k, y + 6 + Math.sin(t * 3 + k * 0.12) * 3);
+      ctx.lineTo(x + s.w, y + s.h); ctx.closePath(); ctx.fill();
+      for (k = 0; k < s.w / 18; k++) {
+        var b = (t * (0.5 + hash(k)) + hash(k * 3)) % 1;
+        G.ellipse(ctx, x + 8 + k * 18, y + 14, 6, 3, '#ff9a3c');
+        G.circle(ctx, x + hash(k * 7 + s.x) * s.w, y + 8 - b * 26, 3 * (1 - b), '#ffd070');
+      }
+      G.line(ctx, [x, y + 6, x + s.w, y + 6], 'rgba(255,200,90,0.8)', 1.5);
+      return;
+    }
+    if (zone === 'relojeria') {
+      for (k = 12; k < s.w; k += 24) {
+        G.circle(ctx, x + k, y + 17, 11, '#aeb4c0');
+        for (var q = 0; q < 10; q++) {
+          var a = t * 8 + q * TAU / 10;
+          G.poly(ctx, [x + k + Math.cos(a) * 10, y + 17 + Math.sin(a) * 10, x + k + Math.cos(a + 0.2) * 17, y + 17 + Math.sin(a + 0.2) * 17, x + k + Math.cos(a + 0.5) * 10, y + 17 + Math.sin(a + 0.5) * 10], '#e4e8f0');
+        }
+        G.circle(ctx, x + k, y + 17, 3.5, '#4a4030');
+      }
+      return;
+    }
+    var light = zone === 'glaciar' ? '#e8faff' : zone === 'abismo' ? '#8affe4' : zone === 'espejismo' ? '#ffc4ec' : '#d4dbe6';
+    var dark = zone === 'glaciar' ? '#6aaede' : zone === 'abismo' ? '#1f8a7a' : zone === 'espejismo' ? '#a0489a' : '#737c8c';
     G.glow(ctx, x + s.w / 2, y + s.h, Math.max(40, s.w * 0.7), p.accent, 0.16 + Math.sin(t * 2 + s.x) * 0.05);
     var n = Math.floor(s.w / 12);
     for (var i = 0; i < n; i++) {
       var px = x + i * 12, tall = s.h * (0.8 + hash(s.x + i) * 0.45);
       var by = y + s.h;
-      G.poly(ctx, [px, by, px + 6, by - tall, px + 6, by], '#d4dbe6');
-      G.poly(ctx, [px + 6, by, px + 6, by - tall, px + 12, by], '#737c8c');
+      G.poly(ctx, [px, by, px + 6, by - tall, px + 6, by], light);
+      G.poly(ctx, [px + 6, by, px + 6, by - tall, px + 12, by], dark);
       G.line(ctx, [px + 3, by - 3, px + 5, by - tall + 4], 'rgba(255,255,255,0.7)', 1);
       var glint = (t * 0.6 + hash(i + s.x)) % 3;
       if (glint < 0.18) G.glow(ctx, px + 6, by - tall, 9, '#ffffff', 0.9);
@@ -811,12 +1157,116 @@
     }
   }
 
+  // ---------- Monumentos ----------
+
+  // Una pieza grande sobre el suelo que da identidad a cada sala.
+  function landmark(ctx, room, cam, p, t) {
+    var zone = room.zone;
+    var seed = 0;
+    for (var n = 0; n < room.id.length; n++) seed += room.id.charCodeAt(n) * (n + 1);
+    var wx = 260 + hash(seed) * (room.w * SC.TILE - 520);
+    var x = wx - cam.x, y = (room.h - 2) * SC.TILE - cam.y, i;
+    if (x < -140 || x > SC.VIEW_W + 140) return;
+    // Solo donde hay suelo bajo la pieza.
+    if (!inside(room, wx, (room.h - 2) * SC.TILE + 4) || !inside(room, wx - 40, (room.h - 2) * SC.TILE + 4) || !inside(room, wx + 40, (room.h - 2) * SC.TILE + 4)) return;
+    var stone = SC.mix(p.mid, p.edge, 0.35), dark = SC.mix(p.mid, '#000000', 0.25), lit = SC.mix(p.edge, '#ffffff', 0.15);
+    ctx.save();
+    ctx.translate(x, y);
+    if (zone === 'verde' || zone === 'espejismo' || zone === 'ascuas' || zone === 'niebla' || zone === 'cruce') {
+      // Árbol anciano
+      G.poly(ctx, [-34, 0, -13, -40, -11, -108, 12, -108, 15, -40, 38, 0], dark);
+      G.line(ctx, [-33, 0, -13, -40, -11, -106], SC.shade(p.edge, 0.5), 2);
+      G.line(ctx, [2, -4, 4, -44], SC.shade(p.edge, 0.22), 2);
+      G.line(ctx, [-4, -78, -2, -104], SC.shade(p.edge, 0.22), 2);
+      G.line(ctx, [-8, -90, -48, -128, -70, -122], dark, 9);
+      G.line(ctx, [6, -100, 44, -140, 68, -142], dark, 8);
+      G.line(ctx, [0, -106, -4, -152], dark, 10);
+      if (zone !== 'niebla') {
+        var leaves = [[-66, -128, 30], [-4, -164, 44], [58, -148, 32], [26, -132, 26], [-34, -146, 30]];
+        var shadeLeaf = SC.mix(p.moss, p.mid, 0.74), bodyLeaf = SC.mix(p.moss, p.mid, 0.56), topLeaf = SC.mix(p.moss, p.mid, 0.34);
+        for (i = 0; i < leaves.length; i++) {
+          var lx = leaves[i][0] + Math.sin(t * 0.9 + i) * 2, ly = leaves[i][1], lr = leaves[i][2];
+          G.ellipse(ctx, lx, ly + 5, lr * 1.04, lr * 0.68, shadeLeaf);
+          G.ellipse(ctx, lx, ly, lr, lr * 0.62, bodyLeaf);
+          for (var q = 0; q < 16; q++) {
+            var an = hash(seed + i * 31 + q) * TAU, rad = Math.sqrt(hash(seed + i * 17 + q * 3));
+            var px = lx + Math.cos(an) * lr * rad, py = ly + Math.sin(an) * lr * 0.62 * rad;
+            var sway = Math.sin(t * 1.6 + q + i) * 1.2;
+            G.poly(ctx, [px - 5, py, px + sway, py - 4, px + 5, py, px + sway, py + 4], Math.sin(an) < 0 ? topLeaf : shadeLeaf);
+          }
+        }
+        for (i = 0; i < 5; i++) {
+          var vx = -60 + i * 30;
+          G.line(ctx, [vx, -118, vx + Math.sin(t * 1.1 + i) * 4, -92 + hash(seed + i) * 22], shadeLeaf, 2);
+        }
+        for (i = 0; i < 14; i++) {
+          var fx = (hash(seed + i) - 0.5) * 150, fy = -120 - hash(seed + i * 3) * 60;
+          G.glow(ctx, fx, fy, 9, p.accent, 0.5 + Math.sin(t * 2 + i) * 0.3);
+          G.circle(ctx, fx, fy, 2, p.accent);
+        }
+      }
+      G.ellipse(ctx, 1, -62, 7, 12, '#07080a');
+      G.glow(ctx, 1, -62, 18, p.glow, 0.55 + Math.sin(t * 1.7) * 0.2);
+    } else if (zone === 'fuente' || zone === 'abismo' || zone === 'secreto') {
+      // Fuente de piedra
+      G.poly(ctx, [-60, -18, 60, -18, 48, 0, -48, 0], stone);
+      G.line(ctx, [-60, -18, 60, -18], lit, 3);
+      ctx.fillStyle = dark; ctx.fillRect(-6, -70, 12, 52);
+      G.poly(ctx, [-30, -76, 30, -76, 18, -66, -18, -66], stone);
+      G.circle(ctx, 0, -88, 8, p.glow);
+      G.glow(ctx, 0, -88, 44, p.glow, 0.55);
+      for (i = 0; i < 18; i++) {
+        var k = (t * 0.7 + i / 18) % 1, side = i % 2 ? 1 : -1;
+        G.circle(ctx, side * k * (24 + i % 3 * 8), -80 - Math.sin(k * Math.PI) * 18 + k * k * 62, 1.6, SC.shade(p.accent, 0.8));
+      }
+    } else if (zone === 'relojeria' || zone === 'minas') {
+      // Maquinaria
+      ctx.fillStyle = dark; ctx.fillRect(-52, -96, 10, 96); ctx.fillRect(42, -96, 10, 96); ctx.fillRect(-60, -106, 120, 12);
+      wheel(ctx, -12, -48, 26, t * 0.8, stone);
+      wheel(ctx, 24, -62, 14, -t * 1.5, lit);
+      G.glow(ctx, 0, -100, 40, p.accent, 0.3);
+    } else if (zone === 'archivo') {
+      // Atril con un libro abierto que pasa páginas
+      ctx.fillStyle = dark; ctx.fillRect(-5, -44, 10, 44); ctx.fillRect(-22, -5, 44, 5);
+      G.poly(ctx, [-34, -50, -2, -44, -2, -56, -34, -64], '#e4dab8');
+      G.poly(ctx, [34, -50, 2, -44, 2, -56, 34, -64], '#d4c8a0');
+      var page = Math.sin(t * 1.4);
+      G.poly(ctx, [0, -46, page * 30, -58 - (1 - Math.abs(page)) * 20, page * 30, -68 - (1 - Math.abs(page)) * 16, 0, -57], '#f4ecd0');
+      G.glow(ctx, 0, -60, 50, p.glow, 0.35);
+    } else if (zone === 'glaciar' || zone === 'camaras' || zone === 'cima') {
+      // Gran cristal flotante sobre un altar
+      G.poly(ctx, [-34, 0, -26, -16, 26, -16, 34, 0], stone);
+      var bob = Math.sin(t * 1.3) * 6 - 74;
+      G.glow(ctx, 0, bob, 90, p.glow, 0.4);
+      G.poly(ctx, [0, bob - 42, 20, bob - 8, 0, bob + 40, -20, bob - 8], SC.shade(p.glow, 0.75));
+      G.poly(ctx, [0, bob - 42, 6, bob - 6, 0, bob + 40], 'rgba(255,255,255,0.6)');
+      for (i = 0; i < 4; i++) {
+        var a = t * 0.9 + i * TAU / 4;
+        G.circle(ctx, Math.cos(a) * 34, bob + Math.sin(a) * 10, 3, p.accent);
+      }
+    } else {
+      // Estatua de un antiguo viajero
+      ctx.fillStyle = stone; ctx.fillRect(-28, -16, 56, 16);
+      ctx.fillStyle = lit; ctx.fillRect(-32, -20, 64, 5);
+      G.poly(ctx, [-18, -20, -12, -76, 12, -76, 18, -20], stone);
+      G.circle(ctx, 0, -88, 12, stone);
+      G.poly(ctx, [-14, -90, -16, -108, -6, -100, 0, -112, 6, -100, 16, -108, 14, -90], stone);
+      G.line(ctx, [14, -66, 24, -50, 24, -20], dark, 5);
+      G.line(ctx, [24, -96, 24, -20], lit, 3);
+      G.line(ctx, [16, -76, 32, -76], lit, 3);
+      G.glow(ctx, 0, -88, 30, p.glow, 0.25 + Math.sin(t * 1.5) * 0.1);
+      G.circle(ctx, -4, -89, 1.6, p.glow); G.circle(ctx, 4, -89, 1.6, p.glow);
+    }
+    ctx.restore();
+  }
+
   // ---------- Animales y plano delantero ----------
 
   var CRITTER = {
     santuario: 'moth', verde: 'butterfly', fuente: 'fish', cruce: 'butterfly', niebla: 'crow', cripta: 'bat',
     minas: 'bat', cima: 'bird', archivo: 'moth', fortaleza: 'crow', trono: 'bat', camaras: 'moth',
-    secreto: 'butterfly', alba: 'butterfly'
+    secreto: 'butterfly', alba: 'butterfly', ascuas: 'moth', glaciar: 'bird', abismo: 'fish',
+    relojeria: 'moth', tesoro: 'butterfly', espejismo: 'butterfly'
   };
 
   function critters(ctx, game, cam, p, t) {
@@ -827,7 +1277,7 @@
       var seed = i * 17.3 + game.room.id.length;
       var wx = 80 + hash(seed) * (game.room.w * SC.TILE - 160) + Math.sin(t * (0.3 + hash(seed + 1) * 0.4) + i) * 90;
       var wy = 90 + hash(seed + 2) * 300 + Math.sin(t * (0.8 + hash(seed + 3)) + i * 2) * 26;
-      if (kind === 'fish') wy = 490 + Math.sin(t + i) * 8;
+      if (kind === 'fish' && game.room.zone !== 'abismo') wy = 490 + Math.sin(t + i) * 8;
       // Se apartan cuando el viajero se acerca.
       var dx = wx - (hero.x + hero.w / 2), dy = wy - (hero.y + hero.h / 2), d = Math.hypot(dx, dy) || 1;
       if (d < 90) { wx += dx / d * (90 - d) * 0.9; wy += dy / d * (90 - d) * 0.9; }
@@ -862,7 +1312,7 @@
   function frame(ctx, game, cam, p, t) {
     var zone = game.room.zone, i;
     var dark = SC.mix(p.near, '#000000', 0.55);
-    var leafy = zone === 'verde' || zone === 'fuente' || zone === 'secreto' || zone === 'cruce' || zone === 'alba';
+    var leafy = zone === 'verde' || zone === 'fuente' || zone === 'secreto' || zone === 'cruce' || zone === 'alba' || zone === 'abismo' || zone === 'espejismo';
     for (i = 0; i < 9; i++) {
       var x = ((i * 173 + hash(i + zone.length) * 90 - cam.x * 1.5) % 1400 + 1400) % 1400 - 200;
       var sway = Math.sin(t * 1.3 + i) * 3;
@@ -891,7 +1341,7 @@
   // ---------- Iluminación ----------
 
   var light = null;
-  var DARK = { santuario: 0.30, verde: 0.26, fuente: 0.34, cruce: 0.36, niebla: 0.22, cripta: 0.52, minas: 0.50, cima: 0.12, archivo: 0.42, fortaleza: 0.40, trono: 0.40, camaras: 0.46, secreto: 0.42, alba: 0.14 };
+  var DARK = { santuario: 0.30, verde: 0.26, fuente: 0.34, cruce: 0.36, niebla: 0.22, cripta: 0.52, minas: 0.50, cima: 0.12, archivo: 0.42, fortaleza: 0.40, trono: 0.40, camaras: 0.46, secreto: 0.42, alba: 0.14, ascuas: 0.30, glaciar: 0.14, abismo: 0.50, relojeria: 0.36, tesoro: 0.34, espejismo: 0.18 };
 
   function lighting(ctx, game, cam) {
     var scale = 0.25;
@@ -947,6 +1397,7 @@
       for (var i = 0; i < 3; i++) {
         if (l[i] && (G.high || i < 2)) ctx.drawImage(l[i], -20 - cam.x * factor[i], -10 - cam.y * factor[i]);
         if (i === 0 && G.high && zone !== 'cripta' && zone !== 'minas') godRays(ctx, p, t, cam);
+        if (i === 0 && LIVE[zone]) LIVE[zone](ctx, p, t, cam);
         if (i === 1 && zone === 'fuente') {
           for (var f = 0; f < 3; f++) {
             var wx = 150 + f * 360 - cam.x * 0.42;
@@ -964,6 +1415,7 @@
 
     drawWorld: function (ctx, game, cam) {
       var room = game.room, p = pal(room.zone), t = game.time, i;
+      SC.currentRoom = room;
       var cv = terrainFor(room);
       if (cv) ctx.drawImage(cv, -cam.x, -cam.y);
       else {
@@ -972,6 +1424,7 @@
           ctx.fillStyle = p.rock; ctx.fillRect(s.x - cam.x, s.y - cam.y, s.w, s.h);
         }
       }
+      if (G.high) landmark(ctx, room, cam, p, t);
       var list = decorFor(room);
       for (i = 0; i < list.length; i++) {
         var d = list[i];
@@ -981,7 +1434,7 @@
         if (room.exits[i].to) portal(ctx, room.exits[i], cam, t, game.canPass(room.exits[i]));
       }
       for (i = 0; i < room.oneway.length; i++) oneway(ctx, room.oneway[i], cam, p);
-      for (i = 0; i < room.hazards.length; i++) hazard(ctx, room.hazards[i], cam, p, t);
+      for (i = 0; i < room.hazards.length; i++) hazard(ctx, room.hazards[i], cam, p, t, room.zone);
       for (i = 0; i < room.benches.length; i++) bench(ctx, room.benches[i].x - cam.x, room.benches[i].y - cam.y, t);
       for (i = 0; i < room.signs.length; i++) {
         var sg = room.signs[i];

@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'gfx', 'art', 'input', 'audio', 'world', 'content', 'entities', 'player', 'sprites', 'hero', 'ui', 'game', 'fx'];
+const files = ['utils', 'gfx', 'art', 'input', 'audio', 'world', 'content', 'levels', 'entities', 'player', 'sprites', 'hero', 'ui', 'game', 'fx'];
 
 const noop = () => {};
 const ctxMethods = [
@@ -83,9 +83,9 @@ check('estado inicial = title', game.mode === 'title');
 check('versión 0.1', SC.VERSION === '0.1');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
-check('contenido amplio', SC.World.ids.length === 38 && SC.WEAPONS.length === 30 &&
-  SC.SPELLS.length === 12 && Object.keys(SC.BOSS_ARCHETYPES).length === 21 &&
-  Object.keys(SC.LORE).length === 60);
+check('contenido amplio', SC.World.ids.length === 65 && SC.WEAPONS.length === 34 &&
+  SC.SPELLS.length === 12 && Object.keys(SC.BOSS_ARCHETYPES).length === 25 &&
+  Object.keys(SC.LORE).length === 70);
 press('interact'); release('interact');
 check('nueva partida arranca', game.mode === 'play' && game.room.id === 'santuario');
 check('jugador con 6 máscaras', game.player.health === 6 && game.player.maxHealth === 6);

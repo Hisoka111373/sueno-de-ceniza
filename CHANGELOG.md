@@ -1,7 +1,13 @@
 # Registro de cambios
 
-## Sin publicar — Renovación gráfica
+## Sin publicar — Renovación gráfica y nuevas regiones
 
+- Cuatro regiones nuevas (Ascuas, Glaciar, Abismo y Relojería): 20 salas, 4 jefes, 4 armas y 10 entradas de lore.
+- Siete niveles ocultos, uno de ellos dentro de otro.
+- Cuatro enemigos nuevos (brasa, arquero, murciélago y escarabajo).
+- Los enemigos anteriores avisan y atacan: embestida, picado y disparo triple. Hay más enemigos en algunas salas originales.
+- Fondos animados en las zonas originales, aurora y árboles redibujados; sin luna en zonas bajo techo.
+- `tools/reach.js` comprueba que salidas, grietas y objetos de las salas nuevas sean alcanzables.
 - Nuevo protagonista original: cuerpo articulado, traje, bufanda, pelo ceniza y armas en mano y espalda.
 - Vida representada con cristales de ascua; animales ambientales, plano delantero y armas más detalladas.
 - Personaje, enemigos, 24 jefes, proyectiles y objetos recogibles redibujados y animados.

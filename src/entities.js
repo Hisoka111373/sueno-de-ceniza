@@ -92,6 +92,10 @@
     this.chargeCd = SC.rand(0.8, 1.8);
     this.dashT = 0;
     this.anim = SC.rand(0, 6);
+    this.windup = 0;
+    this.special = '';
+    this.specialT = 0;
+    this.specialCd = SC.rand(1.2, 2.6);
   }
   Enemy.prototype = Object.create(Actor.prototype);
   Enemy.prototype.constructor = Enemy;
@@ -107,8 +111,28 @@
     if (dist < 300) this.aggro = 3; else this.aggro = Math.max(0, this.aggro - dt);
     if (this.stun > 0) { Physics.move(this, room, dt); return; }
 
+    if (this.specialCd > 0) this.specialCd -= dt;
     switch (this.kind) {
       case 'crawler':
+        // Embestida corta: avisa, salta hacia el viajero y descansa.
+        if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = 0;
+          if (this.windup <= 0) { this.special = 'lunge'; this.specialT = 0.4; this.vy = -210; }
+          this.vy = Math.min(this.vy + 900 * dt, 460);
+          break;
+        }
+        if (this.specialT > 0) {
+          this.specialT -= dt;
+          this.vx = this.dir * 175;
+          this.vy = Math.min(this.vy + 900 * dt, 460);
+          break;
+        }
+        if (this.onGround && this.specialCd <= 0 && Math.abs(dy) < 30 && Math.abs(dx) < 110) {
+          this.dir = SC.sign(dx) || this.dir;
+          this.windup = 0.38;
+          this.specialCd = SC.rand(2.4, 3.4);
+        }
         this.vx = this.dir * 42;
         if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
         if (this.aggro > 0 && Math.abs(dy) < 40) this.dir = SC.sign(dx) || this.dir;
@@ -123,6 +147,19 @@
         this.vy = Math.min(this.vy + 860 * dt, 500);
         break;
       case 'flyer':
+        if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 500 * dt);
+          this.vy = SC.approach(this.vy, -40, 400 * dt);
+          if (this.windup <= 0) {
+            var fa = Math.atan2(dy, dx);
+            this.vx = Math.cos(fa) * 230; this.vy = Math.sin(fa) * 230;
+            this.specialT = 0.45;
+          }
+          break;
+        }
+        if (this.specialT > 0) { this.specialT -= dt; break; }
+        if (this.specialCd <= 0 && dist < 190) { this.windup = 0.45; this.specialCd = SC.rand(2.8, 4); }
         var tx = this.baseX + Math.cos(this.anim * 0.4) * 46;
         var ty = this.baseY + Math.sin(this.anim * 0.7) * 26;
         if (this.aggro > 0 && dist < 260) { tx = p.x; ty = p.y - 8; }
@@ -142,7 +179,102 @@
             vx: Math.cos(a) * 190, vy: Math.sin(a) * 190,
             dmg: 1, type: 'acid', owner: 'enemy', life: 3.4
           });
+          // Los más duros escupen tres gotas.
+          if (this.maxHp >= 3) {
+            for (var side = -1; side <= 1; side += 2) {
+              game.spawnProjectile({
+                x: this.x + this.w / 2, y: this.y + 10,
+                vx: Math.cos(a + side * 0.28) * 175, vy: Math.sin(a + side * 0.28) * 175,
+                dmg: 1, type: 'acid', owner: 'enemy', life: 3
+              });
+            }
+          }
           game.audio.play('spell');
+        }
+        this.windup = this.aggro > 0 && dist < 380 && this.shotTimer < 0.5 ? this.shotTimer : 0;
+        break;
+      case 'brasa':
+        // Babosa de ascua: salta hacia ti y salpica fuego al caer.
+        this.vy = Math.min(this.vy + 860 * dt, 500);
+        if (this.onGround) {
+          if (this.special === 'air') {
+            this.special = '';
+            for (var d = -1; d <= 1; d += 2) {
+              game.spawnProjectile({
+                x: this.x + this.w / 2 - 6, y: this.y + this.h - 16, vx: d * 120, vy: -90, gravity: 420,
+                dmg: 1, type: 'fire', owner: 'enemy', life: 0.55, w: 12, h: 12
+              });
+            }
+          }
+          this.vx = SC.approach(this.vx, 0, 600 * dt);
+          this.timer -= dt;
+          this.windup = this.timer < 0.35 ? Math.max(0, this.timer) : 0;
+          if (this.timer <= 0 && this.aggro > 0) {
+            this.dir = SC.sign(dx) || this.dir;
+            this.vx = this.dir * 130; this.vy = -330;
+            this.timer = SC.rand(1.2, 1.8);
+            this.special = 'air';
+          }
+        }
+        break;
+      case 'arquero':
+        this.dir = SC.sign(dx) || this.dir;
+        this.vx = 0;
+        // Retrocede si te acercas, sin caerse de la plataforma.
+        if (dist < 120 && this.onGround && Physics.groundAhead(this, room, -this.dir)) this.vx = -this.dir * 60;
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.aggro > 0 && dist < 420) this.shotTimer -= dt;
+        this.windup = this.shotTimer < 0.6 && this.aggro > 0 ? Math.max(0, this.shotTimer) : 0;
+        if (this.shotTimer <= 0) {
+          this.shotTimer = SC.rand(2, 2.8);
+          var flight = SC.clamp(dist / 330, 0.35, 1.1);
+          game.spawnProjectile({
+            x: this.x + this.w / 2, y: this.y + 8,
+            vx: dx / flight, vy: dy / flight - 150 * flight, gravity: 300,
+            dmg: 1, type: 'nail', owner: 'enemy', life: 2.6, w: 14, h: 8, color: '#ffb48a'
+          });
+          game.projectiles[game.projectiles.length - 1].look = 'arrow';
+          game.audio.play('swing');
+        }
+        break;
+      case 'murcielago':
+        if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = 0; this.vy = 0;
+          if (this.windup <= 0) {
+            var ba = Math.atan2(dy, dx);
+            this.vx = Math.cos(ba) * 250; this.vy = Math.sin(ba) * 250;
+            this.specialT = 0.6; this.special = 'swoop';
+          }
+          break;
+        }
+        if (this.specialT > 0) { this.specialT -= dt; break; }
+        this.vx = SC.approach(this.vx, SC.clamp((this.baseX - this.x) * 2, -110, 110), 380 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((this.baseY - this.y) * 2, -110, 110), 380 * dt);
+        if (this.specialCd <= 0 && dist < 250) {
+          this.windup = 0.5; this.specialCd = SC.rand(2.2, 3.2);
+          this.dir = SC.sign(dx) || this.dir;
+        }
+        break;
+      case 'escarabajo':
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = 0;
+          if (this.windup <= 0) { this.specialT = 0.9; game.audio.play('roar'); }
+          break;
+        }
+        if (this.specialT > 0) {
+          this.specialT -= dt;
+          this.vx = this.dir * 250;
+          if (this.onWall || !Physics.groundAhead(this, room, this.dir)) { this.specialT = 0; this.vx = 0; this.stun = 0.5; }
+          break;
+        }
+        this.vx = this.dir * 28;
+        if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+        if (this.specialCd <= 0 && Math.abs(dy) < 40 && dist < 280) {
+          this.dir = SC.sign(dx) || this.dir;
+          this.windup = 0.55; this.specialCd = SC.rand(2.4, 3.4);
         }
         break;
       case 'wisp':

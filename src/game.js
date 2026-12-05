@@ -215,8 +215,8 @@
       var e = room.enemies[i];
       this.enemies.push(new Ent.Enemy({
         kind: e.type, x: e.x, y: e.y, dir: e.dir,
-        w: e.type === 'spitter' || e.type === 'wisp' ? 24 : e.type === 'sentinel' ? 30 : 26,
-        h: e.type === 'wisp' ? 22 : e.type === 'sentinel' ? 28 : 22,
+        w: SC.ENEMY_SIZE[e.type] ? SC.ENEMY_SIZE[e.type][0] : 26,
+        h: SC.ENEMY_SIZE[e.type] ? SC.ENEMY_SIZE[e.type][1] : 22,
         hp: e.hp, damage: e.damage, soul: e.soul, geo: e.geo
       }));
     }

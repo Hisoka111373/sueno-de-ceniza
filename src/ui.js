@@ -359,7 +359,7 @@
         UI.text(ctx, 'Estás en: ' + here.name, 100, 142, 13, SC.PAL.pale, 'left', true);
         UI.text(ctx, '● banco', 100, SC.VIEW_H - 76, 11, SC.PAL.gold);
         UI.text(ctx, '● jefe', 164, SC.VIEW_H - 76, 11, SC.PAL.red);
-        UI.text(ctx, 'Descubiertas: ' + Object.keys(game.save.discovered).length + ' / ' + ids.length + '  ·  Secretos: ' + Object.keys(game.save.secretsFound || {}).length + ' / ' + SC.SECRETS.length,
+        UI.text(ctx, 'Descubiertas: ' + Object.keys(game.save.discovered).length + ' / ' + ids.length + '  ·  Secretos: ' + SC.SECRET_DOORS.filter(function (d) { return (game.save.secretsFound || {})[d]; }).length + ' / ' + SC.SECRET_DOORS.length,
           SC.VIEW_W - 100, SC.VIEW_H - 76, 12, SC.PAL.ash, 'right');
       } else if (game.ui.tab === 1) {
         UI.text(ctx, 'SALUD', cx, cy, 14, SC.PAL.pale, 'left', true);
