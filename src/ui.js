@@ -196,7 +196,7 @@
       G.line(ctx, [498, 168, 710, 168], '#c9a15c', 1.5);
       G.poly(ctx, [480, 162, 486, 168, 480, 174, 474, 168], '#c9a15c');
       UI.text(ctx, 'un metroidvania de cenizas y sombras', SC.VIEW_W / 2, 188, 15, '#a8dcd6', 'center');
-      UI.text(ctx, 'v' + SC.VERSION + ' · ACTO III', SC.VIEW_W / 2, 212, 11, SC.shade(SC.PAL.gold, 0.85), 'center');
+      UI.text(ctx, 'v' + SC.VERSION + ' · ACTO III + PESADILLA', SC.VIEW_W / 2, 212, 11, SC.shade(SC.PAL.gold, 0.85), 'center');
       var opts = game.titleOptions;
       for (var o = 0; o < opts.length; o++) {
         var sel = o === game.ui.index;
@@ -533,7 +533,18 @@
     drawEnding: function (ctx, game) {
       var t = game.endingT;
       ctx.fillStyle = '#080a10'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
-      var lines = game.endingDawn ? [
+      var lines = game.endingNightmare ? [
+        'El corazón de ceniza deja de contar.',
+        'Cada promesa incumplida encuentra por fin una boca que la dice.',
+        'El Durmiente suelta el sueño y el sueño suelta al reino.',
+        'No hay un sol nuevo: hay una noche que por fin se atreve a terminar.',
+        '',
+        'SUEÑO DE CENIZA · EL FINAL QUE NADIE SOÑÓ',
+        'Tiempo: ' + SC.formatTime(game.save.playTime) + '   ·   Geo: ' + game.player.geo,
+        'Gracias por bajar hasta el fondo.',
+        '',
+        'ENTER — volver al título'
+      ] : game.endingDawn ? [
         'El sol prestado se apaga.',
         'No era un amanecer: era todo lo que recordabas brillando a la vez.',
         'La semilla gris florece en nombres que ya no duelen.',

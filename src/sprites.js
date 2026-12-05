@@ -359,7 +359,10 @@
     }
   }
 
+  var ownEnemy = E.Enemy.prototype.draw, ownBoss = E.Boss.prototype.draw;
+
   E.Enemy.prototype.draw = function (ctx, camera) {
+    if (!ENEMY_DRAW[this.kind]) return ownEnemy.call(this, ctx, camera);
     var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
     if (x < -60 || x > SC.VIEW_W + 60 || y < -60 || y > SC.VIEW_H + 60) return;
     ctx.save();
@@ -374,7 +377,7 @@
       G.glow(ctx, 0, 0, this.w * 1.2, '#ffd27a', 0.3 + Math.sin(this.age * 4) * 0.08);
     }
     ctx.save();
-    (ENEMY_DRAW[this.kind] || ENEMY_DRAW.crawler)(ctx, this, clock(this) + this.baseX);
+    ENEMY_DRAW[this.kind](ctx, this, clock(this) + this.baseX);
     ctx.restore();
     var room = SC.currentRoom;
     if (room) regionTrait(ctx, this, room.zone, this.age + this.baseX);
@@ -836,6 +839,7 @@
   };
 
   E.Boss.prototype.draw = function (ctx, camera) {
+    if (!LOOK[this.kind]) return ownBoss.call(this, ctx, camera);
     var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
     var t = this.age;
     var style = this.def || BASE_STYLE[this.kind] || BASE_STYLE.guardian;

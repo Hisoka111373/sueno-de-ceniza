@@ -377,7 +377,7 @@
         ctx.fillStyle = 'rgba(2,3,7,' + (1 - age / 0.45) + ')';
         ctx.fillRect(0, 0, EDGE_W, EDGE_H);
       }
-      if (age >= 0 && age < 2.6 && game.mode === 'play') {
+      if (age >= 0 && age < 2.6 && game.mode === 'play' && !game.cine) {
         var a = SC.clamp(Math.min(age * 2.5, (2.6 - age) * 1.6), 0, 1);
         var w = 80 + 150 * Math.min(1, age * 1.4);
         ctx.globalAlpha = a;

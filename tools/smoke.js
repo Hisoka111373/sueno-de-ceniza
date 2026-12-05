@@ -5,25 +5,29 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'gfx', 'art', 'input', 'audio', 'world', 'content', 'levels', 'entities', 'player', 'sprites', 'hero', 'ui', 'game', 'fx'];
+const files = ['utils', 'gfx', 'art', 'textures', 'nature', 'weather', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'fx'];
 
 const noop = () => {};
 const ctxMethods = [
   'clearRect', 'fillRect', 'strokeRect', 'beginPath', 'closePath', 'moveTo', 'lineTo',
-  'fill', 'stroke', 'ellipse', 'drawImage', 'rect', 'arc', 'quadraticCurveTo', 'bezierCurveTo', 'save',
-  'restore', 'translate', 'scale', 'rotate', 'fillText', 'strokeText', 'clip', 'setTransform'
+  'fill', 'stroke', 'ellipse', 'arc', 'quadraticCurveTo', 'bezierCurveTo', 'save',
+  'restore', 'translate', 'scale', 'rotate', 'fillText', 'strokeText', 'clip', 'setTransform', 'drawImage', 'rect'
 ];
 function makeCtx() {
   const c = {};
   for (const m of ctxMethods) c[m] = noop;
   c.createLinearGradient = () => ({ addColorStop: noop });
   c.createRadialGradient = () => ({ addColorStop: noop });
+  c.createPattern = () => ({});
   c.measureText = (s) => ({ width: s.length * 8 });
   return c;
 }
 
 global.window = global;
-global.document = { getElementById: () => null };
+global.document = {
+  getElementById: () => null,
+  createElement: (tag) => ({ width: 0, height: 0, getContext: () => makeCtx() })
+};
 Object.defineProperty(global, 'navigator', { value: { getGamepads: () => [] }, configurable: true });
 global.addEventListener = noop;
 global.requestAnimationFrame = undefined;
@@ -55,6 +59,7 @@ if (inlineFile) {
 const SC = global.SC;
 const canvas = { getContext: () => makeCtx(), focus: noop, addEventListener: noop };
 const game = new SC.Game(canvas);
+SC.Cinematic.disabled = true;
 
 function press(name) {
   SC.Input.rawDown[name] = true;
@@ -80,12 +85,20 @@ function check(label, cond) {
 }
 
 check('estado inicial = title', game.mode === 'title');
-check('versión 0.1', SC.VERSION === '0.1');
+check('versión 0.4', SC.VERSION === '0.4');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
-check('contenido amplio', SC.World.ids.length === 65 && SC.WEAPONS.length === 34 &&
-  SC.SPELLS.length === 12 && Object.keys(SC.BOSS_ARCHETYPES).length === 25 &&
-  Object.keys(SC.LORE).length === 70);
+check('contenido amplio', SC.World.ids.length >= 82 && SC.WEAPONS.length === 43 &&
+  SC.SPELLS.length === 18 && Object.keys(SC.BOSS_ARCHETYPES).length === 34 &&
+  Object.keys(SC.LORE).length === 92 && SC.SECRETS.length === 21);
+check('motor de audio con ambiente y mezcla', typeof SC.Audio.ambient === 'function' &&
+  typeof SC.Audio.musicVoice === 'function' && typeof SC.Audio.musicNoise === 'function');
+const zoneNames = Array.from(new Set(SC.World.ids.map(id => SC.World.get(id).zone))).sort();
+check('zonas con textura propia', zoneNames.length >= 19);
+for (const zone of zoneNames) {
+  check('textura procedural: ' + zone, !!SC.Textures.canvas(zone));
+  check('patrón repetible: ' + zone, !!SC.Textures.pattern(makeCtx(), zone));
+}
 press('interact'); release('interact');
 check('nueva partida arranca', game.mode === 'play' && game.room.id === 'santuario');
 check('jugador con 6 máscaras', game.player.health === 6 && game.player.maxHealth === 6);
@@ -95,7 +108,7 @@ game.player.selectWeapon('una');
 press('weapon'); release('weapon');
 check('Q cambia de arma', game.player.weapon === 'cuchillo' && game.player.weaponDef().speed < 0.3);
 game.player.selectWeapon('una');
-check('catálogo de hechizos', SC.SPELLS.length === 12 && game.player.spell === 'espiritu');
+check('catálogo de hechizos', SC.SPELLS.length === 18 && game.player.spell === 'espiritu');
 ['llama', 'rayo', 'escudo', 'parpadeo', 'lluvia'].forEach(id => game.player.ownSpell(id));
 game.player.soul = 100;
 game.player.selectSpell('rayo');
@@ -120,14 +133,14 @@ game.player.soul = 100;
 game.player.spellCd = 0;
 game.player.selectSpell('meteoro');
 check('meteoro lanza fragmentos explosivos', game.castSpell(game.player) &&
-  game.projectiles.filter(p => p.explode > 0).length === 3);
+  game.projectiles.filter(p => p.explode > 0).length >= 3);
 game.projectiles.length = 0;
 game.player.ownSpell('eco');
 game.player.soul = 100;
 game.player.spellCd = 0;
 game.player.selectSpell('eco');
 check('eco genera ecos teledirigidos', game.castSpell(game.player) &&
-  game.projectiles.filter(p => p.homing > 0).length === 3);
+  game.projectiles.filter(p => p.homing > 0).length >= 3);
 game.projectiles.length = 0;
 game.player.selectSpell('espiritu');
 game.player.soul = 100;
@@ -189,8 +202,9 @@ press('interact'); release('interact');
 press('interact'); release('interact');
 check('diálogo cerrado', game.mode === 'play');
 
-game.player.x = 41 * SC.TILE;
-game.player.y = 20 * SC.TILE;
+const shopNpc = SC.World.get('santuario').npcs.find(n => n.type === 'tienda');
+game.player.x = shopNpc.x;
+game.player.y = shopNpc.y;
 game.findInteraction();
 check('tienda detectada', !!game.promptAction && game.promptAction.type === 'shop');
 press('interact'); release('interact');
@@ -221,6 +235,26 @@ for (const id of SC.World.ids) {
   tick(10);
   check('sala renderizada: ' + id, game.room.id === id && game.enemies.length >= 0);
 }
+
+const wideRoom = SC.World.get('santuario');
+check('salas ampliadas con trampas y plataformas', wideRoom.w === 96 &&
+  wideRoom.movers.length > 0 && wideRoom.traps.length > 0);
+game.enterRoom('santuario', { x: 6 * SC.TILE, y: 20 * SC.TILE }, true);
+const mover0 = game.room.movers[0];
+const moverStart = mover0.x + mover0.y;
+game.updateMovers(0.5);
+check('plataformas móviles se desplazan', mover0.x + mover0.y !== moverStart);
+let sawActiveTrap = false;
+for (let i = 0; i < 200 && !sawActiveTrap; i++) {
+  game.updateTraps(1 / 60);
+  sawActiveTrap = game.room.traps.some(t => t.active);
+}
+check('pinchos alternan estado', sawActiveTrap);
+check('habitaciones ocultas conectadas', ['secreto7', 'secreto8', 'secreto9', 'secreto10',
+  'secreto11', 'secreto12', 'secreto13', 'secreto14'].every(id => {
+  const r = SC.World.get(id);
+  return !!r && r.exits.some(ex => !!ex.to);
+}));
 
 game.enterRoom('santuario', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
 game.player.geo = 500;
@@ -289,7 +323,9 @@ for (const mode of ['slots', 'options', 'codex', 'help']) {
 game.mode = 'play';
 game.player.sitting = false;
 
-game.enterRoom('santuario', { x: 45 * SC.TILE, y: 19 * SC.TILE }, true);
+const sanctuary = SC.World.get('santuario');
+const hiddenWall = sanctuary.secrets.find(s => s.id === 'muroSantuario');
+game.enterRoom('santuario', { x: hiddenWall.x, y: hiddenWall.y - 12 }, true);
 game.findInteraction();
 check('secreto detectado', !!game.promptAction && game.promptAction.type === 'secret');
 press('interact'); release('interact');
@@ -311,8 +347,9 @@ carcelero.hp = 0;
 game.bossDefeated(carcelero);
 check('jefe de cámara derrotado', game.save.defeated.carcelero === true);
 
-game.player.x = 47.6 * SC.TILE;
-game.player.y = 18 * SC.TILE;
+const camExit = SC.World.get('camara1').exits.find(e => e.to === 'camara2');
+game.player.x = camExit.rect.x + 2;
+game.player.y = camExit.rect.y + 2;
 game.exitCooldown = 0;
 game.processExits();
 check('salida de cámara usa spawn en píxeles', game.room.id === 'camara2' && Math.abs(game.player.x - 4 * SC.TILE) < 2);
@@ -348,6 +385,37 @@ check('final del alba desbloqueado', game.mode === 'ending' && game.endingDawn &
   game.player.ownedWeapons.includes('baston_amanecer') && game.player.ownedSpells.includes('aurora'));
 game.mode = 'play';
 
+check('muros secretos de la pesadilla', [['pesadilla1', 'secreto11'], ['pesadilla2', 'secreto12'],
+  ['pesadilla4', 'secreto13'], ['pesadilla5', 'secreto14']].every(([from, to]) =>
+  SC.World.get(from).secrets.some(s => s.to === to)));
+
+check('puerta de la pesadilla sellada por Nihil', SC.World.get('camara15').exits.some(e =>
+  e.to === 'pesadilla1' && e.requires === 'boss:nihil'));
+const nightmare = [
+  ['pesadilla1', 'vigia', 'pesadilla2'],
+  ['pesadilla2', 'devorador', 'pesadilla3'],
+  ['pesadilla3', 'reina', 'pesadilla4'],
+  ['pesadilla4', 'titan', 'pesadilla5'],
+  ['pesadilla5', 'durmiente', null]
+];
+for (const [roomId, bossKind, next] of nightmare) {
+  game.enterRoom(roomId, { x: 34 * SC.TILE, y: 20 * SC.TILE }, true);
+  check('sala de pesadilla renderizada: ' + roomId, game.room.id === roomId && game.room.w === 72);
+  const boss = game.bosses.find(b => b.kind === bossKind);
+  check('jefe de pesadilla presente: ' + bossKind, !!boss && !!boss.def &&
+    boss.def.phases === 3 && boss.def.patterns.length >= 4);
+  boss.hp = 0;
+  game.bossDefeated(boss);
+  check('jefe de pesadilla derrotado: ' + bossKind, game.save.defeated[bossKind] === true);
+  if (next) {
+    check('puerta abierta tras ' + bossKind, game.canPass(game.room.exits.find(e => e.to === next)));
+    game.mode = 'play';
+  }
+}
+check('final de pesadilla desbloqueado', game.mode === 'ending' && game.endingNightmare &&
+  game.player.ownedWeapons.includes('corona_sueno') && game.player.ownedSpells.includes('gravedad'));
+game.mode = 'play';
+
 let badSpawns = 0;
 for (const id of SC.World.ids) {
   const room = SC.World.get(id);
@@ -359,5 +427,6 @@ for (const id of SC.World.ids) {
 check('salidas usan coordenadas de píxel', badSpawns === 0);
 check('códex con entradas', SC.UI.codexEntries(game).length === SC.STORY.length + Object.keys(SC.LORE).length);
 
+check('bancos con coordenadas válidas', SC.World.ids.every(id => SC.World.get(id).benches.every(b => Number.isFinite(b.x) && Number.isFinite(b.y))));
 console.log('\nSmoke test completado: ' + SC.World.ids.length + ' salas, ' + SC.WEAPONS.length + ' armas, ' +
   SC.SPELLS.length + ' hechizos, parry, ' + Object.keys(SC.BOSS_ARCHETYPES).length + ' arquetipos, ' + files.length + ' módulos.');

@@ -33,6 +33,19 @@
   };
   for (var zoneName in NEW_PALETTES) PALETTES[zoneName] = NEW_PALETTES[zoneName];
 
+  // Biomas de la v0.3: color propio y motivos de una zona afín.
+  var V3_PALETTES = {
+    templo: { near: '#141a27', top: '#141b2a', bottom: '#070a10', far: '#202a3c', mid: '#33405a', glow: '#e0b661', accent: '#7ad6d0', rock: '#2a303b', edge: '#4b5666', moss: '#5a7a6a' },
+    fuego: { near: '#35170f', top: '#2a1712', bottom: '#0b0605', far: '#3a2118', mid: '#5c3324', glow: '#e0a35b', accent: '#ffb36b', rock: '#3a231c', edge: '#7a4630', moss: '#8a5a30' },
+    agua: { near: '#0b2630', top: '#0c222b', bottom: '#040d12', far: '#123441', mid: '#1d4b5a', glow: '#58c7d6', accent: '#9fe6f0', rock: '#1c3a44', edge: '#3f7280', moss: '#4f8f78' },
+    tierra: { near: '#1b160f', top: '#1e1a13', bottom: '#080604', far: '#2b2418', mid: '#443827', glow: '#a7c08b', accent: '#d7c98e', rock: '#33291c', edge: '#6a5a3c', moss: '#7a8a4a' },
+    aire: { near: '#14202c', top: '#1b2b38', bottom: '#080f16', far: '#274257', mid: '#3b5f78', glow: '#a7c0d0', accent: '#e6f2ff', rock: '#2c3f52', edge: '#6a8aa6', moss: '#9fb8c8' },
+    pesadilla: { near: '#1c1030', top: '#1a1128', bottom: '#05040a', far: '#2a183e', mid: '#432a5c', glow: '#c8a6ff', accent: '#ff8d81', rock: '#241a36', edge: '#574078', moss: '#7a3a6a' }
+  };
+  var ALIAS = { templo: 'santuario', fuego: 'ascuas', agua: 'abismo', tierra: 'verde', aire: 'cima', pesadilla: 'camaras' };
+  function look(zone) { return ALIAS[zone] || zone; }
+  for (var v3 in V3_PALETTES) PALETTES[v3] = V3_PALETTES[v3];
+
   var WEATHER = {
     santuario: 'ash', verde: 'leaves', fuente: 'bubbles', cruce: 'fireflies', niebla: 'fog', cripta: 'souls',
     minas: 'embers', cima: 'snow', archivo: 'pages', fortaleza: 'ash', trono: 'void', camaras: 'void',
@@ -241,7 +254,7 @@
     var hole = SC.shade(p.top, depth === 0 ? 0.55 : 0.4);
     var base = [430, 480, 535][depth];
     var spacing = [150, 205, 300][depth];
-    var motif = MOTIFS[zone] || MOTIFS.santuario;
+    var motif = MOTIFS[look(zone)] || MOTIFS.santuario;
     var scale = [0.7, 0.95, 1.1][depth];
     for (var i = 0; i * spacing < BG_W + spacing; i++) {
       if (depth === 2 && hash(i * 3.1 + zone.length) < 0.25) continue;
@@ -295,14 +308,14 @@
         G.poly(ctx, [0, 0, 520, -22, 520, 22], 'rgba(255,225,160,0.045)');
       }
       ctx.restore();
-    } else if (zone === 'trono' || zone === 'camaras') {
+    } else if (look(zone) === 'trono' || look(zone) === 'camaras') {
       G.glow(ctx, mx, my + 40, 220, p.glow, 0.4);
       G.circle(ctx, mx, my + 40, 52, '#07040f');
       for (i = 0; i < 4; i++) {
         var from = t * (0.2 + i * 0.09) * (i % 2 ? -1 : 1);
         G.ring(ctx, mx, my + 40, 62 + i * 24, SC.shade(p.glow, 0.34 - i * 0.06), 3 - i * 0.5, from, from + 4.2);
       }
-    } else if (INDOOR[zone]) {
+    } else if (INDOOR[look(zone)] || zone === 'tierra') {
       // Bajo techo no hay luna: solo un resplandor difuso.
       G.glow(ctx, mx, my, 220, p.glow, 0.16);
     } else {
@@ -666,6 +679,8 @@
 
     c.save();
     c.beginPath(); c.rect(s.x, s.y, s.w, s.h); c.clip();
+    var texture = SC.Textures && SC.Textures.pattern ? SC.Textures.pattern(c, zone) : null;
+    zone = look(zone);
     var masonry = zone === 'santuario' || zone === 'archivo' || zone === 'fortaleza' || zone === 'trono' || zone === 'cripta' || zone === 'alba';
     var rowH = 16, row, bx, k = 0;
     for (row = 0; row * rowH < s.h; row++) {
@@ -700,11 +715,17 @@
       c.fillStyle = n % 3 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.08)';
       c.fillRect(s.x + hash(seed + n * 5.3) * s.w, s.y + hash(seed + n * 9.7) * s.h, 2, 1);
     }
+    if (texture) {
+      c.globalAlpha = 0.5;
+      c.fillStyle = texture; c.fillRect(s.x, s.y, s.w, s.h);
+      c.globalAlpha = 1;
+    }
     c.restore();
   }
 
   function paintEdges(c, room, s, p) {
     var zone = room.zone;
+    zone = look(zone);
     var mossy = zone === 'verde' || zone === 'fuente' || zone === 'secreto' || zone === 'cruce';
     exposed(room, s, 'top').forEach(function (r) {
       var x0 = s.x + r[0], w = r[1] - r[0], y = s.y, x;
@@ -793,7 +814,7 @@
 
   function decorFor(room) {
     if (deco.room === room) return deco.list;
-    var list = [], kinds = DECOR[room.zone] || DECOR.santuario;
+    var list = [], kinds = DECOR[look(room.zone)] || DECOR.santuario;
     room.solids.forEach(function (s) {
       exposed(room, s, 'top').forEach(function (r) {
         for (var x = s.x + r[0] + 12; x < s.x + r[1] - 10; x += 34) {
@@ -807,7 +828,7 @@
           for (var x = s.x + r[0] + 20; x < s.x + r[1] - 12; x += 62) {
             var h = hash(x * 0.41 + s.y * 0.23);
             if (h < 0.5) continue;
-            var z = room.zone;
+            var z = look(room.zone);
             var kind = z === 'verde' || z === 'cruce' || z === 'secreto' || z === 'fuente' || z === 'alba' || z === 'abismo' || z === 'espejismo' ? 'vine' :
               z === 'fortaleza' || z === 'trono' ? (h > 0.75 ? 'banner' : 'chain') :
                 z === 'cima' || z === 'glaciar' ? 'icicle' : h > 0.8 ? 'hanglamp' : 'chain';
@@ -1161,7 +1182,7 @@
 
   // Una pieza grande sobre el suelo que da identidad a cada sala.
   function landmark(ctx, room, cam, p, t) {
-    var zone = room.zone;
+    var zone = look(room.zone);
     var seed = 0;
     for (var n = 0; n < room.id.length; n++) seed += room.id.charCodeAt(n) * (n + 1);
     var wx = 260 + hash(seed) * (room.w * SC.TILE - 520);
@@ -1270,7 +1291,7 @@
   };
 
   function critters(ctx, game, cam, p, t) {
-    var kind = CRITTER[game.room.zone] || 'moth';
+    var kind = CRITTER[look(game.room.zone)] || 'moth';
     var count = kind === 'bird' || kind === 'crow' ? 4 : 6;
     var hero = game.player;
     for (var i = 0; i < count; i++) {
@@ -1310,7 +1331,7 @@
 
   // Siluetas muy cercanas en los bordes, que dan profundidad sin tapar el camino.
   function frame(ctx, game, cam, p, t) {
-    var zone = game.room.zone, i;
+    var zone = look(game.room.zone), i;
     var dark = SC.mix(p.near, '#000000', 0.55);
     var leafy = zone === 'verde' || zone === 'fuente' || zone === 'secreto' || zone === 'cruce' || zone === 'alba' || zone === 'abismo' || zone === 'espejismo';
     for (i = 0; i < 9; i++) {
@@ -1350,7 +1371,7 @@
     var l = light.getContext('2d'), room = game.room, t = game.time;
     l.globalCompositeOperation = 'source-over';
     l.clearRect(0, 0, light.width, light.height);
-    l.fillStyle = SC.shade('#03040a', DARK[room.zone] || 0.3);
+    l.fillStyle = SC.shade('#03040a', DARK[look(room.zone)] || 0.3);
     l.fillRect(0, 0, light.width, light.height);
     l.globalCompositeOperation = 'destination-out';
     function hole(wx, wy, r, a) {
@@ -1387,6 +1408,40 @@
     return x > cam.x - m && x < cam.x + SC.VIEW_W + m && y > cam.y - m && y < cam.y + SC.VIEW_H + m;
   }
 
+  function mover(ctx, m, cam, p, t, i) {
+    var x = Math.round(m.x - cam.x), y = Math.round(m.y - cam.y);
+    if (x > SC.VIEW_W || x + m.w < 0 || y > SC.VIEW_H || y + m.h < 0) return;
+    G.glow(ctx, x + m.w / 2, y + m.h, m.w * 0.6, p.glow, 0.35);
+    ctx.fillStyle = SC.mix(p.rock, '#000000', 0.2); ctx.fillRect(x, y, m.w, m.h);
+    ctx.fillStyle = p.edge; ctx.fillRect(x, y, m.w, 4);
+    ctx.fillStyle = SC.mix(p.edge, '#ffffff', 0.35); ctx.fillRect(x, y, m.w, 1);
+    for (var q = 10; q < m.w - 6; q += 18) G.circle(ctx, x + q, y + m.h / 2 + 2, 2.2, SC.shade(p.accent, 0.55 + 0.35 * Math.sin(t * 3 + i + q)));
+    G.ring(ctx, x + 6, y + m.h / 2 + 2, 3.4, SC.shade(p.edge, 0.8), 1.2);
+    G.ring(ctx, x + m.w - 6, y + m.h / 2 + 2, 3.4, SC.shade(p.edge, 0.8), 1.2);
+  }
+
+  function trap(ctx, tp, cam, p, t) {
+    var x = Math.round(tp.x - cam.x), y = Math.round(tp.y - cam.y), i;
+    if (x > SC.VIEW_W || x + tp.w < 0) return;
+    if (tp.type === 'spikes') {
+      var ext = tp.active ? tp.h + 8 : 4, n = Math.max(1, Math.floor(tp.w / 10)), step = tp.w / n;
+      ctx.fillStyle = '#0c0f14'; ctx.fillRect(x, y + tp.h - 3, tp.w, 3);
+      for (i = 0; i < n; i++) {
+        var px = x + i * step;
+        G.poly(ctx, [px, y + tp.h, px + step / 2, y + tp.h - ext, px + step, y + tp.h], tp.active ? '#aab6c6' : '#5f6975');
+        if (tp.active) G.line(ctx, [px + step / 2, y + tp.h - ext, px + step / 2 - 2, y + tp.h - 2], '#f4f8ff', 1);
+      }
+      if (tp.active) G.glow(ctx, x + tp.w / 2, y + tp.h - 6, tp.w * 0.6, '#ff5a4a', 0.45);
+    } else if (tp.type === 'dart') {
+      var ready = tp.timer < 0.55, mx = x + (tp.dir === 'right' ? tp.w - 5 : 5), cy = y + tp.h / 2;
+      ctx.fillStyle = '#1c212b'; ctx.fillRect(x - 3, y - 3, tp.w + 6, tp.h + 6);
+      ctx.strokeStyle = p.edge; ctx.lineWidth = 1.5; ctx.strokeRect(x - 2.5, y - 2.5, tp.w + 5, tp.h + 5);
+      G.circle(ctx, x + tp.w / 2, cy, 7, '#0a0c12');
+      G.circle(ctx, mx, cy, 2.6, ready ? '#ff6a5a' : p.accent);
+      if (ready) G.glow(ctx, mx, cy, 18, '#ff6a5a', 0.6 + 0.3 * Math.sin(t * 16));
+    }
+  }
+
   var Art = {
     palette: pal,
 
@@ -1397,7 +1452,7 @@
       for (var i = 0; i < 3; i++) {
         if (l[i] && (G.high || i < 2)) ctx.drawImage(l[i], -20 - cam.x * factor[i], -10 - cam.y * factor[i]);
         if (i === 0 && G.high && zone !== 'cripta' && zone !== 'minas') godRays(ctx, p, t, cam);
-        if (i === 0 && LIVE[zone]) LIVE[zone](ctx, p, t, cam);
+        if (i === 0 && LIVE[look(zone)]) LIVE[look(zone)](ctx, p, t, cam);
         if (i === 1 && zone === 'fuente') {
           for (var f = 0; f < 3; f++) {
             var wx = 150 + f * 360 - cam.x * 0.42;
@@ -1410,12 +1465,14 @@
           }
         }
       }
-      if (G.high) weather(ctx, WEATHER[zone] || 'ash', p, t, cam, false);
+      if (G.high && !SC.Weather) weather(ctx, WEATHER[zone] || 'ash', p, t, cam, false);
     },
 
     drawWorld: function (ctx, game, cam) {
       var room = game.room, p = pal(room.zone), t = game.time, i;
       SC.currentRoom = room;
+      var nature = G.high && SC.Nature && !(SC.OWN_SCENERY || {})[room.zone];
+      if (nature) SC.Nature.drawUndergrowth(ctx, game, cam);
       var cv = terrainFor(room);
       if (cv) ctx.drawImage(cv, -cam.x, -cam.y);
       else {
@@ -1423,6 +1480,9 @@
           var s = room.solids[i];
           ctx.fillStyle = p.rock; ctx.fillRect(s.x - cam.x, s.y - cam.y, s.w, s.h);
         }
+      }
+      if (nature) {
+        for (i = 0; i < room.solids.length; i++) SC.Nature.drawSolidEdge(ctx, room.solids[i], cam, t, room.zone);
       }
       if (G.high) landmark(ctx, room, cam, p, t);
       var list = decorFor(room);
@@ -1434,7 +1494,9 @@
         if (room.exits[i].to) portal(ctx, room.exits[i], cam, t, game.canPass(room.exits[i]));
       }
       for (i = 0; i < room.oneway.length; i++) oneway(ctx, room.oneway[i], cam, p);
-      for (i = 0; i < room.hazards.length; i++) hazard(ctx, room.hazards[i], cam, p, t, room.zone);
+      for (i = 0; i < room.hazards.length; i++) hazard(ctx, room.hazards[i], cam, p, t, look(room.zone));
+      if (room.movers) for (i = 0; i < room.movers.length; i++) mover(ctx, room.movers[i], cam, p, t, i);
+      if (room.traps) for (i = 0; i < room.traps.length; i++) trap(ctx, room.traps[i], cam, p, t);
       for (i = 0; i < room.benches.length; i++) bench(ctx, room.benches[i].x - cam.x, room.benches[i].y - cam.y, t);
       for (i = 0; i < room.signs.length; i++) {
         var sg = room.signs[i];
@@ -1458,7 +1520,7 @@
       critters(ctx, game, cam, p, t);
       lighting(ctx, game, cam);
       frame(ctx, game, cam, p, t);
-      weather(ctx, WEATHER[room.zone] || 'ash', p, t, cam, true);
+      if (!SC.Weather) weather(ctx, WEATHER[room.zone] || 'ash', p, t, cam, true);
       var mist = ctx.createLinearGradient(0, SC.VIEW_H - 90, 0, SC.VIEW_H);
       mist.addColorStop(0, SC.shade(p.far, 0));
       mist.addColorStop(1, SC.shade(p.far, 0.22));

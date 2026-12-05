@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 global.window = global;
-for (const name of ['utils', 'world', 'content', 'levels', 'entities']) {
+for (const name of ['utils', 'world', 'content', 'levels', 'regions', 'entities']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', name + '.js'), 'utf8'));
 }
 const SC = global.SC;
@@ -65,7 +65,9 @@ for (const id of SC.World.ids) {
     for (const e of o.exits.concat(o.secrets)) if (e.to === id && e.spawn) arrivals.push({ from: other, at: e.spawn });
   }
   for (const arrival of arrivals) {
-    if (!isNew && !fresh.includes(arrival.from)) continue;
+    if (!isNew && !room.exits.some((e) => fresh.includes(e.to)) && !room.secrets.some((s) => fresh.includes(s.to))) continue;
+    // Las grietas antiguas dejan en el ala lejana, que usa plataformas móviles y esprint.
+    if (!isNew && /^secreto/.test(arrival.from)) continue;
     const reach = explore(room, arrival.at);
     const goals = [];
     for (const e of room.exits) if (e.to && (isNew || fresh.includes(e.to))) goals.push(['salida ' + e.to, e.rect]);

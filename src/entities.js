@@ -2,8 +2,11 @@
   'use strict';
 
   var Physics = {
+    colliders: function (room) {
+      return (room.movers && room.movers.length) ? room.solids.concat(room.movers) : room.solids;
+    },
     move: function (a, room, dt) {
-      var solids = room.solids;
+      var solids = Physics.colliders(room);
       var prevBottom = a.y + a.h;
       a.onGround = false;
       a.onWall = 0;
@@ -40,8 +43,9 @@
     },
     groundAhead: function (a, room, dir) {
       var probe = SC.aabb(a.x + (dir > 0 ? a.w + 2 : -6), a.y + a.h - 2, 4, 8);
-      for (var i = 0; i < room.solids.length; i++) {
-        if (SC.overlap(probe, room.solids[i])) return true;
+      var solids = Physics.colliders(room);
+      for (var i = 0; i < solids.length; i++) {
+        if (SC.overlap(probe, solids[i])) return true;
       }
       return false;
     }
@@ -61,6 +65,7 @@
   Actor.prototype.box = function () { return SC.aabb(this.x, this.y, this.w, this.h); };
   Actor.prototype.hurt = function (dmg, dir, kb) {
     if (this.dead || this.invuln > 0) return false;
+    if (this.armor) dmg = Math.max(1, Math.round(dmg * (1 - this.armor)));
     this.hp -= dmg;
     this.invuln = 0.42;
     this.flash = 0.16;
@@ -93,9 +98,17 @@
     this.dashT = 0;
     this.anim = SC.rand(0, 6);
     this.windup = 0;
-    this.special = '';
+    this.telegraph = 0;
+    this.diveT = 0;
+    this.lungeCd = SC.rand(0.5, 1.4);
+    this.orbit = SC.rand(0, 6.283);
+    this.specialCd = SC.rand(0.8, 2.2);
     this.specialT = 0;
-    this.specialCd = SC.rand(1.2, 2.6);
+    this.special = '';
+    this.enraged = false;
+    this.lastVy = 0;
+    this.armor = this.kind === 'brute' || this.kind === 'sentinel' || this.kind === 'golem' || this.kind === 'titan' ? 0.25 : 0;
+    this.tier = 1;
   }
   Enemy.prototype = Object.create(Actor.prototype);
   Enemy.prototype.constructor = Enemy;
@@ -106,92 +119,514 @@
     var p = game.player;
     var room = game.room;
     this.anim += dt * 6;
-    var dx = p.x - this.x, dy = p.y - this.y;
+    var dx = (p.x + p.w / 2) - (this.x + this.w / 2);
+    var dy = (p.y + p.h / 2) - (this.y + this.h / 2);
     var dist = Math.hypot(dx, dy);
-    if (dist < 300) this.aggro = 3; else this.aggro = Math.max(0, this.aggro - dt);
+    var sight = this.kind === 'lurker' ? 240 : this.kind === 'brute' ? 320 :
+      this.kind === 'priest' ? 470 : this.kind === 'oracle' ? 500 :
+      this.kind === 'hunter' ? 460 : this.kind === 'golem' ? 350 :
+      this.kind === 'serpent' ? 420 : 400;
+    if (dist < sight && !p.dead) this.aggro = 3.1; else this.aggro = Math.max(0, this.aggro - dt);
+    if (!this.enraged && this.hp < this.maxHp * 0.4) {
+      this.enraged = true;
+      game.burst(this.x + this.w / 2, this.y + this.h / 2, '#ff8d81', 12, 120);
+      game.audio.play('roar');
+    }
     if (this.stun > 0) { Physics.move(this, room, dt); return; }
+    var face = SC.sign(dx) || this.dir;
+    this.specialCd -= dt;
 
-    if (this.specialCd > 0) this.specialCd -= dt;
     switch (this.kind) {
       case 'crawler':
-        // Embestida corta: avisa, salta hacia el viajero y descansa.
+        var patrol = this.aggro > 0 ? 104 : 44;
+        this.vx = SC.approach(this.vx, this.dir * patrol, 300 * dt);
+        if (this.onGround && (!Physics.groundAhead(this, room, this.dir) || this.onWall)) this.dir *= -1;
+        if (this.aggro > 0 && Math.abs(dy) < 74 && Physics.groundAhead(this, room, face)) this.dir = face;
+        this.vy = Math.min(this.vy + 960 * dt, 480);
+        if (this.enraged && this.aggro > 0 && this.onGround && this.specialCd <= 0 && Math.abs(dy) < 96 && dist < 270) {
+          this.windup = 0.28;
+          this.specialCd = SC.rand(1.7, 2.6);
+        }
         if (this.windup > 0) {
           this.windup -= dt;
-          this.vx = 0;
-          if (this.windup <= 0) { this.special = 'lunge'; this.specialT = 0.4; this.vy = -210; }
-          this.vy = Math.min(this.vy + 900 * dt, 460);
-          break;
+          this.vx = SC.approach(this.vx, 0, 1000 * dt);
+          if (this.windup <= 0) {
+            this.vx = face * 330;
+            this.vy = -195;
+            this.flash = 0.12;
+            game.audio.play('dash');
+          }
         }
-        if (this.specialT > 0) {
-          this.specialT -= dt;
-          this.vx = this.dir * 175;
-          this.vy = Math.min(this.vy + 900 * dt, 460);
-          break;
-        }
-        if (this.onGround && this.specialCd <= 0 && Math.abs(dy) < 30 && Math.abs(dx) < 110) {
-          this.dir = SC.sign(dx) || this.dir;
-          this.windup = 0.38;
-          this.specialCd = SC.rand(2.4, 3.4);
-        }
-        this.vx = this.dir * 42;
-        if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
-        if (this.aggro > 0 && Math.abs(dy) < 40) this.dir = SC.sign(dx) || this.dir;
-        this.vy = Math.min(this.vy + 900 * dt, 460);
         break;
       case 'hopper':
         if (this.onGround) {
-          this.vx = SC.approach(this.vx, this.aggro > 0 ? SC.sign(dx) * 88 : this.dir * 52, 260 * dt);
+          var hopTarget = (this.aggro > 0 ? face : this.dir) * (this.aggro > 0 ? 128 : 52);
+          this.vx = SC.approach(this.vx, hopTarget, 330 * dt);
           this.timer -= dt;
-          if (this.timer <= 0) { this.vy = -290; this.timer = SC.rand(0.9, 1.5); }
-        } else this.vx = SC.approach(this.vx, 0, 40 * dt);
-        this.vy = Math.min(this.vy + 860 * dt, 500);
+          if (this.timer <= 0) {
+            this.vy = (this.aggro > 0 && dy < -20) ? -410 : -310;
+            this.timer = SC.rand(0.58, 1.05);
+            if (this.aggro > 0) this.vx = face * 142;
+          }
+          if (this.lastVy > 300 && this.aggro > 0) {
+            game.burst(this.x + this.w / 2, this.y + this.h, '#d7a75c', 7, 100);
+            if (this.specialCd <= 0) {
+              this.specialCd = SC.rand(1.5, 2.2);
+              for (var hs = -1; hs <= 1; hs += 2) {
+                game.spawnProjectile({
+                  x: this.x + this.w / 2 + hs * 16, y: this.y + this.h - 8,
+                  vx: hs * 175, vy: -35, dmg: 1, type: 'shock', owner: 'enemy',
+                  life: 1.2, gravity: 0, w: 12, h: 10
+                });
+              }
+            }
+          }
+        } else {
+          this.vx = SC.approach(this.vx, this.aggro > 0 ? face * 98 : this.vx, 190 * dt);
+        }
+        this.vy = Math.min(this.vy + 900 * dt, 540);
         break;
       case 'flyer':
-        if (this.windup > 0) {
-          this.windup -= dt;
-          this.vx = SC.approach(this.vx, 0, 500 * dt);
-          this.vy = SC.approach(this.vy, -40, 400 * dt);
-          if (this.windup <= 0) {
-            var fa = Math.atan2(dy, dx);
-            this.vx = Math.cos(fa) * 230; this.vy = Math.sin(fa) * 230;
-            this.specialT = 0.45;
-          }
-          break;
+        var tx = this.baseX + Math.cos(this.anim * 0.4) * 48;
+        var ty = this.baseY + Math.sin(this.anim * 0.7) * 28;
+        var flySpeed = 112;
+        if (this.aggro > 0 && dist < 350) {
+          tx = p.x + p.vx * 0.24;
+          ty = p.y - 8;
+          flySpeed = 192;
         }
-        if (this.specialT > 0) { this.specialT -= dt; break; }
-        if (this.specialCd <= 0 && dist < 190) { this.windup = 0.45; this.specialCd = SC.rand(2.8, 4); }
-        var tx = this.baseX + Math.cos(this.anim * 0.4) * 46;
-        var ty = this.baseY + Math.sin(this.anim * 0.7) * 26;
-        if (this.aggro > 0 && dist < 260) { tx = p.x; ty = p.y - 8; }
-        this.vx = SC.approach(this.vx, SC.clamp((tx - this.x) * 2.2, -95, 95), 200 * dt);
-        this.vy = SC.approach(this.vy, SC.clamp((ty - this.y) * 2.2, -80, 80), 200 * dt);
-        this.baseY = SC.lerp(this.baseY, this.y, 0.004);
+        this.vx = SC.approach(this.vx, SC.clamp((tx - this.x) * 2.7, -flySpeed, flySpeed), 280 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((ty - this.y) * 2.7, -flySpeed, flySpeed), 280 * dt);
+        this.baseY = SC.lerp(this.baseY, this.y, 0.005);
+        if (this.specialT > 0) {
+          this.specialT -= dt;
+          this.vx = this.dir * 350;
+          this.vy = SC.sign(dy) * 130;
+          if (Math.floor(this.anim * 3) % 2 === 0) game.burst(this.x + 12, this.y + 10, '#7d8fb0', 1, 30);
+        } else if (this.aggro > 0 && dist < 300 && this.specialCd <= 0) {
+          this.specialCd = SC.rand(1.7, 2.5);
+          this.specialT = 0.42;
+          this.dir = face;
+          game.audio.play('dash');
+        }
         break;
       case 'spitter':
-        this.vx = 0;
-        this.vy = Math.min(this.vy + 900 * dt, 420);
+        this.vy = Math.min(this.vy + 930 * dt, 430);
+        if (this.aggro > 0 && Math.abs(dy) < 170) {
+          var keep = dist < 150 ? -face * 118 : dist > 330 ? face * 80 : 0;
+          this.vx = SC.approach(this.vx, keep, 300 * dt);
+        } else this.vx = SC.approach(this.vx, 0, 300 * dt);
         this.shotTimer -= dt;
-        if (this.shotTimer <= 0 && this.aggro > 0 && dist < 380) {
-          this.shotTimer = SC.rand(1.7, 2.4);
-          var a = Math.atan2(p.y + 12 - this.y, p.x + 10 - this.x);
-          game.spawnProjectile({
-            x: this.x + this.w / 2, y: this.y + 10,
-            vx: Math.cos(a) * 190, vy: Math.sin(a) * 190,
-            dmg: 1, type: 'acid', owner: 'enemy', life: 3.4
-          });
-          // Los más duros escupen tres gotas.
-          if (this.maxHp >= 3) {
-            for (var side = -1; side <= 1; side += 2) {
+        if (this.telegraph > 0) {
+          this.telegraph -= dt;
+          this.vx = SC.approach(this.vx, 0, 650 * dt);
+          if (this.telegraph <= 0 && this.aggro > 0) {
+            var lead = 0.26;
+            var aim = Math.atan2(p.y + p.h / 2 + p.vy * lead - (this.y + 10), p.x + p.w / 2 + p.vx * lead - (this.x + this.w / 2));
+            var shots = this.enraged ? 5 : 3;
+            for (var sb = 0; sb < shots; sb++) {
+              var ba = aim + (sb - (shots - 1) / 2) * 0.17;
               game.spawnProjectile({
                 x: this.x + this.w / 2, y: this.y + 10,
-                vx: Math.cos(a + side * 0.28) * 175, vy: Math.sin(a + side * 0.28) * 175,
-                dmg: 1, type: 'acid', owner: 'enemy', life: 3
+                vx: Math.cos(ba) * (this.enraged ? 250 : 220), vy: Math.sin(ba) * (this.enraged ? 250 : 220),
+                dmg: 1, type: 'acid', owner: 'enemy', life: 3.6
+              });
+            }
+            game.audio.play('spell');
+          }
+        } else if (this.shotTimer <= 0 && this.aggro > 0 && dist < 470) {
+          this.shotTimer = SC.rand(this.enraged ? 1.2 : 1.7, this.enraged ? 1.9 : 2.4);
+          this.telegraph = 0.36;
+        }
+        break;
+      case 'wisp':
+        this.orbit += dt * 1.8;
+        if (this.aggro > 0 && dist < 340) {
+          var ox = p.x + Math.cos(this.orbit) * 112;
+          var oy = p.y - 22 + Math.sin(this.orbit) * 62;
+          this.vx = SC.approach(this.vx, SC.clamp((ox - this.x) * 3.2, -195, 195), 400 * dt);
+          this.vy = SC.approach(this.vy, SC.clamp((oy - this.y) * 3.2, -185, 185), 400 * dt);
+        } else {
+          this.vx = SC.approach(this.vx, 0, 240 * dt);
+          this.vy = SC.approach(this.vy, 0, 240 * dt);
+        }
+        if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 950 * dt);
+          this.vy = SC.approach(this.vy, 0, 950 * dt);
+          if (this.windup <= 0) {
+            this.vx = face * 360;
+            this.vy = SC.sign(dy) * 130;
+            game.burst(this.x + 12, this.y + 10, '#b9a6ff', 9, 120);
+            game.audio.play('dash');
+            if (this.enraged || this.specialCd <= 0) {
+              this.specialCd = SC.rand(1.7, 2.6);
+              for (var ws = 0; ws < 6; ws++) {
+                var wa2 = (ws / 6) * Math.PI * 2;
+                game.spawnProjectile({
+                  x: this.x + 12, y: this.y + 10,
+                  vx: Math.cos(wa2) * 165, vy: Math.sin(wa2) * 165,
+                  dmg: 1, type: 'void', owner: 'enemy', life: 1.9, w: 10, h: 10
+                });
+              }
+            }
+          }
+        } else if (this.aggro > 0 && dist < 255) {
+          this.dashT -= dt;
+          if (this.dashT <= 0) { this.dashT = SC.rand(1.6, 2.4); this.windup = 0.3; }
+        }
+        break;
+      case 'sentinel':
+        if (this.chargeT > 0) {
+          this.chargeT -= dt;
+          this.vx = this.dir * (this.enraged ? 330 : 285);
+          if (this.chargeT <= 0) {
+            game.shake(4);
+            for (var sc = -1; sc <= 1; sc += 2) {
+              game.spawnProjectile({
+                x: this.x + this.w / 2 + sc * 20, y: this.y + this.h - 10,
+                vx: sc * 200, vy: -20, dmg: 1, type: 'shock', owner: 'enemy',
+                life: 1.25, gravity: 0, w: 14, h: 10
               });
             }
           }
+        } else if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 1000 * dt);
+          if (this.windup <= 0) { this.dir = face; this.chargeT = 0.64; game.audio.play('roar'); }
+        } else {
+          this.vx = SC.approach(this.vx, this.dir * 36, 250 * dt);
+          if (this.onGround && (!Physics.groundAhead(this, room, this.dir) || this.onWall)) this.dir *= -1;
+          if (this.aggro > 0) {
+            this.chargeCd -= dt;
+            if (this.chargeCd <= 0 && Math.abs(dy) < 74 && dist < 360) {
+              this.dir = face;
+              this.windup = 0.4;
+              this.chargeCd = SC.rand(this.enraged ? 1.1 : 1.7, this.enraged ? 1.8 : 2.4);
+              this.flash = 0.18;
+            }
+          }
+        }
+        this.vy = Math.min(this.vy + 930 * dt, 470);
+        break;
+      case 'lurker':
+        this.vy = Math.min(this.vy + 930 * dt, 490);
+        if (this.onGround) {
+          this.lungeCd -= dt;
+          if (this.aggro > 0 && this.lungeCd <= 0 && dist < 320) {
+            this.lungeCd = SC.rand(1, 1.7);
+            this.windup = 0.3;
+          }
+          if (this.windup > 0) {
+            this.windup -= dt;
+            this.vx = SC.approach(this.vx, 0, 950 * dt);
+            if (this.windup <= 0) {
+              this.dir = face;
+              this.vx = face * 310;
+              this.vy = -255;
+              game.burst(this.x + 12, this.y + this.h, SC.PAL.ash, 7, 100);
+              game.audio.play('dash');
+            }
+          } else {
+            this.vx = SC.approach(this.vx, this.aggro > 0 ? face * 58 : this.dir * 28, 320 * dt);
+            if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+          }
+        }
+        break;
+      case 'brute':
+        this.vy = Math.min(this.vy + 930 * dt, 480);
+        if (this.aggro > 0 && Math.abs(dy) < 120) this.dir = face;
+        if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 1250 * dt);
+          if (this.windup <= 0) {
+            this.vx = this.dir * 270;
+            this.vy = -115;
+            game.shake(6);
+            game.audio.play('roar');
+            for (var bh = -1; bh <= 1; bh += 2) {
+              game.spawnProjectile({
+                x: this.x + this.w / 2 + bh * 22, y: this.y + this.h - 12,
+                vx: bh * 190, vy: -28, dmg: 1, type: 'shock', owner: 'enemy',
+                life: 1.3, gravity: 0, w: 16, h: 12, color: '#d7c98e'
+              });
+            }
+          }
+        } else if (this.aggro > 0 && this.onGround && this.specialCd <= 0 && dist < 290) {
+          this.specialCd = SC.rand(1.4, 2.2);
+          this.windup = 0.4;
+        } else {
+          this.vx = SC.approach(this.vx, this.aggro > 0 ? this.dir * 62 : this.dir * 28, 250 * dt);
+        }
+        if (this.onGround && this.lastVy > 300 && this.aggro > 0) {
+          game.shake(7);
+          for (var bc = -1; bc <= 1; bc += 2) {
+            game.spawnProjectile({
+              x: this.x + this.w / 2 + bc * 26, y: this.y + this.h - 12,
+              vx: bc * 225, vy: -30, dmg: 1, type: 'shock', owner: 'enemy',
+              life: 1.35, gravity: 0, w: 18, h: 12, color: '#d7c98e'
+            });
+          }
+        }
+        break;
+      case 'weaver':
+        this.vy = Math.min(this.vy + 720 * dt, 390);
+        if (this.aggro > 0 && dist < 380) {
+          var wx2 = p.x + Math.cos(this.anim * 0.5) * 96;
+          var wy2 = p.y - 40 + Math.sin(this.anim * 0.7) * 32;
+          this.vx = SC.approach(this.vx, SC.clamp((wx2 - this.x) * 2.3, -160, 160), 260 * dt);
+          this.vy = SC.approach(this.vy, SC.clamp((wy2 - this.y) * 2.3, -150, 150), 260 * dt);
+        } else {
+          this.vx = SC.approach(this.vx, 0, 210 * dt);
+          this.vy = SC.approach(this.vy, 0, 210 * dt);
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 390) {
+          this.specialCd = SC.rand(1.7, 2.6);
+          var waim = Math.atan2(p.y + p.h / 2 - (this.y + 12), p.x + p.w / 2 - (this.x + 12));
+          for (var ws2 = -2; ws2 <= 2; ws2++) {
+            game.spawnProjectile({
+              x: this.x + 12, y: this.y + 12,
+              vx: Math.cos(waim + ws2 * 0.16) * 195, vy: Math.sin(waim + ws2 * 0.16) * 195,
+              dmg: 1, type: 'acid', owner: 'enemy', life: 3, w: 10, h: 10, color: '#c8a6e8'
+            });
+          }
           game.audio.play('spell');
         }
-        this.windup = this.aggro > 0 && dist < 380 && this.shotTimer < 0.5 ? this.shotTimer : 0;
+        break;
+      case 'priest':
+        this.vy = Math.min(this.vy + 660 * dt, 350);
+        if (this.aggro > 0 && dist < 440) {
+          var px2 = p.x - face * 160;
+          var py2 = p.y - 96 + Math.sin(this.anim * 0.8) * 28;
+          this.vx = SC.approach(this.vx, SC.clamp((px2 - this.x) * 2.1, -135, 135), 240 * dt);
+          this.vy = SC.approach(this.vy, SC.clamp((py2 - this.y) * 2.1, -130, 170), 240 * dt);
+        } else {
+          this.vx = SC.approach(this.vx, 0, 210 * dt);
+          this.vy = SC.approach(this.vy, 0, 210 * dt);
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 460) {
+          this.specialCd = SC.rand(1.5, 2.4);
+          var paim = Math.atan2(p.y + p.h / 2 - (this.y + 10), p.x + p.w / 2 - (this.x + 12));
+          for (var ps = -1; ps <= 1; ps++) {
+            game.spawnProjectile({
+              x: this.x + 12, y: this.y + 10,
+              vx: Math.cos(paim + ps * 0.13) * 250, vy: Math.sin(paim + ps * 0.13) * 250,
+              dmg: 1, type: 'void', owner: 'enemy', life: 2.9,
+              w: 22, h: 12, gravity: 0, color: '#f0e1a8'
+            });
+          }
+          game.audio.play('chime');
+        }
+        break;
+      case 'serpent':
+        this.vy = Math.min(this.vy + 930 * dt, 430);
+        if (this.aggro > 0 && Math.abs(dy) < 170) this.dir = face;
+        if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 1000 * dt);
+          if (this.windup <= 0) {
+            this.vx = face * 255;
+            this.vy = -165;
+            game.audio.play('dash');
+          }
+        } else {
+          this.vx = SC.approach(this.vx, this.aggro > 0 ? face * 72 : this.dir * 38, 280 * dt);
+          if (this.onGround && (!Physics.groundAhead(this, room, this.dir) || this.onWall)) this.dir *= -1;
+          this.shotTimer -= dt;
+          if (this.telegraph > 0) {
+            this.telegraph -= dt;
+            this.vx = SC.approach(this.vx, 0, 780 * dt);
+            if (this.telegraph <= 0 && this.aggro > 0) {
+              var vaim = Math.atan2(p.y + p.h / 2 + p.vy * 0.2 - (this.y + 8), p.x + p.w / 2 + p.vx * 0.2 - (this.x + this.w / 2));
+              for (var vs = -1; vs <= 1; vs++) {
+                game.spawnProjectile({
+                  x: this.x + this.w / 2, y: this.y + 8,
+                  vx: Math.cos(vaim + vs * 0.16) * 235, vy: Math.sin(vaim + vs * 0.16) * 235,
+                  dmg: 1, type: 'acid', owner: 'enemy', life: 3.2,
+                  w: 11, h: 11, color: '#b6d08a'
+                });
+              }
+              game.audio.play('spell');
+            }
+          } else if (this.shotTimer <= 0 && this.aggro > 0 && dist < 420) {
+            this.shotTimer = SC.rand(this.enraged ? 1.1 : 1.6, this.enraged ? 1.7 : 2.3);
+            this.telegraph = 0.34;
+          }
+        }
+        break;
+      case 'golem':
+        this.vy = Math.min(this.vy + 930 * dt, 460);
+        if (this.aggro > 0 && Math.abs(dy) < 130) this.dir = face;
+        if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 1200 * dt);
+          if (this.windup <= 0) {
+            this.vx = this.dir * 205;
+            this.vy = -100;
+            game.shake(8);
+            game.burst(this.x + this.w / 2, this.y + this.h, '#a08a70', 18, 170);
+            for (var gd = -1; gd <= 1; gd += 2) {
+              for (var gq = 0; gq < (this.phase >= 2 ? 3 : 2); gq++) {
+                game.spawnProjectile({
+                  x: this.x + this.w / 2 + gd * (24 + gq * 42), y: room.h * SC.TILE - 34 - gq * 24,
+                  vx: gd * (170 + gq * 34), vy: -22, dmg: 2, type: 'shock', owner: 'enemy',
+                  life: 1.7, gravity: 0, w: 16, h: 12, color: '#d7c98e'
+                });
+              }
+            }
+            game.audio.play('hit');
+          }
+        } else if (this.aggro > 0 && this.onGround && this.specialCd <= 0 && dist < 330) {
+          this.specialCd = SC.rand(1.7, 2.5);
+          this.windup = 0.58;
+          this.flash = 0.18;
+        } else {
+          this.vx = SC.approach(this.vx, this.aggro > 0 ? this.dir * 52 : this.dir * 24, 220 * dt);
+        }
+        break;
+      case 'hunter':
+        var htx = p.x + p.vx * 0.35;
+        var hty = p.y - 86 + Math.sin(this.anim * 1.5) * 24;
+        var hdist = dist < 150 ? -1 : dist > 290 ? 1 : 0;
+        this.vx = SC.approach(this.vx, SC.clamp(hdist * 145 + (htx - this.x) * 0.35, -200, 200), 300 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((hty - this.y) * 2.4, -175, 175), 290 * dt);
+        if (this.telegraph > 0) {
+          this.telegraph -= dt;
+          this.vx = SC.approach(this.vx, 0, 900 * dt);
+          this.vy = SC.approach(this.vy, 0, 900 * dt);
+          if (this.telegraph <= 0 && this.aggro > 0) {
+            var haim = Math.atan2(p.y + p.h / 2 + p.vy * 0.3 - (this.y + 12), p.x + p.w / 2 + p.vx * 0.3 - (this.x + 12));
+            var hn = this.enraged ? 5 : 3;
+            for (var hb = 0; hb < hn; hb++) {
+              var ha = haim + (hb - (hn - 1) / 2) * 0.15;
+              game.spawnProjectile({
+                x: this.x + this.w / 2, y: this.y + 12,
+                vx: Math.cos(ha) * 285, vy: Math.sin(ha) * 285,
+                dmg: 1, type: 'void', owner: 'enemy', life: 2.8,
+                w: 15, h: 10, gravity: 0, color: '#b9c9ff'
+              });
+            }
+            game.audio.play('spell');
+          }
+        } else if (this.aggro > 0 && dist < 450 && this.shotTimer <= 0) {
+          this.shotTimer = SC.rand(this.enraged ? 1.1 : 1.6, this.enraged ? 1.7 : 2.2);
+          this.telegraph = 0.32;
+        }
+        break;
+      case 'moth':
+        this.orbit += dt * 2.3;
+        if (this.aggro > 0 && dist < 370) {
+          var mox = p.x + Math.cos(this.orbit) * 105;
+          var moy = p.y - 30 + Math.sin(this.orbit * 1.3) * 55;
+          this.vx = SC.approach(this.vx, SC.clamp((mox - this.x) * 3, -190, 190), 390 * dt);
+          this.vy = SC.approach(this.vy, SC.clamp((moy - this.y) * 3, -180, 180), 390 * dt);
+        } else {
+          this.vx = SC.approach(this.vx, 0, 220 * dt);
+          this.vy = SC.approach(this.vy, 0, 220 * dt);
+        }
+        this.specialCd -= dt;
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 420) {
+          this.specialCd = SC.rand(this.enraged ? 1.1 : 1.6, this.enraged ? 1.7 : 2.3);
+          for (var md = 0; md < (this.enraged ? 5 : 3); md++) {
+            game.spawnProjectile({
+              x: this.x + this.w / 2 + SC.rand(-18, 18), y: this.y + this.h - 2,
+              vx: SC.rand(-35, 35), vy: SC.rand(70, 140), dmg: 1,
+              type: 'void', owner: 'enemy', life: 4, gravity: 110,
+              w: 9, h: 12, color: '#d9b8ff'
+            });
+          }
+          game.audio.play('chime');
+        }
+        break;
+      case 'wraith':
+        this.specialCd -= dt;
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 430) {
+          this.specialCd = SC.rand(this.enraged ? 1.5 : 2.2, this.enraged ? 2.3 : 3.2);
+          game.burst(this.x + this.w / 2, this.y + this.h / 2, '#b48cff', 14, 130);
+          this.x = SC.clamp(p.x + SC.rand(-95, 95), 40, room.w * SC.TILE - this.w - 40);
+          this.y = SC.clamp(p.y - SC.rand(20, 95), 40, room.h * SC.TILE - this.h - 80);
+          this.invuln = Math.max(this.invuln, 0.18);
+          game.burst(this.x + this.w / 2, this.y + this.h / 2, '#b48cff', 14, 130);
+          for (var wr = 0; wr < (this.enraged ? 8 : 6); wr++) {
+            var wra = (wr / (this.enraged ? 8 : 6)) * Math.PI * 2 + this.anim;
+            game.spawnProjectile({
+              x: this.x + this.w / 2, y: this.y + this.h / 2,
+              vx: Math.cos(wra) * 155, vy: Math.sin(wra) * 155,
+              dmg: 1, type: 'void', owner: 'enemy', life: 2.3,
+              w: 10, h: 10, color: '#b48cff'
+            });
+          }
+          game.audio.play('dash');
+        } else {
+          var wtx = p.x + Math.cos(this.orbit) * 80;
+          var wty = p.y - 20 + Math.sin(this.orbit) * 50;
+          this.orbit += dt * 1.7;
+          this.vx = SC.approach(this.vx, SC.clamp((wtx - this.x) * 2.2, -130, 130), 250 * dt);
+          this.vy = SC.approach(this.vy, SC.clamp((wty - this.y) * 2.2, -130, 130), 250 * dt);
+        }
+        break;
+      case 'oracle':
+        var otx = this.baseX + Math.sin(this.anim * 0.7) * 26;
+        var oty = this.baseY + Math.sin(this.anim * 1.2) * 20;
+        this.vx = SC.approach(this.vx, SC.clamp((otx - this.x) * 2, -90, 90), 180 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((oty - this.y) * 2, -90, 90), 180 * dt);
+        this.specialCd -= dt;
+        if (this.telegraph > 0) {
+          this.telegraph -= dt;
+          if (this.telegraph <= 0 && this.aggro > 0) {
+            var oaim = Math.atan2(p.y + p.h / 2 - (this.y + 14), p.x + p.w / 2 - (this.x + this.w / 2));
+            game.spawnProjectile({
+              x: this.x + this.w / 2, y: this.y + 14,
+              vx: Math.cos(oaim) * 530, vy: Math.sin(oaim) * 530,
+              dmg: 2, type: 'void', owner: 'enemy', life: 2.4,
+              w: 26, h: 11, gravity: 0, color: '#f0e1a8'
+            });
+            game.audio.play('thunder');
+          }
+        } else if (this.aggro > 0 && dist < 500 && this.shotTimer <= 0) {
+          this.shotTimer = SC.rand(1.7, 2.5);
+          this.telegraph = 0.4;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 380) {
+          this.specialCd = SC.rand(3, 4.4);
+          for (var orr = 0; orr < 10; orr++) {
+            var ora = (orr / 10) * Math.PI * 2 + this.anim * 0.4;
+            game.spawnProjectile({
+              x: this.x + this.w / 2, y: this.y + this.h / 2,
+              vx: Math.cos(ora) * 145, vy: Math.sin(ora) * 145,
+              dmg: 1, type: 'void', owner: 'enemy', life: 2.5,
+              w: 9, h: 9, color: '#e5caf7'
+            });
+          }
+          if (this.enraged) game.spawnEnemy({ kind: 'wisp', x: this.x - 40, y: this.y - 20, geo: 0 });
+          game.audio.play('chime');
+        }
+        break;
+      case 'bomber':
+        this.vy = Math.min(this.vy + 950 * dt, 470);
+        if (this.aggro > 0 && Math.abs(dy) < 130) this.dir = face;
+        if (this.aggro > 0) {
+          this.vx = SC.approach(this.vx, this.dir * 210, 540 * dt);
+          if (this.onGround && (!Physics.groundAhead(this, room, this.dir) || this.onWall)) this.dir *= -1;
+          if (dist < 54 || (this.specialCd <= 0 && dist < 160)) {
+            this.dead = true;
+            game.shake(8);
+            game.burst(this.x + this.w / 2, this.y + this.h / 2, '#ffb36b', 24, 210);
+            for (var be = 0; be < 10; be++) {
+              var bea = (be / 10) * Math.PI * 2;
+              game.spawnProjectile({
+                x: this.x + this.w / 2, y: this.y + this.h / 2,
+                vx: Math.cos(bea) * 210, vy: Math.sin(bea) * 210,
+                dmg: 1, type: 'shock', owner: 'enemy', life: 1.5,
+                w: 11, h: 11, gravity: 0, color: '#ffb36b'
+              });
+            }
+            game.audio.play('fire');
+          }
+        } else {
+          this.vx = SC.approach(this.vx, this.dir * 36, 260 * dt);
+          if (this.onGround && (!Physics.groundAhead(this, room, this.dir) || this.onWall)) this.dir *= -1;
+        }
         break;
       case 'brasa':
         // Babosa de ascua: salta hacia ti y salpica fuego al caer.
@@ -277,39 +712,275 @@
           this.windup = 0.55; this.specialCd = SC.rand(2.4, 3.4);
         }
         break;
-      case 'wisp':
-        this.vx = SC.approach(this.vx, SC.clamp((p.x - this.x) * 3.1, -165, 165), 340 * dt);
-        this.vy = SC.approach(this.vy, SC.clamp((p.y - 8 - this.y) * 3.1, -150, 150), 340 * dt);
-        if (this.aggro > 0 && dist < 210) {
-          this.dashT = (this.dashT || 0) - dt;
-          if (this.dashT <= 0) {
-            this.dashT = SC.rand(1.3, 2.1);
-            this.vx = SC.sign(dx || this.dir) * 250;
-            this.vy = SC.sign(dy) * 90;
-            game.burst(this.x + 12, this.y + 10, '#b9a6ff', 6, 90);
-          }
-        }
-        break;
-      case 'sentinel':
-        if (this.chargeT > 0) {
-          this.chargeT -= dt;
-          this.vx = this.dir * 230;
-        } else {
-          this.vx = this.dir * 34;
-          if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
-          if (this.chargeCd > 0) this.chargeCd -= dt;
-          else if (this.aggro > 0 && Math.abs(dy) < 46 && dist < 260) {
-            this.dir = SC.sign(dx) || this.dir;
-            this.chargeT = 0.55;
-            this.chargeCd = SC.rand(1.6, 2.4);
-            game.audio.play('roar');
-          }
-        }
-        this.vy = Math.min(this.vy + 900 * dt, 460);
+      default:
+        this.vy = Math.min(this.vy + 930 * dt, 470);
         break;
     }
+    this.lastVy = this.vy;
     Physics.move(this, room, dt);
     if (this.y > room.h * SC.TILE + 100 || this.y < -200) this.dead = true;
+  };
+
+  Enemy.prototype.draw = function (ctx, camera) {
+    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y);
+    if (this.invuln > 0 && Math.floor(this.age * 30) % 2 === 0) return;
+    ctx.save();
+    ctx.translate(x + this.w / 2, y + this.h / 2);
+    ctx.scale(this.dir, 1);
+    var c = this.flash > 0 ? SC.PAL.bone : null;
+    if (this.kind === 'crawler') {
+      ctx.fillStyle = c || '#3f4a45';
+      ctx.beginPath(); ctx.ellipse(0, 3, 13, 9, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#222a2a';
+      ctx.beginPath(); ctx.ellipse(2, -6, 9, 7, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = '#151a1c'; ctx.lineWidth = 2;
+      for (var i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * 7, 9); ctx.lineTo(i * 7 - 3, 15 + Math.sin(this.anim + i) * 2); ctx.stroke(); }
+      ctx.fillStyle = this.flash > 0 ? '#fff' : '#9ad9c4';
+      ctx.fillRect(6, -8, 3, 2);
+    } else if (this.kind === 'hopper') {
+      ctx.fillStyle = c || '#4a3f39';
+      ctx.beginPath(); ctx.moveTo(-12, 10); ctx.lineTo(0, -10); ctx.lineTo(13, 10); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c || '#241f1d';
+      ctx.beginPath(); ctx.ellipse(1, 4, 9, 6, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#d7a75c'; ctx.fillRect(5, -2, 3, 3);
+    } else if (this.kind === 'flyer') {
+      ctx.fillStyle = c || '#384055';
+      ctx.beginPath(); ctx.ellipse(0, 0, 11, 8, 0, 0, 6.283); ctx.fill();
+      var flap = Math.sin(this.anim * 2) * 6;
+      ctx.fillStyle = c || '#5c698a';
+      ctx.beginPath(); ctx.ellipse(-9, -4 - flap, 9, 4, -0.5, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(9, -4 - flap, 9, 4, 0.5, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#f0d98d'; ctx.fillRect(4, -2, 3, 2);
+    } else if (this.kind === 'wisp') {
+      if (this.windup > 0) {
+        ctx.strokeStyle = SC.shade('#d9b8ff', 0.6);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 15 + (0.3 - this.windup) * 30, 0, 6.283); ctx.stroke();
+      }
+      ctx.fillStyle = c || '#5b527e';
+      ctx.beginPath(); ctx.arc(0, 0, 10 + Math.sin(this.anim * 3) * 1.5, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#b9a6ff';
+      ctx.beginPath(); ctx.arc(3, -2, 4, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = SC.shade('#b9a6ff', 0.35); ctx.lineWidth = 1;
+      for (var wi = 0; wi < 4; wi++) {
+        var wa = this.anim * 2 + wi * Math.PI / 2;
+        ctx.beginPath(); ctx.moveTo(Math.cos(wa) * 8, Math.sin(wa) * 8);
+        ctx.lineTo(Math.cos(wa) * 15, Math.sin(wa) * 15); ctx.stroke();
+      }
+    } else if (this.kind === 'spitter') {
+      ctx.fillStyle = c || '#3c463b';
+      ctx.beginPath(); ctx.ellipse(0, 6, 11, 9, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#26302a';
+      ctx.beginPath(); ctx.ellipse(3, -3, 8, 7, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.telegraph > 0 ? '#ffd27a' : '#9bcf87';
+      ctx.shadowColor = this.telegraph > 0 ? '#ffd27a' : '#9bcf87';
+      ctx.shadowBlur = this.telegraph > 0 ? 12 : 5;
+      ctx.beginPath(); ctx.arc(6, -3, 2.5, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#2d3a30'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-6, 10); ctx.lineTo(-10, 15); ctx.stroke();
+    } else if (this.kind === 'sentinel') {
+      ctx.fillStyle = c || '#4b4a46';
+      ctx.fillRect(-13, -6, 26, 19);
+      ctx.fillStyle = c || '#6d6a5e';
+      ctx.fillRect(-11, -12, 22, 9);
+      ctx.fillStyle = (this.chargeT > 0 || this.windup > 0) ? '#ff9d7a' : '#d8c47e';
+      if (this.windup > 0) { ctx.shadowColor = '#ff9d7a'; ctx.shadowBlur = 10; }
+      ctx.fillRect(5, -10, 4, 3);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#2a2926'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, -6); ctx.lineTo(-19, -14); ctx.stroke();
+    } else if (this.kind === 'lurker') {
+      var crouch = this.windup > 0 ? 3 : 0;
+      ctx.fillStyle = c || '#2f2a35';
+      ctx.beginPath(); ctx.ellipse(0, 5 + crouch, 13, 8, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#443a52';
+      ctx.beginPath(); ctx.ellipse(5, -3 + crouch, 8, 6, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.windup > 0 ? '#ff8d81' : '#c96a70';
+      ctx.shadowColor = this.windup > 0 ? '#ff8d81' : '#c96a70';
+      ctx.shadowBlur = this.windup > 0 ? 12 : 4;
+      ctx.fillRect(8, -4 + crouch, 3, 2);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#1b1722'; ctx.lineWidth = 2;
+      for (var li = -1; li <= 1; li++) {
+        ctx.beginPath(); ctx.moveTo(li * 6, 10 + crouch); ctx.lineTo(li * 6 - 2, 15); ctx.stroke();
+      }
+    } else if (this.kind === 'brute') {
+      var bstomp = this.windup > 0 ? Math.sin(this.anim * 20) * 2 : 0;
+      ctx.fillStyle = c || '#3b2f28';
+      ctx.beginPath(); ctx.ellipse(0, 6 + bstomp, 17, 13, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#57453a';
+      ctx.beginPath(); ctx.ellipse(-2, -6 + bstomp, 12, 10, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#241d1a';
+      ctx.beginPath(); ctx.moveTo(-18, -12 + bstomp); ctx.lineTo(-26, -22 + bstomp); ctx.lineTo(-8, -16 + bstomp); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(12, -13 + bstomp); ctx.lineTo(22, -24 + bstomp); ctx.lineTo(8, -17 + bstomp); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = this.windup > 0 ? '#ffb36b' : '#e0a35b';
+      ctx.shadowColor = '#ff9d5a'; ctx.shadowBlur = this.windup > 0 ? 14 : 5;
+      ctx.fillRect(5, -8 + bstomp, 4, 3);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#1d1714'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-12, 15 + bstomp); ctx.lineTo(-14, 20); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10, 15 + bstomp); ctx.lineTo(12, 20); ctx.stroke();
+      ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-16, 2 + bstomp); ctx.lineTo(-24, 9); ctx.stroke();
+    } else if (this.kind === 'weaver') {
+      var wing = Math.sin(this.anim * 3) * 5;
+      ctx.fillStyle = c || '#43324f';
+      ctx.beginPath(); ctx.ellipse(0, 2, 12, 9, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#6a4f7e';
+      ctx.beginPath(); ctx.ellipse(-10, -1 - wing, 9, 5, -0.6, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(10, -1 - wing, 9, 5, 0.6, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = '#c8a6e8'; ctx.lineWidth = 1.5;
+      for (var wl = -1; wl <= 1; wl += 2) {
+        ctx.beginPath(); ctx.moveTo(wl * 4, 8); ctx.lineTo(wl * 10, 14 + Math.sin(this.anim + wl) * 2); ctx.stroke();
+      }
+      ctx.fillStyle = this.specialCd < 0.3 ? '#fff0c0' : '#e3c9ff';
+      ctx.shadowColor = '#c8a6e8'; ctx.shadowBlur = 8;
+      ctx.fillRect(4, -3, 3, 3);
+      ctx.shadowBlur = 0;
+    } else if (this.kind === 'priest') {
+      var robe = Math.sin(this.anim * 1.4) * 2;
+      ctx.fillStyle = c || '#3a3446';
+      ctx.beginPath();
+      ctx.moveTo(-9, -10 + robe); ctx.lineTo(9, -10 + robe);
+      ctx.lineTo(15, 16 + robe); ctx.lineTo(-15, 16 + robe); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c || '#d8c88a';
+      ctx.beginPath(); ctx.arc(0, -13 + robe, 7, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#f5edc4';
+      ctx.shadowColor = '#f0e1a8'; ctx.shadowBlur = 10;
+      ctx.fillRect(2, -15 + robe, 3, 2);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#9d8c58'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(12, -8 + robe); ctx.lineTo(17, 14); ctx.stroke();
+      ctx.fillStyle = '#f0e1a8';
+      ctx.beginPath(); ctx.arc(17, 15, 3, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = '#6a5a3e'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, -13 + robe, 9 + Math.sin(this.anim * 2) * 1.5, 0, 6.283); ctx.stroke();
+    } else if (this.kind === 'serpent') {
+      var ssway = Math.sin(this.anim * 2.2) * 4;
+      ctx.fillStyle = c || '#435a37';
+      for (var sg = 3; sg >= 0; sg--) {
+        ctx.beginPath();
+        ctx.ellipse(-sg * 8, 8 + Math.sin(this.anim * 2 + sg) * 2.2, 7 - sg * 0.7, 5.5, 0, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.fillStyle = c || '#2c3d28';
+      ctx.beginPath(); ctx.ellipse(4, 1 + ssway * 0.2, 10, 7, -0.15, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#668a4f';
+      ctx.beginPath(); ctx.ellipse(0, 6 + ssway * 0.15, 7, 5, 0.2, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#b6d08a';
+      ctx.shadowColor = '#b6d08a'; ctx.shadowBlur = this.telegraph > 0 ? 14 : 5;
+      ctx.fillRect(8, -1 + ssway * 0.2, 3, 2);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#c96a70'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(13, 2 + ssway * 0.2); ctx.lineTo(19, 3 + Math.sin(this.anim * 8) * 2); ctx.stroke();
+    } else if (this.kind === 'golem') {
+      var gstomp = this.windup > 0 ? Math.sin(this.anim * 24) * 2 : 0;
+      ctx.fillStyle = c || '#4b4038';
+      ctx.beginPath(); ctx.ellipse(0, 9 + gstomp, 17, 13, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#63564a';
+      ctx.beginPath(); ctx.ellipse(-2, -8 + gstomp, 13, 11, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#3a312b';
+      ctx.fillRect(-22, -2 + gstomp, 8, 13);
+      ctx.fillRect(14, -2 + gstomp, 8, 13);
+      ctx.strokeStyle = '#8a7358'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-8, -13 + gstomp); ctx.lineTo(-4, -4 + gstomp); ctx.lineTo(-8, 3 + gstomp); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8, -10 + gstomp); ctx.lineTo(4, -1 + gstomp); ctx.stroke();
+      ctx.fillStyle = this.windup > 0 ? '#ffd27a' : '#d7c98e';
+      ctx.shadowColor = this.windup > 0 ? '#ffd27a' : '#d7c98e';
+      ctx.shadowBlur = this.windup > 0 ? 14 : 6;
+      ctx.fillRect(5, -9 + gstomp, 4, 3);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#2a241f'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-10, 18 + gstomp); ctx.lineTo(-12, 23); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(9, 18 + gstomp); ctx.lineTo(11, 23); ctx.stroke();
+    } else if (this.kind === 'hunter') {
+      var hflap = Math.sin(this.anim * 3.4) * 7;
+      ctx.fillStyle = c || '#30394f';
+      ctx.beginPath(); ctx.ellipse(0, 2, 11, 8, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#4d5a78';
+      ctx.beginPath(); ctx.moveTo(-5, -2); ctx.lineTo(-22, -9 - hflap); ctx.lineTo(-9, 7); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(5, -2); ctx.lineTo(22, -9 - hflap); ctx.lineTo(9, 7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c || '#202838';
+      ctx.beginPath(); ctx.ellipse(5, -5, 7, 6, -0.2, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.telegraph > 0 ? '#ffd27a' : '#b9c9ff';
+      ctx.shadowColor = '#b9c9ff'; ctx.shadowBlur = this.telegraph > 0 ? 14 : 6;
+      ctx.fillRect(9, -7, 3, 2);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#c8b389'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-10, 6); ctx.lineTo(-16, 14); ctx.stroke();
+    } else if (this.kind === 'moth') {
+      var mflap = Math.sin(this.anim * 3) * 5;
+      ctx.fillStyle = c || '#8b7aa8';
+      ctx.beginPath(); ctx.ellipse(-10, -2 - mflap, 10, 6, -0.55, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(10, -2 - mflap, 10, 6, 0.55, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#5c4e75';
+      ctx.beginPath(); ctx.ellipse(0, 2, 7, 9, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#c8b6dd';
+      ctx.beginPath(); ctx.arc(0, -8, 4, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-2, -11); ctx.quadraticCurveTo(-8, -18, -11, -13); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(2, -11); ctx.quadraticCurveTo(8, -18, 11, -13); ctx.stroke();
+      ctx.fillStyle = '#f0e1a8'; ctx.fillRect(2, -8, 2, 2);
+    } else if (this.kind === 'wraith') {
+      var wfloat = Math.sin(this.anim * 1.8) * 3;
+      ctx.fillStyle = c || '#42375c';
+      ctx.beginPath();
+      ctx.moveTo(-12, -8 + wfloat); ctx.quadraticCurveTo(0, -18 + wfloat, 12, -8 + wfloat);
+      ctx.lineTo(15, 15 + wfloat); ctx.lineTo(8, 10 + wfloat); ctx.lineTo(2, 18 + wfloat);
+      ctx.lineTo(-3, 11 + wfloat); ctx.lineTo(-9, 17 + wfloat); ctx.lineTo(-15, 15 + wfloat);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c || '#5f4f80';
+      ctx.beginPath(); ctx.ellipse(0, -5 + wfloat, 8, 7, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.specialCd < 0.4 ? '#fff0c0' : '#b48cff';
+      ctx.shadowColor = '#b48cff'; ctx.shadowBlur = 12;
+      ctx.fillRect(3, -6 + wfloat, 3, 2);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = SC.shade('#b48cff', 0.35); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, -3 + wfloat, 16 + Math.sin(this.anim * 2) * 2, 0, 6.283); ctx.stroke();
+    } else if (this.kind === 'oracle') {
+      var ofloat = Math.sin(this.anim * 1.2) * 4;
+      ctx.fillStyle = c || '#3d3552';
+      ctx.beginPath();
+      ctx.moveTo(0, -20 + ofloat); ctx.lineTo(11, -7 + ofloat); ctx.lineTo(9, 14 + ofloat);
+      ctx.lineTo(-9, 14 + ofloat); ctx.lineTo(-11, -7 + ofloat); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = this.telegraph > 0 ? '#fff0c0' : '#e5caf7';
+      ctx.shadowColor = '#e5caf7'; ctx.shadowBlur = this.telegraph > 0 ? 16 : 8;
+      ctx.beginPath(); ctx.ellipse(0, -4 + ofloat, 4, 7, 0, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      for (var orc = 0; orc < 3; orc++) {
+        var orca = this.anim * 1.4 + orc * Math.PI * 2 / 3;
+        ctx.fillStyle = SC.shade('#d9b8ff', 0.5);
+        ctx.fillRect(Math.cos(orca) * 17, -2 + Math.sin(orca) * 15, 3, 3);
+      }
+      ctx.strokeStyle = SC.shade('#d9b8ff', 0.25); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, -2, 20 + Math.sin(this.anim * 2) * 2, 0, 6.283); ctx.stroke();
+    } else if (this.kind === 'bomber') {
+      var broll = this.anim * 7;
+      ctx.fillStyle = c || '#4a3528';
+      ctx.beginPath(); ctx.ellipse(0, 4, 12, 8, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#6a4a32';
+      ctx.beginPath(); ctx.ellipse(-2, 1, 10, 6, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = '#2a1d16'; ctx.lineWidth = 2;
+      for (var bl = 0; bl < 3; bl++) {
+        ctx.beginPath(); ctx.moveTo(-4 + bl * 5, 9); ctx.lineTo(-6 + bl * 5, 14); ctx.stroke();
+      }
+      ctx.fillStyle = this.aggro > 0 ? '#ffb36b' : '#8a5a3a';
+      ctx.shadowColor = '#ffb36b'; ctx.shadowBlur = this.aggro > 0 ? 12 : 4;
+      ctx.beginPath(); ctx.arc(7, 1, 3, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#c8b389'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(-15, -3 + Math.sin(broll) * 2); ctx.stroke();
+    } else {
+      ctx.fillStyle = c || '#3b3430';
+      ctx.beginPath(); ctx.ellipse(0, 6, 11, 10, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#8a5a4a';
+      ctx.beginPath(); ctx.arc(0, -5, 8, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#e9d08a'; ctx.fillRect(4, -7, 3, 2);
+    }
+    ctx.restore();
   };
 
   function Boss(o) {
@@ -465,6 +1136,119 @@
         });
       }
       game.audio.play('spell');
+    } else if (name === 'beam') {
+      var bdx = p.x + p.w / 2 - (this.x + this.w / 2);
+      var bdy = p.y + p.h / 2 - (this.y + this.h / 2);
+      var bang = Math.atan2(bdy, bdx);
+      var bcolor = this.def && this.def.eye ? this.def.eye : '#d9b8ff';
+      game.burst(this.x + this.w / 2, this.y + this.h / 2, bcolor, 12, 120);
+      for (var bb = 0; bb < (this.phase >= 2 ? 3 : 2); bb++) {
+        game.spawnProjectile({
+          x: this.x + this.w / 2 + Math.cos(bang) * 12,
+          y: this.y + this.h / 2 + Math.sin(bang) * 12 - bb * 4,
+          vx: Math.cos(bang) * (520 + bb * 40), vy: Math.sin(bang) * (520 + bb * 40),
+          dmg: 1, type: 'void', owner: 'enemy', life: 1.8,
+          w: 26, h: 10, gravity: 0, color: bcolor
+        });
+      }
+      game.shake(6);
+      game.audio.play('thunder');
+    } else if (name === 'ring') {
+      var rc = this.phase >= 3 ? 18 : this.phase >= 2 ? 14 : 11;
+      var rcolor = this.def && this.def.eye ? this.def.eye : '#d9b8ff';
+      for (var ri = 0; ri < rc; ri++) {
+        var ra = (ri / rc) * Math.PI * 2 + this.anim * 0.3;
+        game.spawnProjectile({
+          x: this.x + this.w / 2, y: this.y + this.h / 2,
+          vx: Math.cos(ra) * (this.phase >= 2 ? 205 : 175),
+          vy: Math.sin(ra) * (this.phase >= 2 ? 205 : 175),
+          dmg: 1, type: 'void', owner: 'enemy', life: 3.2,
+          w: 11, h: 11, color: rcolor
+        });
+      }
+      game.audio.play('spell');
+    } else if (name === 'rain') {
+      var rn = this.phase >= 2 ? 14 : 10;
+      for (var rj = 0; rj < rn; rj++) {
+        game.spawnProjectile({
+          x: SC.rand(60, game.room.w * SC.TILE - 60), y: SC.rand(-160, -10),
+          vx: SC.rand(-26, 26), vy: SC.rand(150, 285), dmg: 1,
+          type: 'shock', owner: 'enemy', life: 4.6, gravity: 210,
+          w: 12, h: 18, color: this.def && this.def.eye ? this.def.eye : '#d7c98e'
+        });
+      }
+      game.shake(6);
+      game.audio.play('fire');
+    } else if (name === 'stake') {
+      var stakeN = this.phase >= 3 ? 6 : this.phase >= 2 ? 5 : 4;
+      for (var st = 0; st < stakeN; st++) {
+        var sx = SC.clamp(p.x + p.w / 2 + (st - (stakeN - 1) / 2) * 62 + SC.rand(-12, 12), 48, game.room.w * SC.TILE - 48);
+        game.spawnProjectile({
+          x: sx, y: game.room.h * SC.TILE - 120,
+          vx: 0, vy: -260, dmg: 1, type: 'shock', owner: 'enemy',
+          life: 1.5, gravity: 0, w: 14, h: 110,
+          color: this.def && this.def.eye ? this.def.eye : '#d7c98e'
+        });
+        game.burst(sx + 7, game.room.h * SC.TILE - 22, this.def && this.def.eye ? this.def.eye : '#d7c98e', 6, 90);
+      }
+      game.shake(7);
+      game.audio.play('hit');
+    } else if (name === 'nova') {
+      var novaRings = this.phase >= 3 ? 3 : this.phase >= 2 ? 2 : 1;
+      var novaColor = this.def && this.def.eye ? this.def.eye : '#d9b8ff';
+      for (var nr = 0; nr < novaRings; nr++) {
+        var novaN = 10 + nr * 4;
+        for (var ni = 0; ni < novaN; ni++) {
+          var na = (ni / novaN) * Math.PI * 2 + this.anim + nr * 0.18;
+          game.spawnProjectile({
+            x: this.x + this.w / 2, y: this.y + this.h / 2,
+            vx: Math.cos(na) * (145 + nr * 42), vy: Math.sin(na) * (145 + nr * 42),
+            dmg: 1, type: 'void', owner: 'enemy', life: 2.7 + nr * 0.2,
+            w: 10, h: 10, color: novaColor
+          });
+        }
+      }
+      game.shake(6);
+      game.audio.play('spell');
+    } else if (name === 'spiral') {
+      this.spiralA = 0;
+      this.spiralT = 0;
+      game.audio.play('spell');
+    } else if (name === 'seeker') {
+      var seekColor = this.def && this.def.eye ? this.def.eye : '#c96a70';
+      for (var sk = 0; sk < (this.phase >= 3 ? 5 : 3); sk++) {
+        var ska = Math.atan2(p.y + p.h / 2 - (this.y + this.h / 2), p.x + p.w / 2 - (this.x + this.w / 2)) + SC.rand(-0.5, 0.5);
+        game.spawnProjectile({
+          x: this.x + this.w / 2, y: this.y + this.h / 2,
+          vx: Math.cos(ska) * 175, vy: Math.sin(ska) * 175,
+          dmg: 1, type: 'void', owner: 'enemy', life: 4.4,
+          w: 13, h: 13, homing: 1.1, color: seekColor
+        });
+      }
+      game.audio.play('spell');
+    } else if (name === 'summonElite') {
+      var eliteKinds = this.phase >= 3 ? ['hunter', 'oracle', 'wraith'] : this.phase >= 2 ? ['moth', 'wraith'] : ['hunter'];
+      for (var se = 0; se < eliteKinds.length; se++) {
+        game.spawnEnemy({
+          kind: eliteKinds[se],
+          x: this.x + SC.rand(-110, 110), y: this.y - SC.rand(20, 80),
+          hp: 3, damage: 1, soul: 3, geo: 0
+        });
+      }
+      game.audio.play('roar');
+    } else if (name === 'comet') {
+      var cometN = this.phase >= 3 ? 9 : this.phase >= 2 ? 7 : 5;
+      var cometColor = this.def && this.def.eye ? this.def.eye : '#ffb36b';
+      for (var cm = 0; cm < cometN; cm++) {
+        game.spawnProjectile({
+          x: SC.clamp(p.x + SC.rand(-150, 150), 40, game.room.w * SC.TILE - 40), y: -SC.rand(40, 180),
+          vx: SC.rand(-24, 24), vy: SC.rand(90, 170), dmg: 1,
+          type: 'fire', owner: 'enemy', life: 5, gravity: 250,
+          w: 14, h: 16, explode: 1.4, color: cometColor
+        });
+      }
+      game.shake(5);
+      game.audio.play('meteor');
     }
   };
 
@@ -555,6 +1339,23 @@
           this.attack = null;
           this.nextAttack = 0.7;
         }
+      } else if (this.attack === 'spiral') {
+        this.spiralT = (this.spiralT || 0) + dt;
+        this.spiralA = (this.spiralA || 0) + dt * 7.2;
+        if (this.spiralT > 0.1) {
+          this.spiralT = 0;
+          var spiralColor = this.def && this.def.eye ? this.def.eye : '#d9b8ff';
+          for (var spj = 0; spj < 2; spj++) {
+            var spa = this.spiralA + spj * Math.PI;
+            game.spawnProjectile({
+              x: this.x + this.w / 2, y: this.y + this.h / 2,
+              vx: Math.cos(spa) * 225, vy: Math.sin(spa) * 225,
+              dmg: 1, type: 'void', owner: 'enemy', life: 3.1,
+              w: 11, h: 11, color: spiralColor
+            });
+          }
+        }
+        if (this.attackT > 1.5) { this.attack = null; this.vx = 0; }
       } else {
         this.vx = SC.approach(this.vx, 0, 400 * dt);
         if (this.attackT > 0.5) this.attack = null;
@@ -562,6 +1363,251 @@
     }
     Physics.move(this, room, dt);
     if (this.hurtFlash) this.hurtFlash -= dt;
+  };
+
+  Boss.prototype.draw = function (ctx, camera) {
+    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y);
+    if (this.dead) ctx.globalAlpha = SC.clamp(1 - this.deathT / 1.4, 0, 1);
+    if (this.hidden) ctx.globalAlpha *= 0.12;
+    var def = this.def || {};
+    var style = def.shape || (this.kind === 'guardian' ? 'brute' : this.kind === 'warden' ? 'wraith' : 'wraith');
+    var weapon = def.weapon || (this.kind === 'guardian' ? 'chain' : 'void');
+    var col = this.flash > 0 ? SC.PAL.bone : (def.color || (this.kind === 'vacio' ? '#26243b' : '#30323c'));
+    var light = this.flash > 0 ? '#ffffff' : (def.color ? SC.mix(def.color, '#ffffff', 0.28) : '#4b5060');
+    var eye = this.phase >= 2 ? '#ff8d81' : (def.eye || (this.kind === 'vacio' ? '#c8a6ff' : '#e6cf86'));
+    ctx.save();
+    ctx.translate(x + this.w / 2, y + this.h / 2);
+    ctx.scale(this.dir, 1);
+    var breathe = Math.sin(this.anim * 2.2) * 2;
+    var halfW = this.w / 2, halfH = this.h / 2;
+
+    // Ground aura / elemental halo.
+    var aura = ctx.createRadialGradient(0, 4, 4, 0, 4, halfW + 22);
+    aura.addColorStop(0, SC.shade(eye, 0.16 + this.phase * 0.03));
+    aura.addColorStop(1, SC.shade(eye, 0));
+    ctx.fillStyle = aura;
+    ctx.fillRect(-halfW - 26, -halfH - 26, this.w + 52, this.h + 52);
+
+    // Wings / spectral ribbons behind the body.
+    if (style === 'angel' || style === 'bird' || style === 'wraith') {
+      var spread = 1 + Math.sin(this.anim * 2.6) * 0.12;
+      ctx.fillStyle = SC.shade(light, 0.20);
+      ctx.strokeStyle = SC.shade(eye, 0.38);
+      ctx.lineWidth = 1;
+      for (var wgd = -1; wgd <= 1; wgd += 2) {
+        ctx.beginPath();
+        ctx.moveTo(wgd * 6, -halfH + 8);
+        ctx.quadraticCurveTo(wgd * (halfW + 34) * spread, -halfH - 10, wgd * (halfW + 16), halfH * 0.6);
+        ctx.quadraticCurveTo(wgd * (halfW + 20) * spread, halfH * 0.1, wgd * 6, halfH * 0.7);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+    if (style === 'wheel') {
+      ctx.strokeStyle = SC.shade(light, 0.55);
+      ctx.lineWidth = 3;
+      for (var sp = 0; sp < 8; sp++) {
+        var sang = this.anim * 1.4 + sp * Math.PI / 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(sang) * 10, Math.sin(sang) * 10);
+        ctx.lineTo(Math.cos(sang) * (halfW + 12), Math.sin(sang) * (halfH + 6));
+        ctx.stroke();
+      }
+    }
+    if (style === 'worm') {
+      ctx.strokeStyle = SC.shade(col, 0.9);
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      for (var wi = 0; wi <= 8; wi++) {
+        var wx = -halfW - 20 + wi * ((this.w + 40) / 8);
+        var wy = Math.sin(this.anim * 3 + wi * 0.8) * 8;
+        if (wi === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+      }
+      ctx.stroke();
+    }
+    if (style === 'bell') {
+      ctx.fillStyle = SC.shade(col, 0.75);
+      ctx.beginPath();
+      ctx.moveTo(-halfW, halfH);
+      ctx.quadraticCurveTo(-halfW + 2, -halfH - 10, 0, -halfH - 14);
+      ctx.quadraticCurveTo(halfW - 2, -halfH - 10, halfW, halfH);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = SC.shade(eye, 0.4); ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    // Body silhouette.
+    ctx.fillStyle = SC.shade(col, this.dead ? 0.6 : 1);
+    ctx.beginPath();
+    if (style === 'brute' || style === 'beast' || style === 'king') {
+      ctx.ellipse(0, 6 + breathe, halfW + 3, halfH - 2, 0, 0, 6.283);
+    } else if (style === 'insect') {
+      for (var si = 0; si < 3; si++) {
+        ctx.ellipse(-halfW * 0.35 + si * halfW * 0.35, 6 + si * 3, halfW * 0.75, halfH * 0.45, 0, 0, 6.283);
+      }
+    } else if (style === 'crystal') {
+      ctx.moveTo(-halfW, 0); ctx.lineTo(-halfW * 0.35, -halfH - 4);
+      ctx.lineTo(halfW * 0.4, -halfH); ctx.lineTo(halfW, 2);
+      ctx.lineTo(halfW * 0.25, halfH + 2); ctx.lineTo(-halfW * 0.4, halfH);
+      ctx.closePath();
+    } else if (style === 'worm' || style === 'bell') {
+      ctx.ellipse(0, 6, halfW * 0.7, halfH - 2, 0, 0, 6.283);
+    } else {
+      ctx.ellipse(0, 6 + breathe, halfW, halfH - 4, 0, 0, 6.283);
+    }
+    ctx.fill();
+
+    // Head / hood plate.
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    if (style === 'angel' || style === 'king') {
+      ctx.ellipse(0, -halfH + 9 + breathe, halfW - 4, 10, 0, Math.PI, 0);
+    } else if (style === 'brute' || style === 'beast') {
+      ctx.ellipse(0, -halfH + 11 + breathe, halfW - 2, 12, 0, Math.PI, 0);
+    } else {
+      ctx.ellipse(0, -halfH + 9 + breathe, halfW - 5, 9, 0, Math.PI, 0);
+    }
+    ctx.fill();
+
+    // Crowns, horns, tusks and masks.
+    if (style === 'king') {
+      ctx.fillStyle = '#e0b661';
+      for (var ck = -2; ck <= 2; ck++) {
+        ctx.beginPath();
+        ctx.moveTo(ck * 8 - 3, -halfH + 2);
+        ctx.lineTo(ck * 8, -halfH - 13 - Math.abs(ck) * 2);
+        ctx.lineTo(ck * 8 + 3, -halfH + 2);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    if (style === 'beast') {
+      ctx.fillStyle = SC.shade(col, 0.8);
+      for (var hk = -1; hk <= 1; hk += 2) {
+        ctx.beginPath();
+        ctx.moveTo(hk * (halfW - 8), -halfH + 6);
+        ctx.lineTo(hk * (halfW + 12), -halfH - 14);
+        ctx.lineTo(hk * (halfW - 2), -halfH + 14);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    if (style === 'angel') {
+      ctx.fillStyle = SC.shade(eye, 0.85);
+      ctx.beginPath(); ctx.arc(0, -halfH - 4, 7, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = SC.shade(eye, 0.5); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, -halfH - 4, 12 + Math.sin(this.anim * 3) * 2, 0, 6.283); ctx.stroke();
+    }
+    if (style === 'crystal') {
+      ctx.strokeStyle = SC.shade(eye, 0.5); ctx.lineWidth = 2;
+      for (var cr = 0; cr < 4; cr++) {
+        var cra = -0.9 + cr * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(cra) * (halfW + 14), Math.sin(cra) * (halfH + 8));
+        ctx.stroke();
+      }
+    }
+
+    // Eyes.
+    ctx.fillStyle = eye;
+    ctx.shadowColor = eye; ctx.shadowBlur = 14 + this.phase * 3;
+    ctx.fillRect(4, -halfH + 7 + breathe, 7, 3);
+    ctx.fillRect(-11, -halfH + 7 + breathe, 7, 3);
+    if (this.phase >= 2) {
+      ctx.fillRect(1, -halfH + 13 + breathe, 5, 2);
+      ctx.fillRect(-6, -halfH + 13 + breathe, 5, 2);
+    }
+    ctx.shadowBlur = 0;
+
+    // Chest sigil, phase dependent.
+    ctx.strokeStyle = SC.shade(eye, 0.55 + Math.sin(this.anim * 4) * 0.2);
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 4, 7 + this.phase * 2, 0, 6.283); ctx.stroke();
+
+    // Weapons.
+    ctx.save();
+    var swing = this.attack ? Math.sin(this.attackT * 9) * 0.35 : Math.sin(this.anim * 1.6) * 0.06;
+    ctx.translate(halfW - 2, 0);
+    ctx.rotate(swing);
+    if (weapon === 'trident') {
+      ctx.strokeStyle = '#58c7d6'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(24, 0); ctx.stroke();
+      for (var tp = -1; tp <= 1; tp++) {
+        ctx.beginPath(); ctx.moveTo(20, tp * 5); ctx.lineTo(31, tp * 9); ctx.stroke();
+      }
+    } else if (weapon === 'hammer') {
+      ctx.fillStyle = '#8a7358'; ctx.fillRect(0, -3, 18, 6);
+      ctx.fillStyle = '#b8a888'; ctx.fillRect(16, -11, 11, 22);
+    } else if (weapon === 'flameblade' || weapon === 'crownblade' || weapon === 'scythe') {
+      ctx.fillStyle = weapon === 'flameblade' ? '#ff9d5a' : weapon === 'crownblade' ? '#e0b661' : '#9aa3b4';
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(0, -3); ctx.lineTo(34, -12); ctx.lineTo(28, 2); ctx.lineTo(0, 4);
+      ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#3a3028'; ctx.fillRect(-3, -3, 5, 8);
+    } else if (weapon === 'spear' || weapon === 'needle') {
+      ctx.strokeStyle = weapon === 'spear' ? '#e6f2ff' : '#c8a6e8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(38, -6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(38, -6); ctx.lineTo(30, -10); ctx.lineTo(31, -2); ctx.closePath(); ctx.fillStyle = ctx.strokeStyle; ctx.fill();
+    } else if (weapon === 'chain') {
+      ctx.strokeStyle = '#6a6f7c'; ctx.lineWidth = 3;
+      for (var ch = 0; ch < 5; ch++) {
+        ctx.beginPath(); ctx.arc(6 + ch * 7, Math.sin(this.anim * 3 + ch) * 3, 4, 0, 6.283); ctx.stroke();
+      }
+    } else if (weapon === 'staff') {
+      ctx.strokeStyle = '#9d8c58'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(18, -18); ctx.stroke();
+      ctx.fillStyle = eye; ctx.shadowColor = eye; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(18, -18, 4, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (weapon === 'shield') {
+      ctx.fillStyle = '#6a6f7c';
+      ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(13, -8); ctx.lineTo(11, 12); ctx.lineTo(0, 16); ctx.lineTo(-11, 12); ctx.lineTo(-13, -8); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = SC.shade(eye, 0.5); ctx.lineWidth = 2; ctx.stroke();
+    } else if (weapon === 'talons' || weapon === 'tusks') {
+      ctx.strokeStyle = weapon === 'talons' ? '#e6f2ff' : '#d7c98e'; ctx.lineWidth = 3;
+      for (var cl = -1; cl <= 1; cl++) {
+        ctx.beginPath(); ctx.moveTo(0, cl * 5); ctx.lineTo(16, cl * 9 + 3); ctx.stroke();
+      }
+    } else if (weapon === 'breath' || weapon === 'sun') {
+      ctx.fillStyle = SC.shade(eye, 0.4);
+      ctx.beginPath(); ctx.arc(18, -4, 9 + Math.sin(this.anim * 5) * 2, 0, 6.283); ctx.fill();
+    } else if (weapon === 'mirror') {
+      ctx.fillStyle = '#b7ccdd';
+      ctx.beginPath(); ctx.ellipse(12, -6, 7, 12, 0.3, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = '#e0b661'; ctx.lineWidth = 2; ctx.stroke();
+    } else if (weapon === 'book') {
+      ctx.fillStyle = '#b8a888'; ctx.fillRect(0, -8, 16, 16);
+      ctx.strokeStyle = '#6a5a3e'; ctx.lineWidth = 1; ctx.strokeRect(1, -7, 14, 14);
+    } else if (weapon === 'bell') {
+      ctx.fillStyle = '#c8b389';
+      ctx.beginPath(); ctx.arc(14, -2, 8, Math.PI, 0); ctx.lineTo(22, 6); ctx.lineTo(6, 6); ctx.closePath(); ctx.fill();
+    } else if (weapon === 'void') {
+      ctx.strokeStyle = SC.shade(eye, 0.6); ctx.lineWidth = 2;
+      for (var vr = 0; vr < 3; vr++) {
+        ctx.beginPath(); ctx.arc(12, 0, 6 + vr * 5 + Math.sin(this.anim * 2 + vr) * 2, 0, 6.283); ctx.stroke();
+      }
+    } else {
+      ctx.strokeStyle = SC.shade(eye, 0.65); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(22, 8); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Shield bubble.
+    if (this.shieldT > 0) {
+      ctx.strokeStyle = SC.shade(eye, 0.55 + Math.sin(this.anim * 12) * 0.2); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, halfW + 14, 0, 6.283); ctx.stroke();
+      ctx.fillStyle = SC.shade(eye, 0.06);
+      ctx.beginPath(); ctx.arc(0, 0, halfW + 14, 0, 6.283); ctx.fill();
+    }
+    if (this.phase >= 2 && !this.dead) {
+      ctx.strokeStyle = SC.shade('#ff8d81', 0.18 + Math.sin(this.anim * 3) * 0.07);
+      ctx.lineWidth = 2;
+      for (var pr = 0; pr < 3; pr++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, halfW + 6 + pr * 5 + Math.sin(this.anim * 2 + pr) * 2, 0, 6.283);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
   };
 
   function Projectile(o) {
@@ -584,15 +1630,19 @@
     this.age += dt;
     this.life -= dt;
     if (this.life <= 0) { this.dead = true; return; }
-    if (this.homing > 0 && this.owner === 'player') {
+    if (this.homing > 0) {
       var best = null, bestD = 300 * 300;
-      var list = game.enemies.concat(game.bosses);
-      for (var ti = 0; ti < list.length; ti++) {
-        var cand = list[ti];
-        if (cand.dead || cand.intro > 0) continue;
-        var dd = (cand.x + cand.w / 2 - this.x) * (cand.x + cand.w / 2 - this.x) +
-          (cand.y + cand.h / 2 - this.y) * (cand.y + cand.h / 2 - this.y);
-        if (dd < bestD) { bestD = dd; best = cand; }
+      if (this.owner === 'player') {
+        var list = game.enemies.concat(game.bosses);
+        for (var ti = 0; ti < list.length; ti++) {
+          var cand = list[ti];
+          if (cand.dead || cand.intro > 0) continue;
+          var dd = (cand.x + cand.w / 2 - this.x) * (cand.x + cand.w / 2 - this.x) +
+            (cand.y + cand.h / 2 - this.y) * (cand.y + cand.h / 2 - this.y);
+          if (dd < bestD) { bestD = dd; best = cand; }
+        }
+      } else if (game.player && !game.player.dead) {
+        best = game.player;
       }
       if (best) {
         var speed = Math.hypot(this.vx, this.vy) || 1;
@@ -606,8 +1656,9 @@
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     var room = game.room;
-    for (var i = 0; i < room.solids.length; i++) {
-      if (SC.overlap(this, room.solids[i])) {
+    var solids = (room.movers && room.movers.length) ? room.solids.concat(room.movers) : room.solids;
+    for (var i = 0; i < solids.length; i++) {
+      if (SC.overlap(this, solids[i])) {
         this.dead = true;
         game.burst(this.x + 7, this.y + 7, this.type === 'acid' ? '#8ec47b' : '#a6a4d8', 5, 70);
         return;
@@ -615,6 +1666,17 @@
     }
     if (this.x < -40 || this.x > room.w * SC.TILE + 40 || this.y < -60 || this.y > room.h * SC.TILE + 60) this.dead = true;
   };
+  Projectile.prototype.draw = function (ctx, camera) {
+    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y);
+    var color = this.color || (this.type === 'acid' ? '#9bcf87' : this.type === 'shock' ? '#e0b661' : this.type === 'nail' ? '#d8d2c0' : '#a493d8');
+    ctx.save();
+    ctx.fillStyle = SC.shade(color, 0.22);
+    ctx.beginPath(); ctx.arc(x + this.w / 2, y + this.h / 2, this.w * 0.95, 0, 6.283); ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.ellipse(x + this.w / 2, y + this.h / 2, this.w / 2, this.h / 2, Math.atan2(this.vy, this.vx), 0, 6.283); ctx.fill();
+    ctx.restore();
+  };
+
   function Particle(o) {
     this.x = o.x; this.y = o.y;
     this.vx = o.vx || 0; this.vy = o.vy || 0;
@@ -633,6 +1695,15 @@
     this.x += this.vx * dt;
     this.y += this.vy * dt;
   };
+  Particle.prototype.draw = function (ctx, camera) {
+    var a = SC.clamp(this.life / this.maxLife, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = this.color;
+    var s = this.size * (0.5 + a * 0.5);
+    ctx.fillRect(Math.round(this.x - camera.x - s / 2), Math.round(this.y - camera.y - s / 2), s, s);
+    ctx.globalAlpha = 1;
+  };
+
   function Pickup(o) {
     this.x = o.x; this.y = o.y;
     this.type = o.type; this.amount = o.amount || 0;
@@ -641,6 +1712,29 @@
     this.w = 24; this.h = 24;
   }
   Pickup.prototype.update = function (dt) { this.t += dt; };
+  Pickup.prototype.draw = function (ctx, camera) {
+    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y + Math.sin(this.t * 2.4) * 4);
+    ctx.save();
+    var glow = this.type === 'geo' ? SC.PAL.gold : this.type.indexOf('charm') === 0 ? SC.PAL.violet : SC.PAL.pale;
+    ctx.shadowColor = glow; ctx.shadowBlur = 18;
+    ctx.fillStyle = SC.shade(glow, 0.9);
+    if (this.type === 'geo') {
+      ctx.beginPath();
+      ctx.moveTo(x, y - 8); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 8); ctx.lineTo(x - 8, y);
+      ctx.closePath(); ctx.fill();
+    } else if (this.type.indexOf('charm') === 0) {
+      ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.283); ctx.fill();
+      ctx.fillStyle = SC.PAL.ink; ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.283); ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(x, y - 11); ctx.lineTo(x + 9, y + 5); ctx.lineTo(x, y + 11); ctx.lineTo(x - 9, y + 5);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#0d1219';
+      ctx.beginPath(); ctx.arc(x, y + 1, 3, 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
+  };
+
   function Shade(o) {
     Enemy.call(this, { x: o.x, y: o.y, w: 22, h: 34, kind: 'shade', hp: 4, geo: 0, soul: 0 });
     this.geo = o.geo || 0;
@@ -657,6 +1751,19 @@
     if (this.onGround && Math.abs(p.y - this.y) < 60 && this.age % 1.4 < dt) this.vy = -260;
     Physics.move(this, game.room, dt);
   };
+  Shade.prototype.draw = function (ctx, camera) {
+    var x = Math.round(this.x - camera.x), y = Math.round(this.y - camera.y);
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = '#111426';
+    ctx.shadowColor = '#6b63b5'; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.ellipse(x + 11, y + 18, 11, 16, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#a89be0';
+    ctx.fillRect(x + 12, y + 9, 4, 3);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  };
+
   SC.Entities = {
     Actor: Actor, Enemy: Enemy, Boss: Boss, Projectile: Projectile,
     Particle: Particle, Pickup: Pickup, Shade: Shade
