@@ -341,6 +341,185 @@
     eye(ctx, 15, 1, 2, 2, e.windup > 0 ? '#ff6a5a' : '#8ff0d0');
   };
 
+
+  // ---------- Los tres enemigos con fases: caballero hueco, sirena y zarza ----------
+
+  ENEMY_DRAW.knight = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, i;
+    var ph = e.phase || 1, p2 = ph > 1;
+    var charge = e.chargeT > 0, wind = e.windup > 0, leap = e.special === 'leap', up = e.special === 'up';
+    var moving = Math.abs(e.vx) > 20 && e.onGround;
+    var step = moving ? Math.sin(t * 13) * 4 : 0;
+    var steel = c || (p2 ? '#4a4852' : '#5a5f6e'), dark = c || '#23252d', trim = c || '#e0b661';
+    var glowc = p2 ? '#ff7a4a' : '#9fb4ff';
+    shadow(ctx, 17, 20);
+    if (charge) { ctx.translate(3, 0); ctx.rotate(0.16); }
+    if (leap) ctx.rotate(-0.12);
+    // Capa hecha jirones
+    var sway = charge ? 14 : 5 + Math.sin(t * 3) * 2;
+    ctx.fillStyle = c || (p2 ? '#5a1f26' : '#3a3150');
+    ctx.beginPath(); ctx.moveTo(-5, -12); ctx.lineTo(-10 - sway, 8); ctx.lineTo(-8 - sway, 14 + Math.sin(t * 4) * 2);
+    ctx.lineTo(-13 - sway * 0.6, 19); ctx.lineTo(-3, 12); ctx.closePath(); ctx.fill();
+    // Piernas con grebas
+    for (i = -1; i <= 1; i += 2) {
+      var st = i * step * (leap ? 0 : 1);
+      G.line(ctx, [i * 4, 6, i * 4 + st, 13, i * 4 + st * 1.3, 19], dark, 5.5);
+      G.line(ctx, [i * 4 + st * 0.2, 8, i * 4 + st, 14], steel, 3.4);
+      G.poly(ctx, [i * 4 + st * 1.3 - 4, 17, i * 4 + st * 1.3 + 7, 17, i * 4 + st * 1.3 + 8, 20, i * 4 + st * 1.3 - 4, 20], dark);
+    }
+    // Torso: peto con ribetes y cinturón
+    G.poly(ctx, [-9, -12, 9, -12, 10, 4, 6, 9, -6, 9, -10, 4], steel);
+    G.poly(ctx, [-9, -12, 0, -9, 9, -12, 9, -14, -9, -14], trim);
+    G.line(ctx, [0, -9, 0, 8], dark, 1.4);
+    G.line(ctx, [-9, 3, 9, 3], trim, 2);
+    G.circle(ctx, 0, 3, 2.2, c || (p2 ? '#ff9a5a' : '#bcd0ff'));
+    if (p2) {
+      G.line(ctx, [-5, -8, -2, -2, -5, 4], '#ff8a4a', 1.2);
+      G.line(ctx, [5, -6, 3, 0, 6, 6], '#ff8a4a', 1.2);
+      G.glow(ctx, 0, -2, 14, '#ff6a3a', 0.35 + Math.sin(t * 6) * 0.1);
+    }
+    // Hombreras
+    G.ellipse(ctx, -9, -11, 5.5, 4.2, steel); G.ellipse(ctx, 9, -11, 5.5, 4.2, steel);
+    G.ring(ctx, 9, -11, 5, trim, 1, -2.8, -0.3);
+    // Espada: alzada al cargar, atrás en guardia
+    var sa = wind ? -2.1 : up ? -1.5 : charge ? 0.1 : -0.9 + Math.sin(t * 2) * 0.05;
+    ctx.save(); ctx.translate(-6, -3); ctx.rotate(sa);
+    G.line(ctx, [0, 0, 8, 0], '#5a3d2a', 3.2);
+    G.line(ctx, [8, -5, 8, 5], trim, 2.6);
+    G.poly(ctx, [9, -2.6, 30, -2, 36, 0, 30, 2, 9, 2.6], c || '#cfd6e4');
+    G.line(ctx, [10, 0, 33, 0], '#ffffff', 0.9);
+    if (wind || charge) G.glow(ctx, 26, 0, 16, p2 ? '#ff8a4a' : '#ffd27a', 0.6);
+    ctx.restore();
+    // Yelmo con cresta y visera
+    G.poly(ctx, [-6, -13, -6, -22, 0, -26, 6, -22, 6, -13], steel);
+    G.poly(ctx, [-6, -22, 0, -26, 6, -22, 4, -22, 0, -24, -4, -22], trim);
+    var plume = Math.sin(t * 5) * 2;
+    G.poly(ctx, [-1, -26, -7 - plume - (charge ? 6 : 0), -33, -3, -29, 4, -34 + plume, 3, -26], c || (p2 ? '#ff6a3a' : '#7a5ac0'));
+    G.line(ctx, [1, -22, 9, -21], dark, 3);
+    var ec = wind || charge ? '#ffd27a' : glowc;
+    G.glow(ctx, 6, -21, 7, ec, 0.7);
+    G.line(ctx, [3, -21, 9, -20.6], ec, 1.6);
+    if (p2) { G.line(ctx, [-3, -25, -1, -19, -4, -15], '#ff8a4a', 1.1); }
+    // Escudo torre
+    var by = Math.sin(t * 3) * 0.8;
+    ctx.fillStyle = c || (p2 ? '#3a3640' : '#42485a');
+    ctx.beginPath(); ctx.moveTo(10, -16 + by); ctx.lineTo(24, -12 + by); ctx.lineTo(24, 6 + by); ctx.lineTo(17, 15 + by); ctx.lineTo(10, 8 + by); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = charge || wind ? '#ffd27a' : trim; ctx.lineWidth = 1.6; ctx.stroke();
+    G.line(ctx, [17, -13 + by, 17, 12 + by], 'rgba(224,182,97,0.55)', 1);
+    G.line(ctx, [11, -2 + by, 24, -2 + by], 'rgba(224,182,97,0.55)', 1);
+    G.circle(ctx, 17, -2 + by, 2.6, trim);
+    if (p2) { G.line(ctx, [13, -12 + by, 18, -4 + by, 14, 4 + by], '#ff8a4a', 1.3); G.poly(ctx, [24, -12 + by, 24, -6 + by, 20, -9 + by], 'rgba(0,0,0,0.6)'); }
+    if (e.recover > 0) {   // aturdido tras el golpe: chispas
+      for (i = 0; i < 3; i++) G.circle(ctx, Math.sin(t * 9 + i * 2) * 10, -30 + Math.cos(t * 7 + i) * 3, 1.6, '#ffe28a');
+    }
+  };
+
+  ENEMY_DRAW.siren = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, i;
+    var ph = e.phase || 1, p2 = ph > 1;
+    var singing = e.telegraph > 0;
+    var tint = p2 ? '#d9b8ff' : '#9fe6f0', body = c || (p2 ? '#6a58a8' : '#4e8aa8');
+    ctx.translate(0, Math.sin(t * 3) * 2);
+    // Alas de vidrio
+    for (var s = -1; s <= 1; s += 2) {
+      var fl = Math.sin(t * 5 + s) * 3 + (singing ? 6 : 0);
+      G.poly(ctx, [s * 4, -4, s * 16, -14 - fl, s * 27, -8 - fl, s * 20, -3, s * 24, 4 - fl * 0.5, s * 9, 1], 'rgba(170,230,245,0.35)');
+      G.line(ctx, [s * 4, -4, s * 16, -14 - fl, s * 27, -8 - fl, s * 24, 4 - fl * 0.5], c || tint, 1.1);
+      G.line(ctx, [s * 5, -3, s * 20, -3], 'rgba(255,255,255,0.35)', 0.8);
+    }
+    // Velo inferior que se deshace en hebras
+    for (i = -2; i <= 2; i++) {
+      var w = Math.sin(t * 4 + i) * 3;
+      G.line(ctx, [i * 3, 6, i * 4 + w, 13, i * 5 - w, 20 + (i % 2) * 3], 'rgba(150,215,240,0.6)', 2.4 - Math.abs(i) * 0.4);
+    }
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.moveTo(-7, -4); ctx.quadraticCurveTo(-9, 6, -3, 14); ctx.lineTo(3, 14); ctx.quadraticCurveTo(9, 6, 7, -4); ctx.closePath(); ctx.fill();
+    G.poly(ctx, [-5, -3, 0, 1, 5, -3, 0, 8], c || '#bfe8f4');
+    G.circle(ctx, 0, 1, 2, c || tint);
+    G.glow(ctx, 0, 1, 12, tint, 0.45 + (singing ? 0.4 : 0));
+    // Cabeza, cabello de cristal y corona
+    G.circle(ctx, 0, -10, 6, c || '#dfeaf0');
+    for (i = -2; i <= 2; i++) {
+      var hl = 9 + (i % 2 ? 3 : 0) + Math.sin(t * 3 + i) * 1.2;
+      G.poly(ctx, [i * 2.6 - 2, -14, i * 3.4, -14 - hl, i * 2.6 + 2, -14], c || (Math.abs(i) === 2 ? '#8fd4ea' : '#cdf4ff'));
+    }
+    G.ring(ctx, 0, -22, 9, 'rgba(255,255,255,' + (0.35 + Math.sin(t * 4) * 0.1) + ')', 1, 0, TAU);
+    // Rostro: ojos cerrados y boca que canta
+    G.line(ctx, [-3.4, -10.5, -1, -9.8], '#2a3a4a', 1.2); G.line(ctx, [1.4, -9.8, 4, -10.5], '#2a3a4a', 1.2);
+    if (singing) { G.ellipse(ctx, 0.4, -6.6, 1.8, 2.6 + Math.sin(t * 30), '#3a1f40'); G.glow(ctx, 0, -6.6, 10, tint, 0.8); }
+    else G.line(ctx, [-1.4, -6.6, 2, -6.6], '#3a5060', 1);
+    // Cristales que orbitan (más en fase 2)
+    var n = p2 ? 4 : 2;
+    for (i = 0; i < n; i++) {
+      var a = t * (p2 ? 2.2 : 1.4) + i * TAU / n;
+      var ox = Math.cos(a) * 21, oy = Math.sin(a) * 8 - 2;
+      G.glow(ctx, ox, oy, 7, tint, 0.6);
+      G.poly(ctx, [ox, oy - 5, ox + 3, oy, ox, oy + 5, ox - 3, oy], c || tint);
+    }
+    if (e.special === 'rain' && singing) G.glow(ctx, 0, -28, 14, '#d9b8ff', 0.9);
+  };
+
+  ENEMY_DRAW.thorn = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, i;
+    var ph = e.phase || 1;
+    if (e.burrow > 0) {   // enterrada: solo un montículo que tiembla
+      var shake = Math.sin(t * 50) * 1.2;
+      G.ellipse(ctx, shake, 17, 17, 5, 'rgba(40,30,20,0.9)');
+      for (i = -2; i <= 2; i++) G.poly(ctx, [i * 6 - 2 + shake, 17, i * 6 + shake, 10 - Math.abs(i) * 1.5, i * 6 + 2 + shake, 17], '#5a7a44');
+      return;
+    }
+    var rise = e.rise > 0 ? e.rise / 0.4 : 0;
+    ctx.translate(0, rise * 14);
+    var sing = e.telegraph > 0 || e.rootT > 0;
+    var bark = c || (ph > 2 ? '#4a2c2c' : ph > 1 ? '#4a3a2a' : '#3e4a30');
+    var leaf = c || (ph > 2 ? '#9a4a3a' : ph > 1 ? '#7f9a4a' : '#6f9a5a');
+    var glowc = ph > 2 ? '#ff6a5a' : ph > 1 ? '#e8d070' : '#b6e880';
+    var breathe = Math.sin(t * 2.4) * 1.2;
+    shadow(ctx, 18, 18);
+    // Raíces que agarran el suelo
+    for (i = -3; i <= 3; i++) {
+      var rw = Math.sin(t * 2 + i) * 1.4;
+      G.line(ctx, [i * 3, 10, i * 7 + rw, 15, i * 9 + rw * 1.5, 18], bark, 3.2 - Math.abs(i) * 0.3);
+    }
+    // Tronco retorcido con corteza
+    ctx.fillStyle = bark;
+    ctx.beginPath(); ctx.moveTo(-11, 14); ctx.quadraticCurveTo(-15, -2, -7, -10 - breathe);
+    ctx.quadraticCurveTo(0, -14, 7, -10 - breathe); ctx.quadraticCurveTo(15, -2, 11, 14); ctx.closePath(); ctx.fill();
+    for (i = -1; i <= 1; i++) G.line(ctx, [i * 5, -6, i * 6 + 1, 0, i * 5 - 1, 10], 'rgba(0,0,0,0.35)', 1.2);
+    // Vetas que brillan según la fase
+    G.line(ctx, [-6, 10, -4, 2, -7, -6], glowc, 1.2);
+    G.line(ctx, [6, 11, 4, 3, 7, -5], glowc, 1.2);
+    G.glow(ctx, 0, 0, 20, glowc, 0.18 + (sing ? 0.3 : 0));
+    // Brazos de zarza con espinas
+    for (var s = -1; s <= 1; s += 2) {
+      var sw = Math.sin(t * 3 + s) * 3 + (sing ? -6 : 0);
+      G.line(ctx, [s * 10, -2, s * 19, -8 + sw, s * 25, -2 + sw * 1.4], bark, 4);
+      for (i = 0; i < 3; i++) G.poly(ctx, [s * (14 + i * 4), -6 + sw * (0.4 + i * 0.3), s * (15 + i * 4), -12 + sw * (0.4 + i * 0.3), s * (17 + i * 4), -6 + sw * (0.4 + i * 0.3)], c || '#cdd9a0');
+    }
+    // Cara hueca
+    G.ellipse(ctx, 0, -4, 8, 8, c || '#1c2218');
+    var ecol = sing ? '#ffffff' : glowc;
+    eye(ctx, -3, -6, 1.8, 2.4, ecol); eye(ctx, 4, -6, 1.8, 2.4, ecol);
+    if (sing) G.ellipse(ctx, 0.5, 0, 2.4, 3 + Math.sin(t * 25), '#0a0e08');
+    else G.line(ctx, [-3, 0, -1, 1.4, 1, 0.4, 3, 1.6, 5, 0], '#5a6a40', 1.1);
+    // Corona de espinas y flor (se abre al avanzar de fase)
+    for (i = -3; i <= 3; i++) {
+      var hh = 8 + (i % 2 ? 3 : 0) + (sing ? 3 : 0);
+      G.poly(ctx, [i * 3.2 - 2, -11 - breathe, i * 3.6, -11 - hh - breathe, i * 3.2 + 2, -11 - breathe], c || '#cdd9a0');
+    }
+    var open = ph > 2 ? 1 : ph > 1 ? 0.6 : 0.2;
+    for (i = 0; i < 5; i++) {
+      var pa = -1.57 + (i - 2) * (0.35 + open * 0.3);
+      G.poly(ctx, [Math.cos(pa) * 3, -17 + Math.sin(pa) * 2, Math.cos(pa) * (5 + open * 7), -17 + Math.sin(pa) * (6 + open * 8), Math.cos(pa + 0.3) * 4, -16], c || (ph > 2 ? '#e0504a' : ph > 1 ? '#e8c050' : '#a8d070'));
+    }
+    G.circle(ctx, 0, -16, 2.6, c || '#f6e8a0');
+    // Semillas flotando
+    for (i = 0; i < (ph > 1 ? 4 : 2); i++) {
+      var d = (t * 0.45 + i * 0.27) % 1;
+      G.circle(ctx, Math.sin(i * 2.7 + t) * 16, 8 - d * 38, 1.4 * (1 - d) + 0.5, glowc);
+    }
+  };
+
   // Adorno según la región, para que cada zona tenga sus propias variantes.
   function regionTrait(ctx, e, zone, t) {
     var i, d;
@@ -371,7 +550,7 @@
     ctx.translate(x, y);
     ctx.scale(this.dir, 1);
     if (this.stun > 0) ctx.rotate(Math.sin(this.age * 60) * 0.12);
-    var elite = this.maxHp >= 4;
+    var elite = (this.kind === 'knight' || this.kind === 'siren' || this.kind === 'thorn') ? !!this.elite : this.maxHp >= 4;
     if (elite) {
       ctx.scale(1.14, 1.14);
       G.glow(ctx, 0, 0, this.w * 1.2, '#ffd27a', 0.3 + Math.sin(this.age * 4) * 0.08);
@@ -383,6 +562,23 @@
     if (room) regionTrait(ctx, this, room.zone, this.age + this.baseX);
     if (elite) G.poly(ctx, [-7, -this.h * 0.72, -8, -this.h * 0.72 - 8, -3, -this.h * 0.72 - 4, 0, -this.h * 0.72 - 10, 3, -this.h * 0.72 - 4, 8, -this.h * 0.72 - 8, 7, -this.h * 0.72], '#ffd27a');
     ctx.restore();
+    // Marcas de ataque en el suelo y aura de cambio de fase
+    if (this.rootT > 0) {
+      var rx = this.rootX - camera.x, ry = this.rootY - camera.y, k = 1 - this.rootT / 0.75;
+      G.glow(ctx, rx, ry, 30 + k * 14, '#c0d88a', 0.35 + k * 0.5);
+      for (var rq = -1; rq <= 1; rq++) G.poly(ctx, [rx + rq * 26 - 4, ry, rx + rq * 26, ry - 6 - k * 10, rx + rq * 26 + 4, ry], '#c0d88a');
+    }
+    if (this.kind === 'siren' && this.special === 'rain' && this.telegraph > 0) {
+      var sx2 = this.rootX - camera.x;
+      var sg = ctx.createLinearGradient(0, 0, 0, SC.VIEW_H);
+      sg.addColorStop(0, 'rgba(217,184,255,0)'); sg.addColorStop(1, 'rgba(217,184,255,0.35)');
+      ctx.fillStyle = sg; ctx.fillRect(sx2 - 34, 0, 68, SC.VIEW_H);
+    }
+    if (this.phaseFx > 0) {
+      var pk = 1 - this.phaseFx;
+      G.ring(ctx, x, y, 18 + pk * 70, 'rgba(255,210,122,' + (1 - pk) + ')', 3);
+      G.glow(ctx, x, y, 50, '#ffd27a', 0.6 * (1 - pk));
+    }
     // Aviso antes de un ataque especial
     if (this.windup > 0) {
       var wy = y - this.h / 2 - 20;
@@ -393,6 +589,11 @@
       for (var i = 0; i < 3; i++) {
         var a = this.age * 7 + i * TAU / 3;
         G.circle(ctx, x + Math.cos(a) * 11, y - 18 + Math.sin(a) * 3, 2, '#ffe28a');
+      }
+    }
+    if (this.phaseMax > 1 && this.burrow <= 0) {
+      for (var pp = 0; pp < this.phaseMax; pp++) {
+        G.circle(ctx, x + (pp - (this.phaseMax - 1) / 2) * 7, y - this.h / 2 - 18, 2.1, pp < this.phase ? '#ffd27a' : 'rgba(255,255,255,0.22)');
       }
     }
     if (this.hp < this.maxHp && this.maxHp > 1) {

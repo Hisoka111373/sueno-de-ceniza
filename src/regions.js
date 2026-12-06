@@ -7,6 +7,7 @@
 
   SC.ENEMY_SIZE = {
     spitter: [24, 22], wisp: [24, 22], sentinel: [30, 28],
+    knight: [36, 40], siren: [30, 30], thorn: [36, 36],
     brasa: [26, 22], arquero: [22, 32], murcielago: [24, 20], escarabajo: [34, 24]
   };
 

@@ -1364,7 +1364,7 @@
         this.audio.play('enemyDie');
         this.audio.play('geo');
         this.enemies.splice(i, 1);
-      } else if (SC.overlap(p.box(), e.box())) {
+      } else if (!(e.burrow > 0) && SC.overlap(p.box(), e.box())) {
         if (p.damage(e.contactDamage, e.x + e.w / 2)) this.shake(6);
       }
     }

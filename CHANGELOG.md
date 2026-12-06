@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## 0.6 — Caballero, Sirena y Zarza con fases
+
+- **Tres enemigos con IA rehecha y fases:** el **Caballero hueco** (2 fases), la **Sirena de cristal** (2 fases) y la **Zarza** (3 fases). Cada cambio de fase llega con aura, onda, sacudida y rugido, y los puntos de fase se ven sobre el enemigo.
+- **Caballero:** esquiva si le atacas de cerca y contraataca, castiga con un tajo ascendente si saltas encima, lanza su escudo a distancia; en la fase 2 rompe su coraza y encadena dos embestidas o salta con ondas sísmicas.
+- **Sirena:** apunta adelantándose a tu movimiento, huye por teletransporte si te acercas, y alterna abanico de notas y lluvia marcada en el suelo; en la fase 2 añade un anillo de notas y más densidad.
+- **Zarza:** fase 2, raíces que brotan bajo tus pies tras una marca; fase 3, se entierra, reaparece a tu lado, siembra brotes y lanza espinas en espiral.
+- **Dibujo nuevo** de los tres, con detalles que cambian según la fase (grietas incandescentes, cristales orbitando, flor que se abre).
+- **Aparecen por la historia:** Caballero en Sendero Verde, Cruce y Niebla; Sirena en Cripta, Minas y Cima; Zarza en Archivo, Fortaleza y Trono. En la Cripta del Alba Rota se mezclan.
+- **APK 0.6:** `juego/SuenoDeCeniza-v0.6.apk` (`versionCode 6`).
+
 ## 0.5 — Gráficos nuevos, protagonista rehecho y regiones ocultas
 
 - **Unión de ramas:** esta versión integra la v0.4 (Cripta del Alba Rota, élites, `src/fx.js`) con la capa gráfica nueva, sin perder nada de ninguna.

@@ -334,7 +334,7 @@
       enemies: [
         { type: 'hopper', x: 18, y: 20, hp: 2, soul: 2, geo: 10 },
         { type: 'wisp', x: 42, y: 8, hp: 2, soul: 2, geo: 14 },
-        { type: 'thorn', x: 36, y: 20, hp: 4, soul: 3, geo: 22 }
+        { type: 'knight', x: 34, y: 20, hp: 4, damage: 1, soul: 3, geo: 22 }
       ],
       pickups: [{ type: 'geo', amount: 70, x: 12, y: 10 }, { type: 'soul', x: 34, y: 8 }]
     },
@@ -350,13 +350,15 @@
       oneway: [[10, 10, 5, 1], [32, 7, 5, 1]],
       enemies: [
         { type: 'sentinel', x: 44, y: 20, hp: 3, soul: 2, geo: 18 },
+        { type: 'knight', x: 26, y: 20, hp: 5, damage: 2, soul: 3, geo: 24 },
         { type: 'flyer', x: 16, y: 7, hp: 2, geo: 12 }
       ],
       pickups: [{ type: 'soul', x: 12, y: 8 }, { type: 'geo', amount: 90, x: 34, y: 5 }]
     },
     niebla: {
       oneway: [[14, 11, 6, 1], [30, 13, 5, 1]],
-      enemies: [{ type: 'wisp', x: 20, y: 8, hp: 2, soul: 2, geo: 14 }],
+      enemies: [{ type: 'wisp', x: 20, y: 8, hp: 2, soul: 2, geo: 14 },
+        { type: 'knight', x: 32, y: 20, hp: 6, damage: 2, soul: 3, geo: 28 }],
       pickups: [{ type: 'geo', amount: 100, x: 16, y: 9 }]
     },
     cripta: {
@@ -364,7 +366,7 @@
       enemies: [
         { type: 'sentinel', x: 12, y: 20, hp: 3, soul: 2, geo: 18 },
         { type: 'wisp', x: 34, y: 8, hp: 2, soul: 2, geo: 14 },
-        { type: 'knight', x: 42, y: 20, hp: 5, damage: 2, soul: 3, geo: 26 }
+        { type: 'siren', x: 28, y: 10, hp: 4, soul: 3, geo: 24 }
       ],
       pickups: [{ type: 'soul', x: 14, y: 9 }, { type: 'geo', amount: 110, x: 32, y: 8 }]
     },
@@ -373,7 +375,7 @@
       enemies: [
         { type: 'sentinel', x: 20, y: 20, hp: 3, soul: 2, geo: 18 },
         { type: 'wisp', x: 38, y: 9, hp: 2, soul: 2, geo: 14 },
-        { type: 'thorn', x: 44, y: 20, hp: 5, soul: 3, geo: 24 }
+        { type: 'siren', x: 30, y: 9, hp: 4, soul: 3, geo: 24 }
       ],
       pickups: [{ type: 'mask', x: 44, y: 9 }, { type: 'geo', amount: 120, x: 28, y: 10 }]
     },
@@ -391,7 +393,7 @@
       enemies: [
         { type: 'sentinel', x: 22, y: 20, hp: 3, soul: 2, geo: 18 },
         { type: 'wisp', x: 40, y: 8, hp: 2, soul: 2, geo: 14 },
-        { type: 'knight', x: 44, y: 20, hp: 5, damage: 2, soul: 3, geo: 28, elite: true }
+        { type: 'thorn', x: 44, y: 20, hp: 5, soul: 3, geo: 26 }
       ],
       pickups: [{ type: 'geo', amount: 160, x: 20, y: 8 }]
     },
@@ -399,8 +401,7 @@
       oneway: [[14, 12, 6, 1], [28, 13, 6, 1]],
       enemies: [
         { type: 'sentinel', x: 16, y: 20, hp: 3, soul: 2, geo: 18 },
-        { type: 'knight', x: 24, y: 20, hp: 6, damage: 2, soul: 4, geo: 32, elite: true },
-        { type: 'siren', x: 34, y: 10, hp: 4, soul: 3, geo: 24 }
+        { type: 'thorn', x: 26, y: 20, hp: 6, soul: 4, geo: 32, elite: true }
       ],
       pickups: [{ type: 'mask', x: 30, y: 11 }]
     },
@@ -408,7 +409,7 @@
       oneway: [[12, 11, 6, 1], [30, 10, 6, 1]],
       enemies: [
         { type: 'wisp', x: 24, y: 7, hp: 3, soul: 3, geo: 20 },
-        { type: 'siren', x: 36, y: 10, hp: 5, soul: 4, geo: 30, elite: true }
+        { type: 'thorn', x: 36, y: 20, hp: 6, soul: 4, geo: 34, elite: true }
       ],
       pickups: [{ type: 'soul', x: 14, y: 9 }]
     }

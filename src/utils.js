@@ -1,7 +1,7 @@
 (function (SC) {
   'use strict';
 
-  SC.VERSION = '0.5';
+  SC.VERSION = '0.6';
   SC.TILE = 24;
   SC.VIEW_W = 960;
   SC.VIEW_H = 540;
