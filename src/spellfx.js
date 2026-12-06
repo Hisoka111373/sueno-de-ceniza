@@ -366,18 +366,19 @@
   SC.Fx = {
     drawScreen: function (ctx, game) {
       var p = game.player;
+      var layered = SC.FX && G.high;   // SC.FX ya avisa del daño y la vida baja
       if (screen.flash > 0) {
         ctx.fillStyle = SC.shade(screen.color, screen.flash * 0.4);
         ctx.fillRect(0, 0, EDGE_W, EDGE_H);
       }
-      if (screen.hurt > 0) edges(ctx, '#c0202c', screen.hurt * 0.65);
-      else if (p.health === 1 && !p.dead) edges(ctx, '#a01822', 0.28 + Math.sin(game.time * 4) * 0.12);
+      if (!layered && screen.hurt > 0) edges(ctx, '#c0202c', screen.hurt * 0.65);
+      else if (!layered && p.health === 1 && !p.dead) edges(ctx, '#a01822', 0.28 + Math.sin(game.time * 4) * 0.12);
       var age = game.time - screen.room;
       if (age >= 0 && age < 0.45) {
         ctx.fillStyle = 'rgba(2,3,7,' + (1 - age / 0.45) + ')';
         ctx.fillRect(0, 0, EDGE_W, EDGE_H);
       }
-      if (age >= 0 && age < 2.6 && game.mode === 'play' && !game.cine) {
+      if (!SC.FX && age >= 0 && age < 2.6 && game.mode === 'play' && !game.cine) {
         var a = SC.clamp(Math.min(age * 2.5, (2.6 - age) * 1.6), 0, 1);
         var w = 80 + 150 * Math.min(1, age * 1.4);
         ctx.globalAlpha = a;

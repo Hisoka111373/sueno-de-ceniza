@@ -148,7 +148,7 @@
       prize: 'geo'
     },
     {
-      zone: 'glaciar', host: 'cima', side: 'left', map: [6, 7], boss: 'yeti', lore: ['glaciar1', 'glaciar2'],
+      zone: 'glaciar', host: 'cima', side: 'left', map: [11, 7], boss: 'yeti', lore: ['glaciar1', 'glaciar2'],
       lock: null, requires: null,
       names: ['Paso Helado', 'Lago de Cristal', 'Campanas de Escarcha', 'Gruta Azul', 'Trono del Invierno'],
       shapes: ['pilares', 'fosas', 'terrazas', 'caverna', 'arena'],

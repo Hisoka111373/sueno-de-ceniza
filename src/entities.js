@@ -107,11 +107,38 @@
     this.special = '';
     this.enraged = false;
     this.lastVy = 0;
-    this.armor = this.kind === 'brute' || this.kind === 'sentinel' || this.kind === 'golem' || this.kind === 'titan' ? 0.25 : 0;
+    this.armor = this.kind === 'brute' || this.kind === 'sentinel' || this.kind === 'golem' ||
+      this.kind === 'titan' || this.kind === 'knight' || this.kind === 'thorn' ? 0.25 : 0;
     this.tier = 1;
+    this.elite = !!o.elite;
+    if (this.elite) {
+      this.maxHp = Math.round(this.maxHp * 1.8) + 2;
+      this.hp = this.maxHp;
+      this.armor = Math.max(this.armor, 0.18);
+      this.geoValue = Math.round((this.geoValue || 5) * 3);
+      this.soulValue = (this.soulValue || 1) + 2;
+      this.contactDamage = (this.contactDamage || 1) + 1;
+      this.tier = 2;
+    }
   }
   Enemy.prototype = Object.create(Actor.prototype);
   Enemy.prototype.constructor = Enemy;
+
+  // Los caballeros huecos bloquean parte del daño frontal mientras avanzan:
+  // hay que flanquearlos o romper su guardia con un ataque pesado.
+  Enemy.prototype.hurt = function (dmg, dir, kb) {
+    if (this.kind === 'knight' && this.chargeT <= 0 && this.windup <= 0 && dir === -this.dir) {
+      this.flash = 0.12;
+      this.vx = (kb || 160) * 0.18 * (dir || 1);
+      if (dmg > 3 && this.stun <= 0) {
+        this.stun = 0.35;
+        this.windup = 0.2;
+        return Actor.prototype.hurt.call(this, Math.max(1, Math.round(dmg * 0.6)), dir, kb);
+      }
+      return Actor.prototype.hurt.call(this, 1, dir, 60);
+    }
+    return Actor.prototype.hurt.call(this, dmg, dir, kb);
+  };
 
   Enemy.prototype.update = function (dt, game) {
     this.updateTimers(dt);
@@ -125,7 +152,8 @@
     var sight = this.kind === 'lurker' ? 240 : this.kind === 'brute' ? 320 :
       this.kind === 'priest' ? 470 : this.kind === 'oracle' ? 500 :
       this.kind === 'hunter' ? 460 : this.kind === 'golem' ? 350 :
-      this.kind === 'serpent' ? 420 : 400;
+      this.kind === 'serpent' ? 420 : this.kind === 'knight' ? 440 :
+      this.kind === 'siren' ? 500 : this.kind === 'thorn' ? 430 : 400;
     if (dist < sight && !p.dead) this.aggro = 3.1; else this.aggro = Math.max(0, this.aggro - dt);
     if (!this.enraged && this.hp < this.maxHp * 0.4) {
       this.enraged = true;
@@ -712,6 +740,133 @@
           this.windup = 0.55; this.specialCd = SC.rand(2.4, 3.4);
         }
         break;
+      case 'knight':
+        // Duelista blindado: avanza con la guardia alta, se detiene, y embiste.
+        this.vy = Math.min(this.vy + 930 * dt, 470);
+        if (this.chargeT > 0) {
+          this.chargeT -= dt;
+          this.vx = this.dir * (this.enraged ? 385 : 320);
+          if (this.chargeT <= 0) {
+            game.shake(4);
+            var kvol = this.elite ? 3 : 2;
+            for (var kq = 0; kq < kvol; kq++) {
+              game.spawnProjectile({
+                x: this.x + this.w / 2 + (kq - (kvol - 1) / 2) * 18,
+                y: this.y + this.h - 10,
+                vx: this.dir * (150 + kq * 45), vy: -20,
+                dmg: 1, type: 'shock', owner: 'enemy', life: 1.3,
+                gravity: 0, w: 13, h: 10, color: '#e0b661'
+              });
+            }
+          }
+        } else if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 1000 * dt);
+          if (this.windup <= 0) {
+            this.dir = face;
+            this.chargeT = this.elite ? 0.7 : 0.56;
+            game.audio.play('roar');
+          }
+        } else {
+          this.vx = SC.approach(this.vx, this.dir * (this.aggro > 0 ? 76 : 38), 260 * dt);
+          if (this.onGround && (!Physics.groundAhead(this, room, this.dir) || this.onWall)) this.dir *= -1;
+          if (this.aggro > 0 && Math.abs(dy) < 74) {
+            this.dir = face;
+            this.chargeCd -= dt;
+            if (this.chargeCd <= 0 && dist < 340) {
+              this.chargeCd = SC.rand(1.8, 2.7);
+              this.windup = 0.42;
+              this.flash = 0.12;
+            }
+          }
+        }
+        break;
+      case 'siren':
+        // Voz de cristal: flota, guarda distancia y lanza notas que persiguen.
+        this.orbit += dt * 0.8;
+        var stx = this.baseX + Math.sin(this.anim * 0.6) * 42;
+        var sty = this.baseY + Math.sin(this.anim * 1.1) * 28;
+        if (this.aggro > 0) {
+          stx = p.x + p.w / 2 - face * (this.elite ? 170 : 140);
+          sty = p.y - 46 + Math.sin(this.anim * 1.4) * 26;
+        }
+        this.vx = SC.approach(this.vx, SC.clamp((stx - this.x) * 2.4, -165, 165), 300 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((sty - this.y) * 2.4, -150, 150), 300 * dt);
+        this.baseY = SC.lerp(this.baseY, this.y, 0.004);
+        this.shotTimer -= dt;
+        if (this.telegraph > 0) {
+          this.telegraph -= dt;
+          this.vx = SC.approach(this.vx, 0, 700 * dt);
+          if (this.telegraph <= 0 && this.aggro > 0) {
+            var notes = this.elite ? 5 : 3;
+            var naim = Math.atan2(p.y + p.h / 2 - (this.y + this.h / 2), p.x + p.w / 2 - (this.x + this.w / 2));
+            for (var ns = 0; ns < notes; ns++) {
+              var na = naim + (ns - (notes - 1) / 2) * 0.24;
+              game.spawnProjectile({
+                x: this.x + this.w / 2, y: this.y + this.h / 2,
+                vx: Math.cos(na) * 195, vy: Math.sin(na) * 195,
+                dmg: 1, type: 'void', owner: 'enemy', life: 4.2,
+                w: 15, h: 15, homing: 0.55, color: '#9fe6f0'
+              });
+            }
+            game.audio.play('chime');
+          }
+        } else if (this.shotTimer <= 0 && this.aggro > 0 && dist < 500) {
+          this.shotTimer = SC.rand(1.9, 2.8);
+          this.telegraph = 0.38;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 300) {
+          this.specialCd = SC.rand(3.4, 4.8);
+          game.burst(this.x + this.w / 2, this.y + this.h / 2, '#9fe6f0', 14, 130);
+          this.x = SC.clamp(this.baseX + SC.rand(-70, 70), 40, room.w * SC.TILE - 60);
+          this.y = SC.clamp(this.baseY - SC.rand(10, 70), 40, room.h * SC.TILE - 80);
+          this.invuln = Math.max(this.invuln, 0.2);
+          game.burst(this.x + this.w / 2, this.y + this.h / 2, '#d9b8ff', 14, 130);
+          game.audio.play('blink');
+        }
+        break;
+      case 'thorn':
+        // Zarza inmóvil: siembra espinas en arco y corona de semillas al acercarse.
+        this.vx = SC.approach(this.vx, 0, 800 * dt);
+        this.vy = Math.min(this.vy + 930 * dt, 470);
+        if (Math.abs(dy) < 150) this.dir = face;
+        this.shotTimer -= dt;
+        if (this.telegraph > 0) {
+          this.telegraph -= dt;
+          if (this.telegraph <= 0 && this.aggro > 0) {
+            var thorns = this.elite ? 6 : 4;
+            var taim = Math.atan2(p.y + p.h / 2 - (this.y + this.h / 2), p.x + p.w / 2 - (this.x + this.w / 2));
+            for (var ts = 0; ts < thorns; ts++) {
+              var ta = taim + (ts - (thorns - 1) / 2) * 0.3;
+              game.spawnProjectile({
+                x: this.x + this.w / 2, y: this.y + 8,
+                vx: Math.cos(ta) * (this.enraged ? 245 : 205),
+                vy: Math.sin(ta) * (this.enraged ? 245 : 205) - 40,
+                dmg: 1, type: 'acid', owner: 'enemy', life: 2.6,
+                gravity: 90, w: 12, h: 12, color: '#a7c08b'
+              });
+            }
+            game.audio.play('fire');
+          }
+        } else if (this.shotTimer <= 0 && this.aggro > 0 && dist < 440) {
+          this.shotTimer = SC.rand(2, 2.9);
+          this.telegraph = 0.42;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 210) {
+          this.specialCd = SC.rand(3.6, 5);
+          var ringN = this.elite ? 14 : 10;
+          for (var rs = 0; rs < ringN; rs++) {
+            var ra = (rs / ringN) * Math.PI * 2 + this.anim;
+            game.spawnProjectile({
+              x: this.x + this.w / 2, y: this.y + this.h / 2,
+              vx: Math.cos(ra) * 140, vy: Math.sin(ra) * 140,
+              dmg: 1, type: 'acid', owner: 'enemy', life: 2.1,
+              w: 10, h: 10, color: '#8fc19a'
+            });
+          }
+          game.audio.play('spell');
+        }
+        break;
       default:
         this.vy = Math.min(this.vy + 930 * dt, 470);
         break;
@@ -728,6 +883,20 @@
     ctx.translate(x + this.w / 2, y + this.h / 2);
     ctx.scale(this.dir, 1);
     var c = this.flash > 0 ? SC.PAL.bone : null;
+    if (this.elite) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = SC.shade('#e5caf7', 0.22 + Math.sin(this.age * 4) * 0.08);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18 + Math.sin(this.age * 3) * 1.5, 0, 6.283);
+      ctx.stroke();
+      ctx.fillStyle = SC.shade('#f0d98d', 0.55);
+      ctx.beginPath();
+      ctx.moveTo(-4, -20); ctx.lineTo(0, -25); ctx.lineTo(4, -20); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
     if (this.kind === 'crawler') {
       ctx.fillStyle = c || '#3f4a45';
       ctx.beginPath(); ctx.ellipse(0, 3, 13, 9, 0, 0, 6.283); ctx.fill();
@@ -973,6 +1142,80 @@
       ctx.shadowBlur = 0;
       ctx.strokeStyle = '#c8b389'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(-15, -3 + Math.sin(broll) * 2); ctx.stroke();
+    } else if (this.kind === 'knight') {
+      var kstep = Math.sin(this.anim * 4) * (Math.abs(this.vx) > 20 ? 2 : 0.4);
+      var braced = this.windup > 0 || this.chargeT > 0;
+      ctx.fillStyle = c || '#4a4c55';
+      ctx.beginPath(); ctx.ellipse(0, 2 + kstep, 11, 13, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#666a76';
+      ctx.fillRect(-9, -10 + kstep, 18, 11);
+      ctx.fillStyle = c || '#2b2d34';
+      ctx.beginPath(); ctx.moveTo(-7, -8 + kstep); ctx.lineTo(0, -19 + kstep); ctx.lineTo(7, -8 + kstep); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = braced ? '#ffd27a' : '#b9c9ff';
+      ctx.shadowColor = braced ? '#ffd27a' : '#b9c9ff';
+      ctx.shadowBlur = braced ? 12 : 5;
+      ctx.fillRect(2, -7 + kstep, 5, 2);
+      ctx.shadowBlur = 0;
+      // Escudo frontal.
+      ctx.fillStyle = c || '#3a3d47';
+      ctx.beginPath();
+      ctx.moveTo(12, -10 + kstep); ctx.lineTo(21, -6 + kstep);
+      ctx.lineTo(21, 8 + kstep); ctx.lineTo(12, 12 + kstep); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = braced ? '#e0b661' : '#7d8492'; ctx.lineWidth = 1.5; ctx.stroke();
+      // Espada.
+      ctx.strokeStyle = '#c8cdd6'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-8, 0 + kstep); ctx.lineTo(-22, -12 + kstep); ctx.stroke();
+      ctx.strokeStyle = '#1c1e24'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-9, 8 + kstep); ctx.lineTo(-10, 15); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(6, 8 + kstep); ctx.lineTo(7, 15); ctx.stroke();
+    } else if (this.kind === 'siren') {
+      var sfloat = Math.sin(this.anim * 1.6) * 4;
+      ctx.fillStyle = c || '#2d4a58';
+      ctx.beginPath();
+      ctx.moveTo(-8, -10 + sfloat); ctx.lineTo(8, -10 + sfloat);
+      ctx.lineTo(14, 17 + sfloat); ctx.lineTo(4, 13 + sfloat);
+      ctx.lineTo(0, 19 + sfloat); ctx.lineTo(-5, 13 + sfloat);
+      ctx.lineTo(-14, 17 + sfloat); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c || '#7cc6d6';
+      ctx.beginPath(); ctx.arc(0, -13 + sfloat, 7, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.telegraph > 0 ? '#fff0c0' : '#d9b8ff';
+      ctx.shadowColor = '#9fe6f0';
+      ctx.shadowBlur = this.telegraph > 0 ? 16 : 7;
+      ctx.beginPath(); ctx.arc(3, -13 + sfloat, 2.6, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = SC.shade('#9fe6f0', 0.5); ctx.lineWidth = 1;
+      for (var sn = 0; sn < 3; sn++) {
+        var sna = this.anim * 1.7 + sn * 2.1;
+        ctx.beginPath();
+        ctx.arc(Math.cos(sna) * 20, -4 + sfloat + Math.sin(sna) * 13, 2.6, 0, 6.283);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#9fe6f0';
+      ctx.fillRect(-11, 2 + sfloat, 2, 2);
+      ctx.fillRect(9, 2 + sfloat, 2, 2);
+    } else if (this.kind === 'thorn') {
+      var tb = this.telegraph > 0 ? Math.sin(this.anim * 20) * 1.5 : 0;
+      ctx.fillStyle = c || '#33402c';
+      ctx.beginPath(); ctx.ellipse(0, 10, 17, 9, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#4d6039';
+      for (var tv = 0; tv < 6; tv++) {
+        var tva = -1.2 + tv * 0.48;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(tva) * 14, 9 + Math.sin(tva) * 5);
+        ctx.lineTo(Math.cos(tva) * 25, 3 + Math.sin(tva) * 17);
+        ctx.lineTo(Math.cos(tva + 0.18) * 13, 11 + Math.sin(tva + 0.18) * 4);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = c || '#2a3524';
+      ctx.beginPath(); ctx.ellipse(2, -4 + tb, 9, 10, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.telegraph > 0 ? '#fff0a8' : '#a7c08b';
+      ctx.shadowColor = '#a7c08b';
+      ctx.shadowBlur = this.telegraph > 0 ? 14 : 5;
+      ctx.beginPath(); ctx.arc(4, -5 + tb, 3, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#203018'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-5, -11 + tb); ctx.lineTo(-9, -19 + tb); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, -12 + tb); ctx.lineTo(6, -21 + tb); ctx.stroke();
     } else {
       ctx.fillStyle = c || '#3b3430';
       ctx.beginPath(); ctx.ellipse(0, 6, 11, 10, 0, 0, 6.283); ctx.fill();

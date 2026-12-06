@@ -138,7 +138,8 @@
     niebla: 'swamp', cripta: 'crypt', minas: 'cavern', cima: 'alpine',
     archivo: 'crypt', fortaleza: 'ash', trono: 'ash', camaras: 'void',
     secreto: 'garden', alba: 'dawn', templo: 'garden', fuego: 'volcanic',
-    agua: 'underwater', tierra: 'cavern', aire: 'cloud', pesadilla: 'void'
+    agua: 'underwater', tierra: 'cavern', aire: 'cloud', pesadilla: 'void',
+    aurora: 'dawn'
   };
 
   function biomeOf(room) {

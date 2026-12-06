@@ -599,14 +599,171 @@
     W.add(nroom);
   }
 
+  // ---------------------------------------------------------------------------
+  // La Cripta del Alba Rota: rama opcional que se abre tras el último eco.
+  // Tres galerías de cristal y una arena final para un superboss vespertino.
+  // ---------------------------------------------------------------------------
+  var AURORA = [
+    {
+      id: 'aurora1', name: 'Cripta I · El Reloj Detenido', mx: 8, my: 7, w: 72,
+      solids: [[8, 18, 6, 1], [18, 14, 5, 1], [26, 10, 6, 1], [36, 14, 5, 1],
+        [44, 18, 6, 1], [54, 12, 5, 1], [62, 16, 4, 1]],
+      oneway: [[14, 10, 4, 1], [31, 7, 5, 1], [48, 9, 5, 1]],
+      hazards: [[22, 21, 4, 1], [52, 21, 3, 1]],
+      floors: [[0, 22, 72, 2]],
+      enemies: [
+        { type: 'knight', x: 18, y: 20, hp: 5, damage: 2, soul: 3, geo: 24 },
+        { type: 'siren', x: 34, y: 8, hp: 4, soul: 3, geo: 24 },
+        { type: 'thorn', x: 48, y: 20, hp: 5, soul: 3, geo: 26 },
+        { type: 'knight', x: 58, y: 14, hp: 5, damage: 2, soul: 3, geo: 28, elite: true }
+      ],
+      pickups: [
+        { type: 'mask', x: 10, y: 16 },
+        { type: 'geo', amount: 320, x: 28, y: 8 },
+        { type: 'soul', x: 56, y: 10 }
+      ],
+      signs: [
+        { x: 66, y: 20, text: 'CRIPTA I · EL RELOJ DETENIDO. La aguja marca la hora en que el sol decidió no salir.' }
+      ],
+      benches: [[64, 22]],
+      lore: ['aurora1'],
+      traps: [['spikes', 22, 21, 4, 1, { period: 2.2 }], ['dart', 40, 12, 1, 1, { dir: 'left', period: 2.4 }]],
+      movers: [[30, 18, 5, 1, 'y', 7, 0.8]],
+      exits: [
+        { side: 'right', pos: 10, span: 4, to: 'camara15', spawn: { x: 5, y: 19 } },
+        { side: 'left', pos: 10, span: 4, to: 'aurora2', spawn: { x: 66, y: 19 } }
+      ]
+    },
+    {
+      id: 'aurora2', name: 'Cripta II · Jardín de Cristal', mx: 7, my: 5, w: 72,
+      solids: [[6, 18, 5, 1], [14, 15, 6, 1], [23, 11, 5, 1], [31, 15, 6, 1],
+        [40, 11, 5, 1], [48, 15, 6, 1], [57, 18, 5, 1], [64, 13, 4, 1]],
+      oneway: [[11, 10, 5, 1], [27, 8, 4, 1], [44, 7, 5, 1], [60, 9, 4, 1]],
+      hazards: [[19, 21, 4, 1], [52, 21, 4, 1]],
+      floors: [[0, 22, 72, 2]],
+      enemies: [
+        { type: 'thorn', x: 16, y: 20, hp: 5, soul: 3, geo: 26 },
+        { type: 'thorn', x: 44, y: 20, hp: 5, soul: 3, geo: 26, elite: true },
+        { type: 'siren', x: 30, y: 8, hp: 4, soul: 3, geo: 24 },
+        { type: 'knight', x: 56, y: 20, hp: 5, damage: 2, soul: 3, geo: 28 }
+      ],
+      pickups: [
+        { type: 'soul', x: 26, y: 6 },
+        { type: 'geo', amount: 360, x: 42, y: 9 },
+        { type: 'mask', x: 62, y: 11 }
+      ],
+      signs: [
+        { x: 66, y: 20, text: 'CRIPTA II · JARDÍN DE CRISTAL. Las flores guardan una gota de luz. No bebas dos veces.' }
+      ],
+      benches: [[64, 22]],
+      lore: ['aurora2'],
+      traps: [['dart', 12, 13, 1, 1, { dir: 'right', period: 2.1 }], ['spikes', 52, 21, 4, 1, { period: 2.6 }]],
+      movers: [[20, 18, 4, 1, 'x', 9, 0.9], [50, 18, 5, 1, 'y', 8, 0.75]],
+      exits: [
+        { side: 'right', pos: 10, span: 4, to: 'aurora1', spawn: { x: 66, y: 19 } },
+        { side: 'left', pos: 10, span: 4, to: 'aurora3', spawn: { x: 66, y: 19 } }
+      ]
+    },
+    {
+      id: 'aurora3', name: 'Cripta III · El Coro Roto', mx: 6, my: 6, w: 72,
+      solids: [[6, 18, 5, 1], [13, 13, 2, 10], [20, 17, 6, 1], [30, 9, 2, 14],
+        [38, 16, 6, 1], [48, 11, 2, 12], [55, 17, 6, 1], [63, 14, 4, 1]],
+      oneway: [[24, 12, 5, 1], [43, 8, 5, 1]],
+      hazards: [[17, 21, 4, 1], [46, 21, 4, 1]],
+      floors: [[0, 22, 72, 2]],
+      enemies: [
+        { type: 'siren', x: 18, y: 8, hp: 5, soul: 3, geo: 26, elite: true },
+        { type: 'knight', x: 32, y: 8, hp: 5, damage: 2, soul: 3, geo: 26 },
+        { type: 'thorn', x: 50, y: 20, hp: 5, soul: 3, geo: 26 },
+        { type: 'siren', x: 60, y: 10, hp: 4, soul: 3, geo: 24 }
+      ],
+      pickups: [
+        { type: 'mask', x: 28, y: 7 },
+        { type: 'soul', x: 54, y: 9 },
+        { type: 'geo', amount: 420, x: 64, y: 12 }
+      ],
+      signs: [
+        { x: 66, y: 20, text: 'CRIPTA III · EL CORO ROTO. Aún cantan. Ya no saben para quién.' },
+        { x: 12, y: 20, text: 'LA AURORA QUE NO LLEGÓ espera detrás del último compás. Solo la pesadilla abre esa puerta.' }
+      ],
+      benches: [[64, 22]],
+      lore: ['aurora3'],
+      traps: [['spikes', 17, 21, 4, 1, { period: 2.4 }], ['dart', 43, 11, 1, 1, { dir: 'left', period: 2.2 }]],
+      movers: [[24, 18, 4, 1, 'y', 9, 0.8]],
+      exits: [
+        { side: 'right', pos: 10, span: 4, to: 'aurora2', spawn: { x: 66, y: 19 } },
+        { side: 'left', pos: 10, span: 4, to: 'aurora4', spawn: { x: 58, y: 19 }, requires: 'boss:durmiente', lock: 'La Aurora duerme tras la Pesadilla. Aún no la has soñado entera.' }
+      ]
+    },
+    {
+      id: 'aurora4', name: 'Cripta IV · El Corazón del Alba', mx: 5, my: 6, w: 64,
+      solids: [[8, 18, 5, 1], [16, 14, 5, 1], [24, 10, 5, 1], [33, 14, 5, 1],
+        [41, 18, 5, 1], [50, 13, 4, 1]],
+      oneway: [[12, 10, 4, 1], [28, 7, 4, 1], [45, 9, 4, 1]],
+      hazards: [[21, 21, 3, 1], [47, 21, 3, 1]],
+      floors: [[0, 22, 64, 2]],
+      enemies: [
+        { type: 'knight', x: 16, y: 13, hp: 6, damage: 2, soul: 4, geo: 34, elite: true },
+        { type: 'siren', x: 46, y: 9, hp: 5, soul: 4, geo: 30, elite: true }
+      ],
+      bosses: [{ type: 'aurora', x: 38, y: 17 }],
+      pickups: [
+        { type: 'mask', x: 12, y: 16 },
+        { type: 'soul', x: 28, y: 6 }
+      ],
+      signs: [
+        { x: 54, y: 20, text: 'CRIPTA IV · EL CORAZÓN DEL ALBA. La primera luz del reino. La última en apagarse.' }
+      ],
+      benches: [[56, 22]],
+      lore: ['aurora4', 'aurora_reina'],
+      traps: [['spikes', 21, 21, 3, 1, { period: 2.2 }], ['dart', 36, 13, 1, 1, { dir: 'right', period: 2.3 }]],
+      movers: [[24, 18, 4, 1, 'x', 8, 0.9]],
+      exits: [
+        { side: 'right', pos: 10, span: 4, to: 'aurora3', spawn: { x: 66, y: 19 } }
+      ]
+    }
+  ];
+
+  for (var ai2 = 0; ai2 < AURORA.length; ai2++) {
+    var ad = AURORA[ai2];
+    var aroom = W.makeRoom({
+      id: ad.id, name: ad.name, zone: 'aurora', mapX: ad.mx, mapY: ad.my,
+      w: ad.w, h: 24,
+      solids: ad.solids, oneway: ad.oneway, hazards: ad.hazards,
+      floors: ad.floors, enemies: ad.enemies, bosses: ad.bosses,
+      pickups: ad.pickups, signs: ad.signs, benches: ad.benches.map(benchAt),
+      lore: ad.lore, decor: 'aurora', exits: ad.exits
+    });
+    aroom.element = 'air';
+    aroom.climate = 'fog';
+    for (var ati = 0; ati < (ad.traps || []).length; ati++) {
+      var atp = ad.traps[ati];
+      trap(aroom, atp[0], atp[1], atp[2], atp[3], atp[4], atp[5]);
+    }
+    for (var ami = 0; ami < (ad.movers || []).length; ami++) {
+      var amv = ad.movers[ami];
+      mover(aroom, amv[0], amv[1], amv[2], amv[3], amv[4], amv[5], amv[6]);
+    }
+    W.add(aroom);
+  }
+
   // The last chamber grows a door in its ceiling after the final echo falls.
   var camara15 = W.get('camara15');
   if (camara15) {
     addDoor(camara15, 'top', 22, 4, 'pesadilla1', { x: 34, y: 20 });
+    addDoor(camara15, 'left', 17, 4, 'aurora1', { x: 66, y: 19 });
+    camara15.signs.push({
+      x: 6 * T, y: 19 * T,
+      text: 'La pared izquierda zumba como un reloj viejo. Tras vencer al Durmiente, la Cripta del Alba Rota se abre para quien vuelva a soñarla.'
+    });
     for (var cxi = 0; cxi < camara15.exits.length; cxi++) {
       if (camara15.exits[cxi].to === 'pesadilla1') {
         camara15.exits[cxi].requires = 'boss:nihil';
         camara15.exits[cxi].lock = 'Nihil aún te mira. La pesadilla espera detrás del último eco.';
+      }
+      if (camara15.exits[cxi].to === 'aurora1') {
+        camara15.exits[cxi].requires = 'boss:durmiente';
+        camara15.exits[cxi].lock = 'La cripta del alba se abre solo para quien soñó la pesadilla entera.';
       }
     }
   }

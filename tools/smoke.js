@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'gfx', 'art', 'textures', 'nature', 'weather', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'spellfx'];
+const files = ['utils', 'gfx', 'art', 'textures', 'nature', 'weather', 'fx', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'spellfx'];
 
 const noop = () => {};
 const ctxMethods = [
@@ -85,16 +85,18 @@ function check(label, cond) {
 }
 
 check('estado inicial = title', game.mode === 'title');
-check('versión 0.4', SC.VERSION === '0.4');
+check('versión 0.5', SC.VERSION === '0.5');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
-check('contenido amplio', SC.World.ids.length >= 82 && SC.WEAPONS.length === 43 &&
-  SC.SPELLS.length === 18 && Object.keys(SC.BOSS_ARCHETYPES).length === 34 &&
-  Object.keys(SC.LORE).length === 92 && SC.SECRETS.length === 21);
+check('contenido amplio', SC.World.ids.length >= 86 && SC.WEAPONS.length === 44 &&
+  SC.SPELLS.length === 19 && Object.keys(SC.BOSS_ARCHETYPES).length === 35 &&
+  Object.keys(SC.LORE).length === 96 && SC.SECRETS.length === 21);
+check('capa de efectos presente', !!SC.FX && typeof SC.FX.drawWorld === 'function' &&
+  typeof SC.FX.drawScreen === 'function' && typeof SC.FX.drawRoomBanner === 'function');
 check('motor de audio con ambiente y mezcla', typeof SC.Audio.ambient === 'function' &&
   typeof SC.Audio.musicVoice === 'function' && typeof SC.Audio.musicNoise === 'function');
 const zoneNames = Array.from(new Set(SC.World.ids.map(id => SC.World.get(id).zone))).sort();
-check('zonas con textura propia', zoneNames.length >= 19);
+check('zonas con textura propia', zoneNames.length >= 20);
 for (const zone of zoneNames) {
   check('textura procedural: ' + zone, !!SC.Textures.canvas(zone));
   check('patrón repetible: ' + zone, !!SC.Textures.pattern(makeCtx(), zone));
@@ -108,7 +110,7 @@ game.player.selectWeapon('una');
 press('weapon'); release('weapon');
 check('Q cambia de arma', game.player.weapon === 'cuchillo' && game.player.weaponDef().speed < 0.3);
 game.player.selectWeapon('una');
-check('catálogo de hechizos', SC.SPELLS.length === 18 && game.player.spell === 'espiritu');
+check('catálogo de hechizos', SC.SPELLS.length === 19 && game.player.spell === 'espiritu');
 ['llama', 'rayo', 'escudo', 'parpadeo', 'lluvia'].forEach(id => game.player.ownSpell(id));
 game.player.soul = 100;
 game.player.selectSpell('rayo');
@@ -414,6 +416,31 @@ for (const [roomId, bossKind, next] of nightmare) {
 }
 check('final de pesadilla desbloqueado', game.mode === 'ending' && game.endingNightmare &&
   game.player.ownedWeapons.includes('corona_sueno') && game.player.ownedSpells.includes('gravedad'));
+game.mode = 'play';
+
+check('cripta del alba sellada por el Durmiente', SC.World.get('camara15').exits.some(e =>
+  e.to === 'aurora1' && e.requires === 'boss:durmiente'));
+game.enterRoom('aurora1', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
+check('cripta del alba renderizada', game.room.id === 'aurora1' && game.room.zone === 'aurora');
+check('nuevos enemigos en la cripta', ['knight', 'siren', 'thorn'].every(k =>
+  game.enemies.some(e => e.kind === k)));
+check('variantes de élite', game.enemies.some(e => e.elite && e.maxHp > 5 && e.tier === 2));
+game.enterRoom('aurora3', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
+check('última cripta abierta tras el Durmiente', game.canPass(SC.World.get('aurora3').exits.find(e => e.to === 'aurora4')));
+game.enterRoom('aurora4', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
+const auroraBoss = game.bosses[0];
+check('jefe de la aurora presente', !!auroraBoss && auroraBoss.kind === 'aurora' &&
+  auroraBoss.def.phases === 3);
+auroraBoss.hp = 0;
+game.bossDefeated(auroraBoss);
+check('recompensa de la aurora', game.player.ownedWeapons.includes('filo_aurora') &&
+  game.player.ownedSpells.includes('amanecer') && game.mode === 'play');
+game.player.soul = 100;
+game.player.spellCd = 0;
+game.player.selectSpell('amanecer');
+check('hechizo amanecer lanza rayos', game.castSpell(game.player) &&
+  game.projectiles.filter(p => p.type === 'magic' && p.homing > 0).length >= 12);
+game.projectiles.length = 0;
 game.mode = 'play';
 
 let badSpawns = 0;

@@ -5,7 +5,7 @@
 
   var G = SC.Gfx;
   var TAU = G.TAU;
-  var SCALE = 1.14;
+  var SCALE = 1.28;
 
   var NORMAL = {
     skin: '#e8b994', skinDark: '#c58f6e', hair: '#d9dde6', hairDark: '#9aa2b4', ember: '#ff9a4a',

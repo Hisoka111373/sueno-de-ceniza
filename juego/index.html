@@ -95,7 +95,7 @@ body.touch #touch { display: block; }
 body.touch.keyboard #touch { display: none; }
 
 </style>
-  <meta name="sueno-de-ceniza-version" content="0.4">
+  <meta name="sueno-de-ceniza-version" content="0.5">
   </head>
 <body>
 <main id="frame">
@@ -129,7 +129,7 @@ body.touch.keyboard #touch { display: none; }
 (function (SC) {
   'use strict';
 
-  SC.VERSION = '0.4';
+  SC.VERSION = '0.5';
   SC.TILE = 24;
   SC.VIEW_W = 960;
   SC.VIEW_H = 540;
@@ -444,7 +444,8 @@ body.touch.keyboard #touch { display: none; }
     trono: { top: '#3b2260', bottom: '#0d0818', far: '#503280', mid: '#37235a', near: '#23163b', glow: '#cba0ff', accent: '#e46a74', rock: '#32274a', edge: '#7a5ea8', moss: '#9a6fd0' },
     camaras: { top: '#2d2058', bottom: '#0a0716', far: '#3f2f72', mid: '#2c2150', near: '#1c1535', glow: '#a98cf0', accent: '#eed4ff', rock: '#2f2848', edge: '#6e5c9e', moss: '#8b6fc4' },
     secreto: { top: '#17404a', bottom: '#061116', far: '#215866', mid: '#173d48', near: '#0e272f', glow: '#88f0e6', accent: '#f0c874', rock: '#25404a', edge: '#5f98a2', moss: '#58c0b0' },
-    alba: { top: '#5a4670', bottom: '#2a1c2c', far: '#7a5a76', mid: '#503c58', near: '#34273b', glow: '#ffe7a0', accent: '#e8c4ff', rock: '#43384c', edge: '#a28c9c', moss: '#d8b878' }
+    alba: { top: '#5a4670', bottom: '#2a1c2c', far: '#7a5a76', mid: '#503c58', near: '#34273b', glow: '#ffe7a0', accent: '#e8c4ff', rock: '#43384c', edge: '#a28c9c', moss: '#d8b878' },
+    aurora: { top: '#1c4a5a', bottom: '#0a1220', far: '#2b6070', mid: '#1d4250', near: '#122a36', glow: '#9fe6f0', accent: '#f0d98d', rock: '#24404c', edge: '#6fa8b8', moss: '#a8dcd0' }
   };
 
   var NEW_PALETTES = {
@@ -1997,6 +1998,7 @@ body.touch.keyboard #touch { display: none; }
     camaras: { base: '#29233a', mid: '#40325a', light: '#655080', dark: '#110d1a', accent: '#8b6fc4', kind: 'void' },
     secreto: { base: '#223038', mid: '#344f57', light: '#5c7d82', dark: '#0e171b', accent: '#7ad6d0', kind: 'moss' },
     alba: { base: '#332c3d', mid: '#4f435f', light: '#7d6c8c', dark: '#17131d', accent: '#f0d98d', kind: 'marble' },
+    aurora: { base: '#22323d', mid: '#34505e', light: '#5f8494', dark: '#0c161d', accent: '#9fe6f0', kind: 'ice' },
     templo: { base: '#2d3140', mid: '#414a5f', light: '#6f7c95', dark: '#171b25', accent: '#e0b661', kind: 'temple' },
     fuego: { base: '#3a2620', mid: '#5a3528', light: '#9a5b3d', dark: '#170d09', accent: '#e0a35b', kind: 'lava' },
     agua: { base: '#1d3a45', mid: '#2c5a69', light: '#5f99a8', dark: '#081820', accent: '#58c7d6', kind: 'water' },
@@ -2750,7 +2752,8 @@ body.touch.keyboard #touch { display: none; }
     niebla: 'swamp', cripta: 'crypt', minas: 'cavern', cima: 'alpine',
     archivo: 'crypt', fortaleza: 'ash', trono: 'ash', camaras: 'void',
     secreto: 'garden', alba: 'dawn', templo: 'garden', fuego: 'volcanic',
-    agua: 'underwater', tierra: 'cavern', aire: 'cloud', pesadilla: 'void'
+    agua: 'underwater', tierra: 'cavern', aire: 'cloud', pesadilla: 'void',
+    aurora: 'dawn'
   };
 
   function biomeOf(room) {
@@ -3690,7 +3693,7 @@ body.touch.keyboard #touch { display: none; }
     archivo: 'dust', fortaleza: 'embers', trono: 'void', camaras: 'void',
     secreto: 'spores', alba: 'sand', templo: 'dust',
     fuego: 'heat', agua: 'bubbles', tierra: 'sand', aire: 'wind',
-    pesadilla: 'void'
+    pesadilla: 'void', aurora: 'fog'
   };
 
   var ELEMENT_COLORS = {
@@ -3958,6 +3961,335 @@ body.touch.keyboard #touch { display: none; }
   };
 
   SC.Weather = Weather;
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
+
+</script>
+<script>
+(function (SC) {
+  'use strict';
+
+  // Capa de presentación: haces de luz, luces dinámicas aditivas, viñeta,
+  // grano de película, tinte por zona y avisos de estado del jugador.
+  // Todo se dibuja con primitivas de canvas, sin imágenes externas.
+  var FX = { enabled: true };
+
+  var ZONE_LOOK = {
+    santuario: { grade: '#16263a', ray: '#e0b661', motes: '#7ad6d0', rays: 1, grain: 0.030 },
+    templo: { grade: '#182337', ray: '#e0b661', motes: '#7ad6d0', rays: 1, grain: 0.030 },
+    verde: { grade: '#122a24', ray: '#b8e0a8', motes: '#8fc19a', rays: 1, grain: 0.022 },
+    fuente: { grade: '#0e2833', ray: '#8fdbe8', motes: '#58c7d6', rays: 1, grain: 0.020 },
+    cruce: { grade: '#1a1f2c', ray: '#a493d8', motes: '#a493d8', rays: 0, grain: 0.024 },
+    niebla: { grade: '#1e1d2b', ray: '#b0b6c4', motes: '#b0b6c4', rays: 0, grain: 0.034 },
+    cripta: { grade: '#1b1727', ray: '#a493d8', motes: '#9b8bc4', rays: 1, grain: 0.032 },
+    minas: { grade: '#2a1f1a', ray: '#e0b661', motes: '#e0a35b', rays: 1, grain: 0.026 },
+    cima: { grade: '#182433', ray: '#cdd9e8', motes: '#b7ccdd', rays: 1, grain: 0.018 },
+    archivo: { grade: '#26201a', ray: '#d7c98e', motes: '#c8b389', rays: 1, grain: 0.030 },
+    fortaleza: { grade: '#1f1c2a', ray: '#8b6fc4', motes: '#a493d8', rays: 0, grain: 0.028 },
+    trono: { grade: '#241a36', ray: '#b58fe0', motes: '#d9b8ff', rays: 1, grain: 0.028 },
+    camaras: { grade: '#1c1530', ray: '#8b6fc4', motes: '#e5caf7', rays: 1, grain: 0.030 },
+    secreto: { grade: '#14222c', ray: '#7ad6d0', motes: '#7ad6d0', rays: 1, grain: 0.024 },
+    alba: { grade: '#2c2438', ray: '#f0d98d', motes: '#f7e7b0', rays: 1, grain: 0.020 },
+    aurora: { grade: '#1c2438', ray: '#9fe6f0', motes: '#d9b8ff', rays: 1, grain: 0.018 },
+    fuego: { grade: '#31170f', ray: '#ff9d5a', motes: '#ffb36b', rays: 1, grain: 0.034 },
+    agua: { grade: '#0b2430', ray: '#8fdbe8', motes: '#58c7d6', rays: 1, grain: 0.018 },
+    tierra: { grade: '#241d12', ray: '#c8b389', motes: '#a7c08b', rays: 1, grain: 0.028 },
+    aire: { grade: '#1a2c3b', ray: '#cfe6ff', motes: '#a7c0d0', rays: 1, grain: 0.016 },
+    pesadilla: { grade: '#1a102a', ray: '#c8a6ff', motes: '#b48cff', rays: 0, grain: 0.040 }
+  };
+
+  var ZONE_NAMES = {
+    santuario: 'SANTUARIO', verde: 'RAÍCES', fuente: 'ALJIBE', cruce: 'NUDO',
+    niebla: 'VELO', cripta: 'OSARIO', minas: 'GALERÍA', cima: 'PUENTE',
+    archivo: 'ARCHIVO', fortaleza: 'MURALLAS', trono: 'TRONO', camaras: 'CÁMARAS',
+    secreto: 'SECRETO', alba: 'ALBA', aurora: 'AURORA ROTA', fuego: 'CALDERA',
+    agua: 'MAREA', tierra: 'RAÍZ', aire: 'VIENTO', pesadilla: 'PESADILLA'
+  };
+
+  function look(zone) { return ZONE_LOOK[zone] || ZONE_LOOK.santuario; }
+
+  function hash(n) {
+    var v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  }
+
+  function glow(ctx, x, y, r, color, alpha) {
+    if (r <= 0 || alpha <= 0) return;
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, SC.shade(color, alpha));
+    g.addColorStop(0.45, SC.shade(color, alpha * 0.42));
+    g.addColorStop(1, SC.shade(color, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Haces de luz lejanos detrás de las plataformas. Aportan profundidad sin
+  // tocar el fondo procedural de cada bioma.
+  FX.drawBack = function (ctx, game, cam) {
+    if (!FX.enabled || !game.room) return;
+    var room = game.room;
+    var z = look(room.zone);
+    var t = game.time;
+    if (z.rays) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      var shafts = room.zone === 'aurora' || room.zone === 'alba' ? 5 : 3;
+      for (var i = 0; i < shafts; i++) {
+        var baseX = (hash(i * 4.7 + (room.mapX || 0) * 13) * room.w * SC.TILE - cam.x * 0.55) % (SC.VIEW_W + 320) - 160;
+        var sway = Math.sin(t * 0.25 + i * 1.7) * 42;
+        var w = 54 + hash(i * 9.1) * 70;
+        ctx.fillStyle = SC.shade(z.ray, 0.022 + hash(i * 2.3) * 0.022);
+        ctx.beginPath();
+        ctx.moveTo(baseX + sway, -20);
+        ctx.lineTo(baseX + sway + w, -20);
+        ctx.lineTo(baseX + sway + w * 2.1 + 70, SC.VIEW_H);
+        ctx.lineTo(baseX + sway + w * 0.3 - 70, SC.VIEW_H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (room.zone === 'aurora') {
+        // Cintas de aurora bordeando el techo de la cripta.
+        for (var a = 0; a < 3; a++) {
+          var ay = 40 + a * 34 + Math.sin(t * 0.6 + a) * 16;
+          var grad = ctx.createLinearGradient(0, ay, SC.VIEW_W, ay + 30);
+          grad.addColorStop(0, 'rgba(120,240,210,0)');
+          grad.addColorStop(0.3, 'rgba(120,240,210,0.10)');
+          grad.addColorStop(0.55, 'rgba(190,150,255,0.13)');
+          grad.addColorStop(0.8, 'rgba(255,220,150,0.08)');
+          grad.addColorStop(1, 'rgba(255,220,150,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, ay);
+          for (var sx = 0; sx <= SC.VIEW_W; sx += 32) {
+            ctx.lineTo(sx, ay + Math.sin(sx * 0.008 + t * 0.7 + a) * 12);
+          }
+          ctx.lineTo(SC.VIEW_W, ay + 34);
+          for (var sx2 = SC.VIEW_W; sx2 >= 0; sx2 -= 32) {
+            ctx.lineTo(sx2, ay + 34 + Math.sin(sx2 * 0.006 - t * 0.5 + a) * 10);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    // Polvo de luz suspendido: pocas motas, muy tenues.
+    if (z.motes) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (var m = 0; m < 16; m++) {
+        var mx = (hash(m * 7.3 + (room.mapX || 0)) * SC.VIEW_W + t * (3 + hash(m) * 5) + cam.x * 0.08) % SC.VIEW_W;
+        var my = (hash(m * 3.9 + (room.mapY || 0)) * SC.VIEW_H + Math.sin(t * 0.5 + m) * 18) % SC.VIEW_H;
+        ctx.fillStyle = SC.shade(z.motes, 0.05 + hash(m * 1.7) * 0.06);
+        ctx.fillRect(mx, my, 2, 2);
+      }
+      ctx.restore();
+    }
+  };
+
+  // Luces aditivas delante de la escena: alma del jugador, antorchas, botín,
+  // proyectiles y telegrafías enemigas.
+  FX.drawWorld = function (ctx, game, cam) {
+    if (!FX.enabled || !game.room) return;
+    var room = game.room;
+    var p = game.player;
+    var t = game.time;
+    var lights = [];
+
+    function push(x, y, r, color, a) {
+      if (lights.length > 34) return;
+      if (x < cam.x - r || x > cam.x + SC.VIEW_W + r || y < cam.y - r || y > cam.y + SC.VIEW_H + r) return;
+      lights.push({ x: x - cam.x, y: y - cam.y, r: r, color: color, a: a });
+    }
+
+    if (p && !p.dead) {
+      var pulse = 1 + Math.sin(t * 3.2) * 0.06;
+      push(p.x + p.w / 2, p.y + p.h / 2, (104 + p.soul * 0.22) * pulse, SC.PAL.pale, 0.13);
+      if (p.spellShieldT > 0) push(p.x + p.w / 2, p.y + p.h / 2, 78, SC.PAL.violet, 0.18);
+    }
+    for (var i = 0; i < room.benches.length; i++) {
+      var b = room.benches[i];
+      push(b.x + 24, b.y - 12, 84, SC.PAL.gold, 0.12 + Math.sin(t * 2 + i) * 0.025);
+    }
+    for (i = 0; i < game.pickups.length; i++) {
+      var pk = game.pickups[i];
+      var pc = pk.type === 'geo' ? SC.PAL.gold : pk.type.indexOf('charm') === 0 ? SC.PAL.violet : SC.PAL.pale;
+      push(pk.x + 8, pk.y - 4, 38, pc, 0.14 + Math.sin(t * 4 + i) * 0.04);
+    }
+    for (i = 0; i < game.projectiles.length; i++) {
+      var pr = game.projectiles[i];
+      var prc = pr.color || (pr.type === 'acid' ? '#9bcf87' : pr.type === 'shock' ? '#e0b661' : pr.type === 'fire' ? '#ff9d5a' : '#b48cff');
+      push(pr.x + pr.w / 2, pr.y + pr.h / 2, pr.type === 'shock' || pr.type === 'fire' ? 52 : 30, prc, 0.20);
+    }
+    for (i = 0; i < game.enemies.length; i++) {
+      var en = game.enemies[i];
+      if (en.dead) continue;
+      if (en.telegraph > 0 || en.windup > 0 || en.chargeT > 0 || en.specialT > 0) {
+        push(en.x + en.w / 2, en.y + en.h / 2, 46, en.enraged ? '#ff8d81' : '#ffd27a', 0.16);
+      } else if (en.elite) {
+        push(en.x + en.w / 2, en.y + en.h / 2, 40, '#e5caf7', 0.10 + Math.sin(t * 3 + i) * 0.03);
+      }
+    }
+    for (i = 0; i < game.bosses.length; i++) {
+      var bo = game.bosses[i];
+      if (bo.dead || bo.hidden) continue;
+      var bc = bo.def && bo.def.eye ? bo.def.eye : '#d9b8ff';
+      push(bo.x + bo.w / 2, bo.y + bo.h / 2, 96, bc, 0.16 + Math.sin(t * 2.4) * 0.03);
+    }
+    for (i = 0; i < room.hazards.length; i++) {
+      if (room.element === 'fire') {
+        var hz = room.hazards[i];
+        push(hz.x + hz.w / 2, hz.y + hz.h / 2, hz.w * 0.55, '#ff9d5a', 0.08);
+      }
+    }
+    if (room.zone === 'aurora' || room.zone === 'alba' || room.zone === 'secreto') {
+      // Cristales y velas fijas repartidos por la sala.
+      var count = room.zone === 'aurora' ? 7 : 4;
+      for (i = 0; i < count; i++) {
+        var cx = hash(room.mapX * 31 + i * 8.7) * room.w * SC.TILE;
+        var cy = 80 + hash(room.mapY * 17 + i * 5.3) * (room.h - 8) * SC.TILE;
+        push(cx, cy, 54, room.zone === 'aurora' ? '#9fe6f0' : '#f0d98d', 0.07 + Math.sin(t * 1.4 + i) * 0.02);
+      }
+    }
+
+    if (!lights.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (i = 0; i < lights.length; i++) {
+      var l = lights[i];
+      glow(ctx, l.x, l.y, l.r, l.color, l.a);
+    }
+    ctx.restore();
+  };
+
+  // Efectos de pantalla completos. Se dibujan antes de la interfaz para que
+  // el HUD permanezca nítido.
+  FX.drawScreen = function (ctx, game) {
+    if (!FX.enabled || !game.room) return;
+    var p = game.player;
+    var z = look(game.room.zone);
+    var t = game.time;
+    var W = SC.VIEW_W, H = SC.VIEW_H;
+
+    // Tinte de zona muy suave.
+    ctx.save();
+    ctx.globalAlpha = 0.10;
+    ctx.fillStyle = z.grade;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    // Viñeta dinámica.
+    ctx.save();
+    var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, H * 0.88);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(0.72, 'rgba(2,4,8,0.22)');
+    vg.addColorStop(1, 'rgba(1,2,5,0.62)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    // Grano de película.
+    ctx.save();
+    ctx.globalAlpha = z.grain;
+    for (var g = 0; g < 64; g++) {
+      var gx = Math.random() * W, gy = Math.random() * H;
+      ctx.fillStyle = g % 3 === 0 ? '#ffffff' : '#000000';
+      ctx.fillRect(gx, gy, 1 + (g % 2), 1);
+    }
+    ctx.restore();
+
+    if (!p) return;
+
+    // Latido rojo con poca vida.
+    if (p.health > 0 && p.health <= 2 && !p.dead) {
+      var beat = 0.5 + 0.5 * Math.sin(t * (5.2 - p.health));
+      var hg = ctx.createRadialGradient(W / 2, H / 2, H * 0.24, W / 2, H / 2, H * 0.8);
+      hg.addColorStop(0, 'rgba(120,10,16,0)');
+      hg.addColorStop(1, 'rgba(150,14,22,' + (0.10 + beat * 0.16) + ')');
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Destello al recibir daño.
+    if (p.hurtT > 0) {
+      ctx.save();
+      ctx.globalAlpha = SC.clamp(p.hurtT * 0.9, 0, 0.30);
+      ctx.fillStyle = '#d15b63';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    var px = p.x - game.camera.x + p.w / 2;
+    var py = p.y - game.camera.y + p.h / 2;
+
+    // Líneas de velocidad al esprintar.
+    if (p.dashT > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = SC.shade(SC.PAL.pale, 0.24);
+      ctx.lineWidth = 1;
+      for (var d = 0; d < 10; d++) {
+        var ang = (d / 10) * Math.PI * 2 + t * 3;
+        var r0 = 22 + (d % 3) * 7, r1 = r0 + 26 + (d % 4) * 9;
+        ctx.beginPath();
+        ctx.moveTo(px + Math.cos(ang) * r0, py + Math.sin(ang) * r0);
+        ctx.lineTo(px + Math.cos(ang) * r1, py + Math.sin(ang) * r1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Aro del escudo de alma.
+    if (p.spellShieldT > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = SC.shade(SC.PAL.violet, 0.25 + Math.sin(t * 7) * 0.08);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 26 + Math.sin(t * 5) * 2, 0, 6.283);
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+
+  // Cartel de entrada a la sala, con el nombre de la zona y un filete.
+  FX.drawRoomBanner = function (ctx, game) {
+    if (!game.room) return;
+    var age = game.time - (game.roomEnterT || 0);
+    if (age < 0 || age > 3.4) return;
+    var fade = age < 0.35 ? age / 0.35 : age > 2.7 ? SC.clamp((3.4 - age) / 0.7, 0, 1) : 1;
+    var room = game.room;
+    var zoneName = ZONE_NAMES[room.zone] || room.zone.toUpperCase();
+    var y = 132;
+    ctx.save();
+    ctx.globalAlpha = fade * 0.92;
+    var g = ctx.createLinearGradient(SC.VIEW_W / 2 - 230, 0, SC.VIEW_W / 2 + 230, 0);
+    g.addColorStop(0, 'rgba(6,9,14,0)');
+    g.addColorStop(0.5, 'rgba(6,9,14,0.82)');
+    g.addColorStop(1, 'rgba(6,9,14,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(SC.VIEW_W / 2 - 230, y - 24, 460, 52);
+    ctx.strokeStyle = SC.shade(look(room.zone).ray, 0.5);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(SC.VIEW_W / 2 - 190, y + 17);
+    ctx.lineTo(SC.VIEW_W / 2 + 190, y + 17);
+    ctx.stroke();
+    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = SC.shade(look(room.zone).ray, 0.85);
+    ctx.fillText(zoneName, SC.VIEW_W / 2, y - 8);
+    ctx.font = 'bold 18px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = '#e8e2d0';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+    ctx.shadowBlur = 8;
+    ctx.fillText(room.name.toUpperCase(), SC.VIEW_W / 2, y + 4);
+    ctx.restore();
+  };
+
+  FX.zoneName = function (zone) { return ZONE_NAMES[zone] || zone.toUpperCase(); };
+  FX.look = look;
+
+  SC.FX = FX;
 })(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
 
 </script>
@@ -4457,6 +4789,7 @@ body.touch.keyboard #touch { display: none; }
     tesoro: { scale: [261.63, 329.63, 392, 523.25, 659.25], tempo: 0.44, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [4, 2, 3, 1], amb: 'cave', perc: 'none' },
     espejismo: { scale: [220, 277.18, 329.63, 415.3, 554.37], tempo: 0.52, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [4, 2, 3, 1], amb: 'forest', perc: 'none' },
     pesadilla: { scale: [92.5, 110, 130.81, 155.56, 185], tempo: 0.74, wave: 'sawtooth', pad: 'sine', bass: 'sawtooth', lead: 'triangle', chords: [[0, 1, 4], [1, 2, 3], [0, 3, 4], [2, 3, 1]], mel: [4, 3, 1, 2], amb: 'nightmare', perc: 'drum' },
+    aurora: { scale: [155.56, 196, 233.08, 311.13, 392], tempo: 0.38, wave: 'triangle', pad: 'sine', bass: 'sine', lead: 'sine', chords: [[0, 2, 4], [2, 4, 1], [3, 0, 2], [1, 4, 3]], mel: [4, 2, 3, 1], amb: 'dawn', perc: 'tick' },
     tormenta: { scale: [123.47, 164.81, 196, 246.94, 329.63], tempo: 0.36, wave: 'triangle', pad: 'sine', bass: 'sawtooth', lead: 'triangle', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [4, 2, 3, 1], amb: 'storm', perc: 'drum' }
   };
 
@@ -4546,7 +4879,7 @@ body.touch.keyboard #touch { display: none; }
       return {
         type: e.type, x: e.x * T, y: e.y * T, dir: e.dir || 1,
         hp: e.hp || 1, damage: e.damage || 1, soul: e.soul || 1,
-        geo: e.geo === undefined ? 5 : e.geo
+        geo: e.geo === undefined ? 5 : e.geo, elite: !!e.elite
       };
     });
     room.pickups = (cfg.pickups || []).map(function (p) {
@@ -4851,7 +5184,8 @@ body.touch.keyboard #touch { display: none; }
     { id: 'guadana_eco', name: 'Guadaña de ecos', cls: 'Guadaña', dmg: 5, reach: 64, speed: 0.46, kind: 'melee', pogo: 1.4, color: '#9ad9e0', desc: 'Una hoja larga que siega ecos y deja el aire temblando.', price: 0 },
     { id: 'cetro_abismo', name: 'Cetro del abismo', cls: 'Magia', dmg: 6, reach: 20, speed: 0.5, kind: 'magic', cost: 50, pspeed: 320, fan: 5, pierce: 3, homing: 1.0, color: '#c96a70', desc: 'Cinco chispas del fondo del sueño, cada una buscando su nombre.', price: 0 },
     { id: 'arco_sueno', name: 'Arco del sueño profundo', cls: 'Arco', dmg: 5, reach: 20, speed: 0.3, kind: 'projectile', pspeed: 560, pierce: 4, homing: 1.2, color: '#d9b8ff', desc: 'Dispara saetas que atraviesan la vigilia y persiguen lo que queda.', price: 0 },
-    { id: 'corona_sueno', name: 'Corona del durmiente', cls: 'Corona', dmg: 7, reach: 20, speed: 0.46, kind: 'magic', cost: 70, pspeed: 300, radial: 12, color: '#f0d98d', desc: 'La corona del primer sueño. Su luz sale en todas direcciones y no pide permiso.', price: 0 }
+    { id: 'corona_sueno', name: 'Corona del durmiente', cls: 'Corona', dmg: 7, reach: 20, speed: 0.46, kind: 'magic', cost: 70, pspeed: 300, radial: 12, color: '#f0d98d', desc: 'La corona del primer sueño. Su luz sale en todas direcciones y no pide permiso.', price: 0 },
+    { id: 'filo_aurora', name: 'Filo de la aurora', cls: 'Espada', dmg: 7, reach: 52, speed: 0.32, kind: 'melee', lifesteal: 1, pogo: 1.25, color: '#9fe6f0', desc: 'Cayó del cielo antes de que existiera el cielo. Corta la noche en dos y deja un borde de luz.', price: 0 }
   ];
   SC.weaponById = {};
   for (var wi = 0; wi < SC.WEAPONS.length; wi++) SC.weaponById[SC.WEAPONS[wi].id] = SC.WEAPONS[wi];
@@ -4874,7 +5208,8 @@ body.touch.keyboard #touch { display: none; }
     { id: 'terremoto', name: 'Terremoto de raíz', cls: 'Tierra', cost: 46, dmg: 3, color: '#a7c08b', desc: 'El suelo se parte y clava a todo lo que toca.' },
     { id: 'ciclon', name: 'Ciclón del jardín', cls: 'Aire', cost: 34, dmg: 1, color: '#a7c0d0', desc: 'Un vórtice que te eleva y desarma a los que se acercan.' },
     { id: 'eclipse', name: 'Eclipse de ceniza', cls: 'Invocación', cost: 60, dmg: 5, color: '#d9b8ff', desc: 'Una corona de filos oscuros nace de tu pecho y se cierra sobre la sala.' },
-    { id: 'gravedad', name: 'Pozo de gravedad', cls: 'Vacío', cost: 48, dmg: 3, color: '#b58fe0', desc: 'El suelo recuerda su peso y arrastra a todo lo que respira.' }
+    { id: 'gravedad', name: 'Pozo de gravedad', cls: 'Vacío', cost: 48, dmg: 3, color: '#b58fe0', desc: 'El suelo recuerda su peso y arrastra a todo lo que respira.' },
+    { id: 'amanecer', name: 'Amanecer prestado', cls: 'Luz', cost: 62, dmg: 5, color: '#f0d98d', desc: 'Doce rayos de un sol que nunca llegó a salir, cada uno buscando un nombre que borrar.' }
   ];
   SC.spellById = {};
   for (var spi = 0; spi < SC.SPELLS.length; spi++) SC.spellById[SC.SPELLS[spi].id] = SC.SPELLS[spi];
@@ -4961,7 +5296,12 @@ body.touch.keyboard #touch { display: none; }
     titan: { title: 'El Titán de Ceniza', chapter: 8, text: 'Se formó con todo lo que el fuego no quiso quemar. Camina despacio para que el mundo tenga tiempo de apartarse.' },
     durmiente: { title: 'El Durmiente de Ceniza', chapter: 8, text: 'El primer sueño y la última pesadilla. No quiere despertar; quiere que alguien ocupe su lugar.' },
     abismo: { title: 'El abismo que respira', chapter: 8, text: 'No es un lugar vacío. Es un lugar lleno de todo lo que el reino decidió no mirar.' },
-    vigilia: { title: 'La vigilia prestada', chapter: 8, text: 'Los ojos del Vigía no duermen nunca. Si los miras demasiado, empiezas a ver lo que él ve.' }
+    vigilia: { title: 'La vigilia prestada', chapter: 8, text: 'Los ojos del Vigía no duermen nunca. Si los miras demasiado, empiezas a ver lo que él ve.' },
+    aurora1: { title: 'XXVIII. El reloj detenido', chapter: 9, text: 'La cripta se construyó para medir el tiempo que faltaba para el alba. El reloj se detuvo y el alba nunca llegó.' },
+    aurora2: { title: 'XXIX. Jardín de cristal', chapter: 9, text: 'Aquí las flores son de vidrio y guardan una gota de luz en el centro. Si las tocas, la luz recuerda tu nombre.' },
+    aurora3: { title: 'XXX. El coro roto', chapter: 9, text: 'Cantaban al sol para que se apiadara. Cuando se rompieron, el silencio siguió cantando con sus voces.' },
+    aurora4: { title: 'XXXI. El corazón del alba', chapter: 9, text: 'Late al revés: primero amanece, luego oscurece. Quien entra aquí sale con un día más de vida y una noche menos de recuerdo.' },
+    aurora_reina: { title: 'La Aurora que no llegó', chapter: 9, text: 'Fue la primera luz del reino y la última en apagarse. Ahora busca a alguien que se atreva a mirarla sin pedir un deseo.' }
   };
 
   SC.STORY = [
@@ -5008,7 +5348,8 @@ body.touch.keyboard #touch { display: none; }
     devorador: { name: 'EL DEVORADOR DE NOMBRES', hp: 105, speed: 48, patterns: ['burrow', 'rain', 'slam', 'seeker'], color: '#3b2f35', eye: '#c96a70', w: 60, h: 50, reward: 'guadana_eco', lore: 'devorador', element: 'void', shape: 'worm', weapon: 'maw', phases: 3 },
     reina: { name: 'LA REINA DE LOS ECOS', hp: 120, speed: 54, patterns: ['summon', 'web', 'whirl', 'nova'], color: '#3a2c4e', eye: '#d9b8ff', w: 56, h: 54, reward: 'cetro_abismo', lore: 'reina', element: 'void', shape: 'insect', weapon: 'needle', spell: 'eclipse', phases: 3 },
     titan: { name: 'EL TITÁN DE CENIZA', hp: 140, speed: 40, patterns: ['slam', 'shock', 'meteor', 'spiral'], color: '#4a3a30', eye: '#ffb36b', w: 66, h: 60, reward: 'espada_pesadilla', lore: 'titan', element: 'fire', shape: 'brute', weapon: 'hammer', phases: 3 },
-    durmiente: { name: 'EL DURMIENTE DE CENIZA', hp: 175, speed: 66, patterns: ['meteor', 'laser', 'ring', 'spiral', 'teleport', 'rain', 'nova', 'summonElite'], color: '#241d36', eye: '#fff0a8', w: 64, h: 60, reward: 'corona_sueno', lore: 'durmiente', element: 'void', shape: 'dreamer', weapon: 'void', spell: 'gravedad', phases: 3 }
+    durmiente: { name: 'EL DURMIENTE DE CENIZA', hp: 175, speed: 66, patterns: ['meteor', 'laser', 'ring', 'spiral', 'teleport', 'rain', 'nova', 'summonElite'], color: '#241d36', eye: '#fff0a8', w: 64, h: 60, reward: 'corona_sueno', lore: 'durmiente', element: 'void', shape: 'dreamer', weapon: 'void', spell: 'gravedad', phases: 3 },
+    aurora: { name: 'LA AURORA QUE NO LLEGÓ', hp: 210, speed: 68, patterns: ['nova', 'laser', 'ring', 'meteor', 'beam', 'summonElite', 'teleport'], color: '#24404e', eye: '#fff0a8', w: 62, h: 58, reward: 'filo_aurora', lore: 'aurora_reina', element: 'air', shape: 'angel', weapon: 'sun', spell: 'amanecer', phases: 3 }
   };
 
   // Silhouette, weapon and elemental traits for every guardian. Render-only
@@ -5040,7 +5381,8 @@ body.touch.keyboard #touch { display: none; }
     devorador: { weapon: 'maw', shape: 'worm', element: 'void' },
     reina: { weapon: 'needle', shape: 'insect', element: 'void' },
     titan: { weapon: 'hammer', shape: 'brute', element: 'fire' },
-    durmiente: { weapon: 'void', shape: 'dreamer', element: 'void' }
+    durmiente: { weapon: 'void', shape: 'dreamer', element: 'void' },
+    aurora: { weapon: 'sun', shape: 'angel', element: 'air' }
   };
   for (var bs in BOSS_STYLE) {
     if (!SC.BOSS_ARCHETYPES[bs]) continue;
@@ -5058,7 +5400,7 @@ body.touch.keyboard #touch { display: none; }
       return {
         type: e.type, x: e.x * T, y: e.y * T, dir: e.dir || 1,
         hp: e.hp || 1, damage: e.damage || 1, soul: e.soul || 1,
-        geo: e.geo === undefined ? 5 : e.geo
+        geo: e.geo === undefined ? 5 : e.geo, elite: !!e.elite
       };
     }));
     if (data.pickups) r.pickups = r.pickups.concat(data.pickups.map(function (p) {
@@ -5132,7 +5474,8 @@ body.touch.keyboard #touch { display: none; }
       oneway: [[10, 12, 6, 1], [32, 10, 5, 1]],
       enemies: [
         { type: 'hopper', x: 18, y: 20, hp: 2, soul: 2, geo: 10 },
-        { type: 'wisp', x: 42, y: 8, hp: 2, soul: 2, geo: 14 }
+        { type: 'wisp', x: 42, y: 8, hp: 2, soul: 2, geo: 14 },
+        { type: 'thorn', x: 36, y: 20, hp: 4, soul: 3, geo: 22 }
       ],
       pickups: [{ type: 'geo', amount: 70, x: 12, y: 10 }, { type: 'soul', x: 34, y: 8 }]
     },
@@ -5161,7 +5504,8 @@ body.touch.keyboard #touch { display: none; }
       oneway: [[12, 11, 6, 1], [30, 10, 5, 1]],
       enemies: [
         { type: 'sentinel', x: 12, y: 20, hp: 3, soul: 2, geo: 18 },
-        { type: 'wisp', x: 34, y: 8, hp: 2, soul: 2, geo: 14 }
+        { type: 'wisp', x: 34, y: 8, hp: 2, soul: 2, geo: 14 },
+        { type: 'knight', x: 42, y: 20, hp: 5, damage: 2, soul: 3, geo: 26 }
       ],
       pickups: [{ type: 'soul', x: 14, y: 9 }, { type: 'geo', amount: 110, x: 32, y: 8 }]
     },
@@ -5169,7 +5513,8 @@ body.touch.keyboard #touch { display: none; }
       oneway: [[8, 13, 5, 1], [26, 12, 5, 1], [40, 11, 5, 1]],
       enemies: [
         { type: 'sentinel', x: 20, y: 20, hp: 3, soul: 2, geo: 18 },
-        { type: 'wisp', x: 38, y: 9, hp: 2, soul: 2, geo: 14 }
+        { type: 'wisp', x: 38, y: 9, hp: 2, soul: 2, geo: 14 },
+        { type: 'thorn', x: 44, y: 20, hp: 5, soul: 3, geo: 24 }
       ],
       pickups: [{ type: 'mask', x: 44, y: 9 }, { type: 'geo', amount: 120, x: 28, y: 10 }]
     },
@@ -5177,7 +5522,8 @@ body.touch.keyboard #touch { display: none; }
       oneway: [[12, 11, 5, 1], [28, 8, 5, 1], [40, 6, 5, 1]],
       enemies: [
         { type: 'wisp', x: 26, y: 6, hp: 2, soul: 2, geo: 14 },
-        { type: 'flyer', x: 34, y: 5, hp: 2, geo: 12 }
+        { type: 'flyer', x: 34, y: 5, hp: 2, geo: 12 },
+        { type: 'siren', x: 40, y: 6, hp: 4, soul: 3, geo: 22 }
       ],
       pickups: [{ type: 'mask', x: 44, y: 5 }, { type: 'soul', x: 14, y: 9 }]
     },
@@ -5185,18 +5531,26 @@ body.touch.keyboard #touch { display: none; }
       oneway: [[18, 10, 5, 1], [36, 9, 5, 1]],
       enemies: [
         { type: 'sentinel', x: 22, y: 20, hp: 3, soul: 2, geo: 18 },
-        { type: 'wisp', x: 40, y: 8, hp: 2, soul: 2, geo: 14 }
+        { type: 'wisp', x: 40, y: 8, hp: 2, soul: 2, geo: 14 },
+        { type: 'knight', x: 44, y: 20, hp: 5, damage: 2, soul: 3, geo: 28, elite: true }
       ],
       pickups: [{ type: 'geo', amount: 160, x: 20, y: 8 }]
     },
     fortaleza: {
       oneway: [[14, 12, 6, 1], [28, 13, 6, 1]],
-      enemies: [{ type: 'sentinel', x: 16, y: 20, hp: 3, soul: 2, geo: 18 }],
+      enemies: [
+        { type: 'sentinel', x: 16, y: 20, hp: 3, soul: 2, geo: 18 },
+        { type: 'knight', x: 24, y: 20, hp: 6, damage: 2, soul: 4, geo: 32, elite: true },
+        { type: 'siren', x: 34, y: 10, hp: 4, soul: 3, geo: 24 }
+      ],
       pickups: [{ type: 'mask', x: 30, y: 11 }]
     },
     trono: {
       oneway: [[12, 11, 6, 1], [30, 10, 6, 1]],
-      enemies: [{ type: 'wisp', x: 24, y: 7, hp: 3, soul: 3, geo: 20 }],
+      enemies: [
+        { type: 'wisp', x: 24, y: 7, hp: 3, soul: 3, geo: 20 },
+        { type: 'siren', x: 36, y: 10, hp: 5, soul: 4, geo: 30, elite: true }
+      ],
       pickups: [{ type: 'soul', x: 14, y: 9 }]
     }
   };
@@ -6022,14 +6376,171 @@ body.touch.keyboard #touch { display: none; }
     W.add(nroom);
   }
 
+  // ---------------------------------------------------------------------------
+  // La Cripta del Alba Rota: rama opcional que se abre tras el último eco.
+  // Tres galerías de cristal y una arena final para un superboss vespertino.
+  // ---------------------------------------------------------------------------
+  var AURORA = [
+    {
+      id: 'aurora1', name: 'Cripta I · El Reloj Detenido', mx: 8, my: 7, w: 72,
+      solids: [[8, 18, 6, 1], [18, 14, 5, 1], [26, 10, 6, 1], [36, 14, 5, 1],
+        [44, 18, 6, 1], [54, 12, 5, 1], [62, 16, 4, 1]],
+      oneway: [[14, 10, 4, 1], [31, 7, 5, 1], [48, 9, 5, 1]],
+      hazards: [[22, 21, 4, 1], [52, 21, 3, 1]],
+      floors: [[0, 22, 72, 2]],
+      enemies: [
+        { type: 'knight', x: 18, y: 20, hp: 5, damage: 2, soul: 3, geo: 24 },
+        { type: 'siren', x: 34, y: 8, hp: 4, soul: 3, geo: 24 },
+        { type: 'thorn', x: 48, y: 20, hp: 5, soul: 3, geo: 26 },
+        { type: 'knight', x: 58, y: 14, hp: 5, damage: 2, soul: 3, geo: 28, elite: true }
+      ],
+      pickups: [
+        { type: 'mask', x: 10, y: 16 },
+        { type: 'geo', amount: 320, x: 28, y: 8 },
+        { type: 'soul', x: 56, y: 10 }
+      ],
+      signs: [
+        { x: 66, y: 20, text: 'CRIPTA I · EL RELOJ DETENIDO. La aguja marca la hora en que el sol decidió no salir.' }
+      ],
+      benches: [[64, 22]],
+      lore: ['aurora1'],
+      traps: [['spikes', 22, 21, 4, 1, { period: 2.2 }], ['dart', 40, 12, 1, 1, { dir: 'left', period: 2.4 }]],
+      movers: [[30, 18, 5, 1, 'y', 7, 0.8]],
+      exits: [
+        { side: 'right', pos: 10, span: 4, to: 'camara15', spawn: { x: 5, y: 19 } },
+        { side: 'left', pos: 10, span: 4, to: 'aurora2', spawn: { x: 66, y: 19 } }
+      ]
+    },
+    {
+      id: 'aurora2', name: 'Cripta II · Jardín de Cristal', mx: 7, my: 5, w: 72,
+      solids: [[6, 18, 5, 1], [14, 15, 6, 1], [23, 11, 5, 1], [31, 15, 6, 1],
+        [40, 11, 5, 1], [48, 15, 6, 1], [57, 18, 5, 1], [64, 13, 4, 1]],
+      oneway: [[11, 10, 5, 1], [27, 8, 4, 1], [44, 7, 5, 1], [60, 9, 4, 1]],
+      hazards: [[19, 21, 4, 1], [52, 21, 4, 1]],
+      floors: [[0, 22, 72, 2]],
+      enemies: [
+        { type: 'thorn', x: 16, y: 20, hp: 5, soul: 3, geo: 26 },
+        { type: 'thorn', x: 44, y: 20, hp: 5, soul: 3, geo: 26, elite: true },
+        { type: 'siren', x: 30, y: 8, hp: 4, soul: 3, geo: 24 },
+        { type: 'knight', x: 56, y: 20, hp: 5, damage: 2, soul: 3, geo: 28 }
+      ],
+      pickups: [
+        { type: 'soul', x: 26, y: 6 },
+        { type: 'geo', amount: 360, x: 42, y: 9 },
+        { type: 'mask', x: 62, y: 11 }
+      ],
+      signs: [
+        { x: 66, y: 20, text: 'CRIPTA II · JARDÍN DE CRISTAL. Las flores guardan una gota de luz. No bebas dos veces.' }
+      ],
+      benches: [[64, 22]],
+      lore: ['aurora2'],
+      traps: [['dart', 12, 13, 1, 1, { dir: 'right', period: 2.1 }], ['spikes', 52, 21, 4, 1, { period: 2.6 }]],
+      movers: [[20, 18, 4, 1, 'x', 9, 0.9], [50, 18, 5, 1, 'y', 8, 0.75]],
+      exits: [
+        { side: 'right', pos: 10, span: 4, to: 'aurora1', spawn: { x: 66, y: 19 } },
+        { side: 'left', pos: 10, span: 4, to: 'aurora3', spawn: { x: 66, y: 19 } }
+      ]
+    },
+    {
+      id: 'aurora3', name: 'Cripta III · El Coro Roto', mx: 6, my: 6, w: 72,
+      solids: [[6, 18, 5, 1], [13, 13, 2, 10], [20, 17, 6, 1], [30, 9, 2, 14],
+        [38, 16, 6, 1], [48, 11, 2, 12], [55, 17, 6, 1], [63, 14, 4, 1]],
+      oneway: [[24, 12, 5, 1], [43, 8, 5, 1]],
+      hazards: [[17, 21, 4, 1], [46, 21, 4, 1]],
+      floors: [[0, 22, 72, 2]],
+      enemies: [
+        { type: 'siren', x: 18, y: 8, hp: 5, soul: 3, geo: 26, elite: true },
+        { type: 'knight', x: 32, y: 8, hp: 5, damage: 2, soul: 3, geo: 26 },
+        { type: 'thorn', x: 50, y: 20, hp: 5, soul: 3, geo: 26 },
+        { type: 'siren', x: 60, y: 10, hp: 4, soul: 3, geo: 24 }
+      ],
+      pickups: [
+        { type: 'mask', x: 28, y: 7 },
+        { type: 'soul', x: 54, y: 9 },
+        { type: 'geo', amount: 420, x: 64, y: 12 }
+      ],
+      signs: [
+        { x: 66, y: 20, text: 'CRIPTA III · EL CORO ROTO. Aún cantan. Ya no saben para quién.' },
+        { x: 12, y: 20, text: 'LA AURORA QUE NO LLEGÓ espera detrás del último compás. Solo la pesadilla abre esa puerta.' }
+      ],
+      benches: [[64, 22]],
+      lore: ['aurora3'],
+      traps: [['spikes', 17, 21, 4, 1, { period: 2.4 }], ['dart', 43, 11, 1, 1, { dir: 'left', period: 2.2 }]],
+      movers: [[24, 18, 4, 1, 'y', 9, 0.8]],
+      exits: [
+        { side: 'right', pos: 10, span: 4, to: 'aurora2', spawn: { x: 66, y: 19 } },
+        { side: 'left', pos: 10, span: 4, to: 'aurora4', spawn: { x: 58, y: 19 }, requires: 'boss:durmiente', lock: 'La Aurora duerme tras la Pesadilla. Aún no la has soñado entera.' }
+      ]
+    },
+    {
+      id: 'aurora4', name: 'Cripta IV · El Corazón del Alba', mx: 5, my: 6, w: 64,
+      solids: [[8, 18, 5, 1], [16, 14, 5, 1], [24, 10, 5, 1], [33, 14, 5, 1],
+        [41, 18, 5, 1], [50, 13, 4, 1]],
+      oneway: [[12, 10, 4, 1], [28, 7, 4, 1], [45, 9, 4, 1]],
+      hazards: [[21, 21, 3, 1], [47, 21, 3, 1]],
+      floors: [[0, 22, 64, 2]],
+      enemies: [
+        { type: 'knight', x: 16, y: 13, hp: 6, damage: 2, soul: 4, geo: 34, elite: true },
+        { type: 'siren', x: 46, y: 9, hp: 5, soul: 4, geo: 30, elite: true }
+      ],
+      bosses: [{ type: 'aurora', x: 38, y: 17 }],
+      pickups: [
+        { type: 'mask', x: 12, y: 16 },
+        { type: 'soul', x: 28, y: 6 }
+      ],
+      signs: [
+        { x: 54, y: 20, text: 'CRIPTA IV · EL CORAZÓN DEL ALBA. La primera luz del reino. La última en apagarse.' }
+      ],
+      benches: [[56, 22]],
+      lore: ['aurora4', 'aurora_reina'],
+      traps: [['spikes', 21, 21, 3, 1, { period: 2.2 }], ['dart', 36, 13, 1, 1, { dir: 'right', period: 2.3 }]],
+      movers: [[24, 18, 4, 1, 'x', 8, 0.9]],
+      exits: [
+        { side: 'right', pos: 10, span: 4, to: 'aurora3', spawn: { x: 66, y: 19 } }
+      ]
+    }
+  ];
+
+  for (var ai2 = 0; ai2 < AURORA.length; ai2++) {
+    var ad = AURORA[ai2];
+    var aroom = W.makeRoom({
+      id: ad.id, name: ad.name, zone: 'aurora', mapX: ad.mx, mapY: ad.my,
+      w: ad.w, h: 24,
+      solids: ad.solids, oneway: ad.oneway, hazards: ad.hazards,
+      floors: ad.floors, enemies: ad.enemies, bosses: ad.bosses,
+      pickups: ad.pickups, signs: ad.signs, benches: ad.benches.map(benchAt),
+      lore: ad.lore, decor: 'aurora', exits: ad.exits
+    });
+    aroom.element = 'air';
+    aroom.climate = 'fog';
+    for (var ati = 0; ati < (ad.traps || []).length; ati++) {
+      var atp = ad.traps[ati];
+      trap(aroom, atp[0], atp[1], atp[2], atp[3], atp[4], atp[5]);
+    }
+    for (var ami = 0; ami < (ad.movers || []).length; ami++) {
+      var amv = ad.movers[ami];
+      mover(aroom, amv[0], amv[1], amv[2], amv[3], amv[4], amv[5], amv[6]);
+    }
+    W.add(aroom);
+  }
+
   // The last chamber grows a door in its ceiling after the final echo falls.
   var camara15 = W.get('camara15');
   if (camara15) {
     addDoor(camara15, 'top', 22, 4, 'pesadilla1', { x: 34, y: 20 });
+    addDoor(camara15, 'left', 17, 4, 'aurora1', { x: 66, y: 19 });
+    camara15.signs.push({
+      x: 6 * T, y: 19 * T,
+      text: 'La pared izquierda zumba como un reloj viejo. Tras vencer al Durmiente, la Cripta del Alba Rota se abre para quien vuelva a soñarla.'
+    });
     for (var cxi = 0; cxi < camara15.exits.length; cxi++) {
       if (camara15.exits[cxi].to === 'pesadilla1') {
         camara15.exits[cxi].requires = 'boss:nihil';
         camara15.exits[cxi].lock = 'Nihil aún te mira. La pesadilla espera detrás del último eco.';
+      }
+      if (camara15.exits[cxi].to === 'aurora1') {
+        camara15.exits[cxi].requires = 'boss:durmiente';
+        camara15.exits[cxi].lock = 'La cripta del alba se abre solo para quien soñó la pesadilla entera.';
       }
     }
   }
@@ -6402,7 +6913,7 @@ body.touch.keyboard #touch { display: none; }
       prize: 'geo'
     },
     {
-      zone: 'glaciar', host: 'cima', side: 'left', map: [6, 7], boss: 'yeti', lore: ['glaciar1', 'glaciar2'],
+      zone: 'glaciar', host: 'cima', side: 'left', map: [11, 7], boss: 'yeti', lore: ['glaciar1', 'glaciar2'],
       lock: null, requires: null,
       names: ['Paso Helado', 'Lago de Cristal', 'Campanas de Escarcha', 'Gruta Azul', 'Trono del Invierno'],
       shapes: ['pilares', 'fosas', 'terrazas', 'caverna', 'arena'],
@@ -6662,11 +7173,38 @@ body.touch.keyboard #touch { display: none; }
     this.special = '';
     this.enraged = false;
     this.lastVy = 0;
-    this.armor = this.kind === 'brute' || this.kind === 'sentinel' || this.kind === 'golem' || this.kind === 'titan' ? 0.25 : 0;
+    this.armor = this.kind === 'brute' || this.kind === 'sentinel' || this.kind === 'golem' ||
+      this.kind === 'titan' || this.kind === 'knight' || this.kind === 'thorn' ? 0.25 : 0;
     this.tier = 1;
+    this.elite = !!o.elite;
+    if (this.elite) {
+      this.maxHp = Math.round(this.maxHp * 1.8) + 2;
+      this.hp = this.maxHp;
+      this.armor = Math.max(this.armor, 0.18);
+      this.geoValue = Math.round((this.geoValue || 5) * 3);
+      this.soulValue = (this.soulValue || 1) + 2;
+      this.contactDamage = (this.contactDamage || 1) + 1;
+      this.tier = 2;
+    }
   }
   Enemy.prototype = Object.create(Actor.prototype);
   Enemy.prototype.constructor = Enemy;
+
+  // Los caballeros huecos bloquean parte del daño frontal mientras avanzan:
+  // hay que flanquearlos o romper su guardia con un ataque pesado.
+  Enemy.prototype.hurt = function (dmg, dir, kb) {
+    if (this.kind === 'knight' && this.chargeT <= 0 && this.windup <= 0 && dir === -this.dir) {
+      this.flash = 0.12;
+      this.vx = (kb || 160) * 0.18 * (dir || 1);
+      if (dmg > 3 && this.stun <= 0) {
+        this.stun = 0.35;
+        this.windup = 0.2;
+        return Actor.prototype.hurt.call(this, Math.max(1, Math.round(dmg * 0.6)), dir, kb);
+      }
+      return Actor.prototype.hurt.call(this, 1, dir, 60);
+    }
+    return Actor.prototype.hurt.call(this, dmg, dir, kb);
+  };
 
   Enemy.prototype.update = function (dt, game) {
     this.updateTimers(dt);
@@ -6680,7 +7218,8 @@ body.touch.keyboard #touch { display: none; }
     var sight = this.kind === 'lurker' ? 240 : this.kind === 'brute' ? 320 :
       this.kind === 'priest' ? 470 : this.kind === 'oracle' ? 500 :
       this.kind === 'hunter' ? 460 : this.kind === 'golem' ? 350 :
-      this.kind === 'serpent' ? 420 : 400;
+      this.kind === 'serpent' ? 420 : this.kind === 'knight' ? 440 :
+      this.kind === 'siren' ? 500 : this.kind === 'thorn' ? 430 : 400;
     if (dist < sight && !p.dead) this.aggro = 3.1; else this.aggro = Math.max(0, this.aggro - dt);
     if (!this.enraged && this.hp < this.maxHp * 0.4) {
       this.enraged = true;
@@ -7267,6 +7806,133 @@ body.touch.keyboard #touch { display: none; }
           this.windup = 0.55; this.specialCd = SC.rand(2.4, 3.4);
         }
         break;
+      case 'knight':
+        // Duelista blindado: avanza con la guardia alta, se detiene, y embiste.
+        this.vy = Math.min(this.vy + 930 * dt, 470);
+        if (this.chargeT > 0) {
+          this.chargeT -= dt;
+          this.vx = this.dir * (this.enraged ? 385 : 320);
+          if (this.chargeT <= 0) {
+            game.shake(4);
+            var kvol = this.elite ? 3 : 2;
+            for (var kq = 0; kq < kvol; kq++) {
+              game.spawnProjectile({
+                x: this.x + this.w / 2 + (kq - (kvol - 1) / 2) * 18,
+                y: this.y + this.h - 10,
+                vx: this.dir * (150 + kq * 45), vy: -20,
+                dmg: 1, type: 'shock', owner: 'enemy', life: 1.3,
+                gravity: 0, w: 13, h: 10, color: '#e0b661'
+              });
+            }
+          }
+        } else if (this.windup > 0) {
+          this.windup -= dt;
+          this.vx = SC.approach(this.vx, 0, 1000 * dt);
+          if (this.windup <= 0) {
+            this.dir = face;
+            this.chargeT = this.elite ? 0.7 : 0.56;
+            game.audio.play('roar');
+          }
+        } else {
+          this.vx = SC.approach(this.vx, this.dir * (this.aggro > 0 ? 76 : 38), 260 * dt);
+          if (this.onGround && (!Physics.groundAhead(this, room, this.dir) || this.onWall)) this.dir *= -1;
+          if (this.aggro > 0 && Math.abs(dy) < 74) {
+            this.dir = face;
+            this.chargeCd -= dt;
+            if (this.chargeCd <= 0 && dist < 340) {
+              this.chargeCd = SC.rand(1.8, 2.7);
+              this.windup = 0.42;
+              this.flash = 0.12;
+            }
+          }
+        }
+        break;
+      case 'siren':
+        // Voz de cristal: flota, guarda distancia y lanza notas que persiguen.
+        this.orbit += dt * 0.8;
+        var stx = this.baseX + Math.sin(this.anim * 0.6) * 42;
+        var sty = this.baseY + Math.sin(this.anim * 1.1) * 28;
+        if (this.aggro > 0) {
+          stx = p.x + p.w / 2 - face * (this.elite ? 170 : 140);
+          sty = p.y - 46 + Math.sin(this.anim * 1.4) * 26;
+        }
+        this.vx = SC.approach(this.vx, SC.clamp((stx - this.x) * 2.4, -165, 165), 300 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((sty - this.y) * 2.4, -150, 150), 300 * dt);
+        this.baseY = SC.lerp(this.baseY, this.y, 0.004);
+        this.shotTimer -= dt;
+        if (this.telegraph > 0) {
+          this.telegraph -= dt;
+          this.vx = SC.approach(this.vx, 0, 700 * dt);
+          if (this.telegraph <= 0 && this.aggro > 0) {
+            var notes = this.elite ? 5 : 3;
+            var naim = Math.atan2(p.y + p.h / 2 - (this.y + this.h / 2), p.x + p.w / 2 - (this.x + this.w / 2));
+            for (var ns = 0; ns < notes; ns++) {
+              var na = naim + (ns - (notes - 1) / 2) * 0.24;
+              game.spawnProjectile({
+                x: this.x + this.w / 2, y: this.y + this.h / 2,
+                vx: Math.cos(na) * 195, vy: Math.sin(na) * 195,
+                dmg: 1, type: 'void', owner: 'enemy', life: 4.2,
+                w: 15, h: 15, homing: 0.55, color: '#9fe6f0'
+              });
+            }
+            game.audio.play('chime');
+          }
+        } else if (this.shotTimer <= 0 && this.aggro > 0 && dist < 500) {
+          this.shotTimer = SC.rand(1.9, 2.8);
+          this.telegraph = 0.38;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 300) {
+          this.specialCd = SC.rand(3.4, 4.8);
+          game.burst(this.x + this.w / 2, this.y + this.h / 2, '#9fe6f0', 14, 130);
+          this.x = SC.clamp(this.baseX + SC.rand(-70, 70), 40, room.w * SC.TILE - 60);
+          this.y = SC.clamp(this.baseY - SC.rand(10, 70), 40, room.h * SC.TILE - 80);
+          this.invuln = Math.max(this.invuln, 0.2);
+          game.burst(this.x + this.w / 2, this.y + this.h / 2, '#d9b8ff', 14, 130);
+          game.audio.play('blink');
+        }
+        break;
+      case 'thorn':
+        // Zarza inmóvil: siembra espinas en arco y corona de semillas al acercarse.
+        this.vx = SC.approach(this.vx, 0, 800 * dt);
+        this.vy = Math.min(this.vy + 930 * dt, 470);
+        if (Math.abs(dy) < 150) this.dir = face;
+        this.shotTimer -= dt;
+        if (this.telegraph > 0) {
+          this.telegraph -= dt;
+          if (this.telegraph <= 0 && this.aggro > 0) {
+            var thorns = this.elite ? 6 : 4;
+            var taim = Math.atan2(p.y + p.h / 2 - (this.y + this.h / 2), p.x + p.w / 2 - (this.x + this.w / 2));
+            for (var ts = 0; ts < thorns; ts++) {
+              var ta = taim + (ts - (thorns - 1) / 2) * 0.3;
+              game.spawnProjectile({
+                x: this.x + this.w / 2, y: this.y + 8,
+                vx: Math.cos(ta) * (this.enraged ? 245 : 205),
+                vy: Math.sin(ta) * (this.enraged ? 245 : 205) - 40,
+                dmg: 1, type: 'acid', owner: 'enemy', life: 2.6,
+                gravity: 90, w: 12, h: 12, color: '#a7c08b'
+              });
+            }
+            game.audio.play('fire');
+          }
+        } else if (this.shotTimer <= 0 && this.aggro > 0 && dist < 440) {
+          this.shotTimer = SC.rand(2, 2.9);
+          this.telegraph = 0.42;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 210) {
+          this.specialCd = SC.rand(3.6, 5);
+          var ringN = this.elite ? 14 : 10;
+          for (var rs = 0; rs < ringN; rs++) {
+            var ra = (rs / ringN) * Math.PI * 2 + this.anim;
+            game.spawnProjectile({
+              x: this.x + this.w / 2, y: this.y + this.h / 2,
+              vx: Math.cos(ra) * 140, vy: Math.sin(ra) * 140,
+              dmg: 1, type: 'acid', owner: 'enemy', life: 2.1,
+              w: 10, h: 10, color: '#8fc19a'
+            });
+          }
+          game.audio.play('spell');
+        }
+        break;
       default:
         this.vy = Math.min(this.vy + 930 * dt, 470);
         break;
@@ -7283,6 +7949,20 @@ body.touch.keyboard #touch { display: none; }
     ctx.translate(x + this.w / 2, y + this.h / 2);
     ctx.scale(this.dir, 1);
     var c = this.flash > 0 ? SC.PAL.bone : null;
+    if (this.elite) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = SC.shade('#e5caf7', 0.22 + Math.sin(this.age * 4) * 0.08);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18 + Math.sin(this.age * 3) * 1.5, 0, 6.283);
+      ctx.stroke();
+      ctx.fillStyle = SC.shade('#f0d98d', 0.55);
+      ctx.beginPath();
+      ctx.moveTo(-4, -20); ctx.lineTo(0, -25); ctx.lineTo(4, -20); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
     if (this.kind === 'crawler') {
       ctx.fillStyle = c || '#3f4a45';
       ctx.beginPath(); ctx.ellipse(0, 3, 13, 9, 0, 0, 6.283); ctx.fill();
@@ -7528,6 +8208,80 @@ body.touch.keyboard #touch { display: none; }
       ctx.shadowBlur = 0;
       ctx.strokeStyle = '#c8b389'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(-15, -3 + Math.sin(broll) * 2); ctx.stroke();
+    } else if (this.kind === 'knight') {
+      var kstep = Math.sin(this.anim * 4) * (Math.abs(this.vx) > 20 ? 2 : 0.4);
+      var braced = this.windup > 0 || this.chargeT > 0;
+      ctx.fillStyle = c || '#4a4c55';
+      ctx.beginPath(); ctx.ellipse(0, 2 + kstep, 11, 13, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#666a76';
+      ctx.fillRect(-9, -10 + kstep, 18, 11);
+      ctx.fillStyle = c || '#2b2d34';
+      ctx.beginPath(); ctx.moveTo(-7, -8 + kstep); ctx.lineTo(0, -19 + kstep); ctx.lineTo(7, -8 + kstep); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = braced ? '#ffd27a' : '#b9c9ff';
+      ctx.shadowColor = braced ? '#ffd27a' : '#b9c9ff';
+      ctx.shadowBlur = braced ? 12 : 5;
+      ctx.fillRect(2, -7 + kstep, 5, 2);
+      ctx.shadowBlur = 0;
+      // Escudo frontal.
+      ctx.fillStyle = c || '#3a3d47';
+      ctx.beginPath();
+      ctx.moveTo(12, -10 + kstep); ctx.lineTo(21, -6 + kstep);
+      ctx.lineTo(21, 8 + kstep); ctx.lineTo(12, 12 + kstep); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = braced ? '#e0b661' : '#7d8492'; ctx.lineWidth = 1.5; ctx.stroke();
+      // Espada.
+      ctx.strokeStyle = '#c8cdd6'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-8, 0 + kstep); ctx.lineTo(-22, -12 + kstep); ctx.stroke();
+      ctx.strokeStyle = '#1c1e24'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-9, 8 + kstep); ctx.lineTo(-10, 15); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(6, 8 + kstep); ctx.lineTo(7, 15); ctx.stroke();
+    } else if (this.kind === 'siren') {
+      var sfloat = Math.sin(this.anim * 1.6) * 4;
+      ctx.fillStyle = c || '#2d4a58';
+      ctx.beginPath();
+      ctx.moveTo(-8, -10 + sfloat); ctx.lineTo(8, -10 + sfloat);
+      ctx.lineTo(14, 17 + sfloat); ctx.lineTo(4, 13 + sfloat);
+      ctx.lineTo(0, 19 + sfloat); ctx.lineTo(-5, 13 + sfloat);
+      ctx.lineTo(-14, 17 + sfloat); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c || '#7cc6d6';
+      ctx.beginPath(); ctx.arc(0, -13 + sfloat, 7, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.telegraph > 0 ? '#fff0c0' : '#d9b8ff';
+      ctx.shadowColor = '#9fe6f0';
+      ctx.shadowBlur = this.telegraph > 0 ? 16 : 7;
+      ctx.beginPath(); ctx.arc(3, -13 + sfloat, 2.6, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = SC.shade('#9fe6f0', 0.5); ctx.lineWidth = 1;
+      for (var sn = 0; sn < 3; sn++) {
+        var sna = this.anim * 1.7 + sn * 2.1;
+        ctx.beginPath();
+        ctx.arc(Math.cos(sna) * 20, -4 + sfloat + Math.sin(sna) * 13, 2.6, 0, 6.283);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#9fe6f0';
+      ctx.fillRect(-11, 2 + sfloat, 2, 2);
+      ctx.fillRect(9, 2 + sfloat, 2, 2);
+    } else if (this.kind === 'thorn') {
+      var tb = this.telegraph > 0 ? Math.sin(this.anim * 20) * 1.5 : 0;
+      ctx.fillStyle = c || '#33402c';
+      ctx.beginPath(); ctx.ellipse(0, 10, 17, 9, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = c || '#4d6039';
+      for (var tv = 0; tv < 6; tv++) {
+        var tva = -1.2 + tv * 0.48;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(tva) * 14, 9 + Math.sin(tva) * 5);
+        ctx.lineTo(Math.cos(tva) * 25, 3 + Math.sin(tva) * 17);
+        ctx.lineTo(Math.cos(tva + 0.18) * 13, 11 + Math.sin(tva + 0.18) * 4);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = c || '#2a3524';
+      ctx.beginPath(); ctx.ellipse(2, -4 + tb, 9, 10, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = this.telegraph > 0 ? '#fff0a8' : '#a7c08b';
+      ctx.shadowColor = '#a7c08b';
+      ctx.shadowBlur = this.telegraph > 0 ? 14 : 5;
+      ctx.beginPath(); ctx.arc(4, -5 + tb, 3, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#203018'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-5, -11 + tb); ctx.lineTo(-9, -19 + tb); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, -12 + tb); ctx.lineTo(6, -21 + tb); ctx.stroke();
     } else {
       ctx.fillStyle = c || '#3b3430';
       ctx.beginPath(); ctx.ellipse(0, 6, 11, 10, 0, 0, 6.283); ctx.fill();
@@ -9422,7 +10176,9 @@ body.touch.keyboard #touch { display: none; }
     sacerdote: 'wraith', jabali: 'beast', buho: 'bird', espejo: 'mirror', gusano: 'worm', campana: 'bell',
     tejedora: 'spider', guardia: 'knight', llorona: 'wraith', rey: 'king', dragon: 'bird', nihil: 'void',
     alba1: 'plant', alba2: 'plant', alba3: 'furnace', alba4: 'choir', alba5: 'library', alba6: 'sun',
-    fenix: 'phoenix', yeti: 'yeti', leviatan: 'angler', relojero: 'clock'
+    fenix: 'phoenix', yeti: 'yeti', leviatan: 'angler', relojero: 'clock',
+    ignis: 'furnace', marea: 'angler', coloso: 'mill', serafin: 'choir', vigia: 'mirror', devorador: 'worm',
+    reina: 'king', titan: 'knight', durmiente: 'void', aurora: 'sun'
   };
   var BASE_STYLE = {
     guardian: { color: '#4a5266', eye: '#e6cf86' },
@@ -10110,7 +10866,7 @@ body.touch.keyboard #touch { display: none; }
 
   var G = SC.Gfx;
   var TAU = G.TAU;
-  var SCALE = 1.14;
+  var SCALE = 1.28;
 
   var NORMAL = {
     skin: '#e8b994', skinDark: '#c58f6e', hair: '#d9dde6', hairDark: '#9aa2b4', ember: '#ff9a4a',
@@ -10713,6 +11469,12 @@ body.touch.keyboard #touch { display: none; }
       SC.Gfx.circle(ctx, SC.VIEW_W - 17, 88, 4, spell.color);
       UI.text(ctx, 'Q · ' + p.weaponDef().name.toUpperCase(), SC.VIEW_W - 74, 48, 12, p.weaponDef().color, 'right', true);
       UI.text(ctx, 'T · ' + p.spellDef().name.toUpperCase(), SC.VIEW_W - 28, 88, 11, p.spellDef().color, 'right');
+      ctx.fillStyle = p.spellCd > 0 ? '#4a4f5c' : SC.shade(spell.color, 0.7);
+      ctx.fillRect(SC.VIEW_W - 154, 94, 126, 2);
+      if (p.spellCd > 0) {
+        ctx.fillStyle = SC.shade(spell.color, 0.55);
+        ctx.fillRect(SC.VIEW_W - 154, 94, 126 * SC.clamp(1 - p.spellCd / 0.46, 0, 1), 2);
+      }
       UI.text(ctx, p.parryCd > 0 ? 'F ' + p.parryCd.toFixed(1) : 'F PARRY', SC.VIEW_W - 24, 106, 10,
         p.parryCd > 0 ? '#6d7480' : SC.PAL.gold, 'right');
       var icons = '';
@@ -10720,11 +11482,28 @@ body.touch.keyboard #touch { display: none; }
       if (p.abilities.doublejump) icons += '⇈ ';
       if (p.abilities.walljump) icons += '↟';
       UI.text(ctx, icons, 26, 90, 15, SC.shade(SC.PAL.pale, 0.85), 'left');
+      var statusY = 108;
+      if (p.combo >= 2 && p.comboT > 0) {
+        UI.text(ctx, 'COMBO ×' + p.combo, 26, statusY, 11, SC.PAL.gold, 'left', true);
+        statusY += 16;
+      }
+      if (p.spellShieldT > 0) {
+        UI.text(ctx, 'ESCUDO ' + p.spellShieldT.toFixed(1) + 's', 26, statusY, 11, SC.PAL.violet, 'left', true);
+      }
       if (p.equipped.length) {
         UI.text(ctx, 'FRANJAS: ' + p.equipped.join(' · '), SC.VIEW_W - 24, 26, 11, SC.shade(SC.PAL.violet, 0.9), 'right');
       }
-      if (game.roomEnemies > 0 && !(game.activeBoss && !game.activeBoss.dead)) {
-        UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+      if (game.roomEnemies > 0 || game.room.bosses.length) {
+        var elitesAlive = 0;
+        for (var ee = 0; ee < game.enemies.length; ee++) {
+          if (!game.enemies[ee].dead && game.enemies[ee].elite) elitesAlive++;
+        }
+        if (elitesAlive > 0) {
+          UI.text(ctx, 'ÉLITE ×' + elitesAlive, SC.VIEW_W / 2, 44, 10, '#e5caf7', 'center', true);
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+        } else {
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+        }
       }
     },
 
@@ -10745,6 +11524,13 @@ body.touch.keyboard #touch { display: none; }
       ctx.fillStyle = col; ctx.fillRect(x, y + 8, w * ratio, 8);
       ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y + 8, w * ratio, 2);
       ctx.strokeStyle = '#5b5f6c'; ctx.strokeRect(x + 0.5, y + 8.5, w - 1, 7);
+      if (b.def && b.def.phases > 1) {
+        ctx.fillStyle = SC.shade('#000000', 0.55);
+        for (var ph = 1; ph < b.def.phases; ph++) {
+          ctx.fillRect(x + (w * ph / b.def.phases), y + 8, 1, 8);
+        }
+        UI.text(ctx, 'FASE ' + b.phase + '/' + b.def.phases, x + w, y - 2, 9, SC.shade(SC.PAL.bone, 0.55), 'right', true);
+      }
     },
 
     drawDialog: function (ctx, game) {
@@ -11679,6 +12465,7 @@ body.touch.keyboard #touch { display: none; }
   Game.prototype.enterRoom = function (id, spawn, quiet) {
     var room = SC.World.get(id) || SC.World.get('santuario');
     this.room = room;
+    this.roomEnterT = this.time;
     this.save.discovered[id] = true;
     this.unlockRoomLore(room);
     this.enemies = [];
@@ -11696,16 +12483,20 @@ body.touch.keyboard #touch { display: none; }
       var e = room.enemies[i];
       this.enemies.push(new Ent.Enemy({
         kind: e.type, x: e.x, y: e.y, dir: e.dir,
+        elite: !!e.elite,
         w: SC.ENEMY_SIZE && SC.ENEMY_SIZE[e.type] ? SC.ENEMY_SIZE[e.type][0] :
           e.type === 'spitter' || e.type === 'wisp' ? 24 :
           e.type === 'sentinel' ? 30 : e.type === 'brute' ? 36 :
           e.type === 'golem' ? 38 : e.type === 'serpent' ? 32 :
+          e.type === 'knight' ? 34 : e.type === 'siren' ? 30 :
+          e.type === 'thorn' ? 34 :
           e.type === 'priest' || e.type === 'weaver' ? 30 : 26,
         h: SC.ENEMY_SIZE && SC.ENEMY_SIZE[e.type] ? SC.ENEMY_SIZE[e.type][1] :
           e.type === 'wisp' ? 22 : e.type === 'sentinel' ? 28 :
           e.type === 'brute' ? 30 : e.type === 'golem' ? 32 :
-          e.type === 'serpent' ? 22 : e.type === 'priest' ? 34 :
-          e.type === 'weaver' ? 26 : 22,
+          e.type === 'serpent' ? 22 : e.type === 'knight' ? 30 :
+          e.type === 'siren' ? 28 : e.type === 'thorn' ? 28 :
+          e.type === 'priest' ? 34 : e.type === 'weaver' ? 26 : 22,
         hp: e.hp, damage: e.damage, soul: e.soul, geo: e.geo
       }));
     }
@@ -11831,10 +12622,12 @@ body.touch.keyboard #touch { display: none; }
 
   Game.prototype.spawnProjectile = function (o) { this.projectiles.push(new Ent.Projectile(o)); };
   Game.prototype.spawnEnemy = function (o) {
+    var kw = o.kind === 'wisp' || o.kind === 'siren' ? 24 : o.kind === 'knight' || o.kind === 'thorn' ? 34 : 26;
+    var kh = o.kind === 'siren' ? 28 : o.kind === 'knight' || o.kind === 'thorn' ? 30 : 22;
     this.enemies.push(new Ent.Enemy({
-      kind: o.kind, x: o.x, y: o.y, w: o.kind === 'wisp' ? 24 : 26, h: 22,
+      kind: o.kind, x: o.x, y: o.y, w: kw, h: kh,
       hp: o.hp || 1, damage: o.damage || 1, soul: o.soul === undefined ? 1 : o.soul,
-      geo: o.geo === undefined ? 5 : o.geo
+      geo: o.geo === undefined ? 5 : o.geo, elite: !!o.elite
     }));
   };
 
@@ -12122,6 +12915,22 @@ body.touch.keyboard #touch { display: none; }
       }
       this.shake(10);
       this.audio.play('quake');
+    } else if (sp.id === 'amanecer') {
+      var dawnBlades = empowered ? 16 : 12;
+      for (i = 0; i < dawnBlades; i++) {
+        var da = (i / dawnBlades) * Math.PI * 2 + this.time * 0.6;
+        this.spawnProjectile({
+          x: cx, y: cy,
+          vx: Math.cos(da) * 300, vy: Math.sin(da) * 300,
+          dmg: dmg, type: 'magic', owner: 'player', life: 2.4,
+          w: 20, h: 20, pierce: 2, homing: 0.9, color: sp.color
+        });
+      }
+      p.heal(empowered ? 1 : 0);
+      p.invuln = Math.max(p.invuln, 0.4);
+      this.burst(cx, cy, sp.color, 30, 230);
+      this.shake(7);
+      this.audio.play('victory');
     }
     this.toastMessage(sp.name, 1.3);
     return true;
@@ -12949,6 +13758,7 @@ body.touch.keyboard #touch { display: none; }
       cam.y += Math.round(SC.rand(-this.shakeAmp, this.shakeAmp));
     }
     this.drawBackground(ctx, cam);
+    if (SC.FX && SC.Gfx.high) SC.FX.drawBack(ctx, this, cam);
     if (SC.Weather) SC.Weather.drawBack(ctx, this, cam);
     this.drawRoom(ctx, cam);
     var i;
@@ -12962,12 +13772,15 @@ body.touch.keyboard #touch { display: none; }
     if (SC.Nature && SC.Gfx.high && !SC.OWN_SCENERY[this.room.zone]) SC.Nature.drawFront(ctx, this, cam);
     if (SC.Weather) SC.Weather.drawFront(ctx, this, cam);
     SC.Art.drawForeground(ctx, this, cam);
+    // Luces, viñeta y grano de la capa FX (solo con gráficos altos).
+    if (SC.FX && SC.Gfx.high) { SC.FX.drawWorld(ctx, this, cam); SC.FX.drawScreen(ctx, this); }
     // Los números y destellos se repiten sobre la oscuridad para que sigan legibles.
     for (i = 0; i < this.particles.length; i++) {
       if (this.particles[i].kind === 'text' || this.particles[i].kind === 'bolt') this.particles[i].draw(ctx, cam);
     }
     if (SC.Fx) SC.Fx.drawScreen(ctx, this);
     if (this.mode !== 'title') SC.UI.drawHUD(ctx, this);
+    if (SC.FX && this.mode === 'play' && !this.cine) SC.FX.drawRoomBanner(ctx, this);
     if (this.activeBoss && !this.activeBoss.dead) SC.UI.drawBoss(ctx, this);
     SC.UI.drawPrompt(ctx, this);
     SC.UI.drawToast(ctx, this);
@@ -13370,18 +14183,19 @@ body.touch.keyboard #touch { display: none; }
   SC.Fx = {
     drawScreen: function (ctx, game) {
       var p = game.player;
+      var layered = SC.FX && G.high;   // SC.FX ya avisa del daño y la vida baja
       if (screen.flash > 0) {
         ctx.fillStyle = SC.shade(screen.color, screen.flash * 0.4);
         ctx.fillRect(0, 0, EDGE_W, EDGE_H);
       }
-      if (screen.hurt > 0) edges(ctx, '#c0202c', screen.hurt * 0.65);
-      else if (p.health === 1 && !p.dead) edges(ctx, '#a01822', 0.28 + Math.sin(game.time * 4) * 0.12);
+      if (!layered && screen.hurt > 0) edges(ctx, '#c0202c', screen.hurt * 0.65);
+      else if (!layered && p.health === 1 && !p.dead) edges(ctx, '#a01822', 0.28 + Math.sin(game.time * 4) * 0.12);
       var age = game.time - screen.room;
       if (age >= 0 && age < 0.45) {
         ctx.fillStyle = 'rgba(2,3,7,' + (1 - age / 0.45) + ')';
         ctx.fillRect(0, 0, EDGE_W, EDGE_H);
       }
-      if (age >= 0 && age < 2.6 && game.mode === 'play' && !game.cine) {
+      if (!SC.FX && age >= 0 && age < 2.6 && game.mode === 'play' && !game.cine) {
         var a = SC.clamp(Math.min(age * 2.5, (2.6 - age) * 1.6), 0, 1);
         var w = 80 + 150 * Math.min(1, age * 1.4);
         ctx.globalAlpha = a;

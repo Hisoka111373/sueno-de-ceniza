@@ -408,7 +408,9 @@
     sacerdote: 'wraith', jabali: 'beast', buho: 'bird', espejo: 'mirror', gusano: 'worm', campana: 'bell',
     tejedora: 'spider', guardia: 'knight', llorona: 'wraith', rey: 'king', dragon: 'bird', nihil: 'void',
     alba1: 'plant', alba2: 'plant', alba3: 'furnace', alba4: 'choir', alba5: 'library', alba6: 'sun',
-    fenix: 'phoenix', yeti: 'yeti', leviatan: 'angler', relojero: 'clock'
+    fenix: 'phoenix', yeti: 'yeti', leviatan: 'angler', relojero: 'clock',
+    ignis: 'furnace', marea: 'angler', coloso: 'mill', serafin: 'choir', vigia: 'mirror', devorador: 'worm',
+    reina: 'king', titan: 'knight', durmiente: 'void', aurora: 'sun'
   };
   var BASE_STYLE = {
     guardian: { color: '#4a5266', eye: '#e6cf86' },

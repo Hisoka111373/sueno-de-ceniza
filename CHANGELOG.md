@@ -1,14 +1,28 @@
 # Registro de cambios
 
-## 0.4 — Nuevo protagonista, renovación gráfica y regiones
+## 0.5 — Gráficos nuevos, protagonista rehecho y regiones ocultas
 
-- Nuevo protagonista: cuerpo articulado, traje, bufanda, pelo ceniza y armas visibles (sustituye al de máscara y cuernos).
-- Escenarios, enemigos, jefes anteriores a la 0.3, objetos, hechizos, HUD y menús redibujados, sobre la naturaleza y el clima de la 0.3.
-- Cuatro regiones nuevas (Ascuas, Glaciar, Abismo, Relojería): 20 salas, 4 jefes, 4 armas y 10 entradas de lore.
-- Siete niveles ocultos y cuatro enemigos nuevos (brasa, arquero, murciélago, escarabajo).
-- Opción «Gráficos: ALTOS/BAJOS».
-- Corregido: los bancos de la Pesadilla y de los santuarios elementales no funcionaban (coordenadas inválidas).
-- APK 0.4 firmado con una clave nueva: requiere desinstalar la versión anterior.
+- **Unión de ramas:** esta versión integra la v0.4 (Cripta del Alba Rota, élites, `src/fx.js`) con la capa gráfica nueva, sin perder nada de ninguna.
+- **Protagonista rehecho (`src/hero.js`):** cabeza propia con mechón blanco, banda roja y ojos ámbar; torso con traje, bufanda animada, brazos con guantes, piernas y botas; correr, saltar, caer, esprintar, pared, parry, hechizo y sentado; las armas se dibujan en la mano. Ahora un 12 % más grande para leerse mejor.
+- **Gráficos:** fondos animados por zona, texturas de terreno, decoración, iluminación, jefes y enemigos con dibujo propio (`src/art.js`, `src/sprites.js`, `src/gfx.js`, `src/spellfx.js`); opción «Gráficos: ALTOS/BAJOS». Los jefes de la Pesadilla y de la Caldera (Ignis, Marea, Coloso, Serafín, Vigía, Devorador, Reina, Titán, Durmiente, Aurora) ya usan cuerpos con detalle en lugar de la forma simple.
+- **Cuatro regiones nuevas:** Ascuas (desde el Horno de la Caldera), Glaciar (desde la Cima), Abismo (desde la Cripta, requiere doble salto) y Relojería (desde el Santuario, tras el Velador), con 4 jefes, 4 armas, 10 entradas de lore y 7 salas ocultas.
+- **Cuatro enemigos nuevos:** brasa, arquero, murciélago y escarabajo, con IA propia.
+- **Arreglo:** los bancos de la Pesadilla y de la Cripta del Alba Rota estaban escritos como listas y causaban un error de dibujo (`NaN`).
+- **Mapa:** las salas nuevas ya no se solapan con las existentes.
+- **APK 0.5:** `juego/SuenoDeCeniza-v0.5.apk` (`versionCode 5`). Firmada con una clave nueva: hay que desinstalar la versión anterior antes de instalarla.
+- Smoke test: 86 salas, 44 armas, 19 hechizos, 35 arquetipos, 96 entradas de lore y 21 módulos.
+
+## 0.4 — La Cripta del Alba Rota
+
+- **Cripta opcional de pospartida:** cuatro galerías nuevas (`aurora1` a `aurora4`) detrás de una puerta en la Cámara XV que exige `boss:durmiente`. Se añaden a las 55 salas anteriores para un total de **59**.
+- **Superboss `La Aurora que no Llegó`:** tres fases, patrones nova/láser/anillo/meteoro/haz/invocación/teletransporte y recompensa doble: el arma `Filo de la aurora` y el hechizo `Amanecer prestado`. No crea un quinto final: los cuatro finales existentes se conservan intactos.
+- **Tres enemigos nuevos con IA y dibujo propios:** el `knight` avanza con guardia frontal y embiste con ondas de choque; la `siren` flota, guarda distancia y lanza notas teledirigidas; la `thorn` siembra espinas en arco y coronas de semillas. Integrados en las alas elementales, el archivo, la fortaleza, el trono y la nueva cripta.
+- **Sistema de élites:** variantes con +80 % de vida, armadura, daño de contacto, más alma y geo, aura y marca propias. Presentes ya en las alas y en la cripta.
+- **Nuevo módulo `src/fx.js`:** luces dinámicas aditivas para alma, antorchas, botín, proyectiles y telegrafías; haces de luz y motas por zona; cintas de aurora; tinte de color, viñeta, grano de película, latido con poca vida, destello de daño, estelas de esprint, aro de escudo y cartel de entrada a cada sala con nombre de zona.
+- **HUD y jefes más legibles:** medidor de hechizo, indicador de combo y de escudo, contador de élites, barra de jefe con marcas de fase y texto `FASE n/n`.
+- **Zona `aurora` completa:** paleta, textura procedural, bioma de naturaleza, clima de niebla, música procedural propia y entradas de lore (capítulo 9).
+- **APK 0.4:** `juego/SuenoDeCeniza-v0.4.apk` y copia en `apk/SuenoDeCeniza-v0.4.apk`; `versionCode 4`, `versionName '0.4'`.
+- Smoke test ampliado a 59 salas, 40 armas, 19 hechizos, 31 arquetipos, 86 entradas de lore y 16 módulos.
 
 ## 0.3 — Naturaleza viva y la Pesadilla
 

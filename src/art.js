@@ -20,7 +20,8 @@
     trono: { top: '#3b2260', bottom: '#0d0818', far: '#503280', mid: '#37235a', near: '#23163b', glow: '#cba0ff', accent: '#e46a74', rock: '#32274a', edge: '#7a5ea8', moss: '#9a6fd0' },
     camaras: { top: '#2d2058', bottom: '#0a0716', far: '#3f2f72', mid: '#2c2150', near: '#1c1535', glow: '#a98cf0', accent: '#eed4ff', rock: '#2f2848', edge: '#6e5c9e', moss: '#8b6fc4' },
     secreto: { top: '#17404a', bottom: '#061116', far: '#215866', mid: '#173d48', near: '#0e272f', glow: '#88f0e6', accent: '#f0c874', rock: '#25404a', edge: '#5f98a2', moss: '#58c0b0' },
-    alba: { top: '#5a4670', bottom: '#2a1c2c', far: '#7a5a76', mid: '#503c58', near: '#34273b', glow: '#ffe7a0', accent: '#e8c4ff', rock: '#43384c', edge: '#a28c9c', moss: '#d8b878' }
+    alba: { top: '#5a4670', bottom: '#2a1c2c', far: '#7a5a76', mid: '#503c58', near: '#34273b', glow: '#ffe7a0', accent: '#e8c4ff', rock: '#43384c', edge: '#a28c9c', moss: '#d8b878' },
+    aurora: { top: '#1c4a5a', bottom: '#0a1220', far: '#2b6070', mid: '#1d4250', near: '#122a36', glow: '#9fe6f0', accent: '#f0d98d', rock: '#24404c', edge: '#6fa8b8', moss: '#a8dcd0' }
   };
 
   var NEW_PALETTES = {

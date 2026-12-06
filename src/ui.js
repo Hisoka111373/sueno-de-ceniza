@@ -100,6 +100,12 @@
       SC.Gfx.circle(ctx, SC.VIEW_W - 17, 88, 4, spell.color);
       UI.text(ctx, 'Q · ' + p.weaponDef().name.toUpperCase(), SC.VIEW_W - 74, 48, 12, p.weaponDef().color, 'right', true);
       UI.text(ctx, 'T · ' + p.spellDef().name.toUpperCase(), SC.VIEW_W - 28, 88, 11, p.spellDef().color, 'right');
+      ctx.fillStyle = p.spellCd > 0 ? '#4a4f5c' : SC.shade(spell.color, 0.7);
+      ctx.fillRect(SC.VIEW_W - 154, 94, 126, 2);
+      if (p.spellCd > 0) {
+        ctx.fillStyle = SC.shade(spell.color, 0.55);
+        ctx.fillRect(SC.VIEW_W - 154, 94, 126 * SC.clamp(1 - p.spellCd / 0.46, 0, 1), 2);
+      }
       UI.text(ctx, p.parryCd > 0 ? 'F ' + p.parryCd.toFixed(1) : 'F PARRY', SC.VIEW_W - 24, 106, 10,
         p.parryCd > 0 ? '#6d7480' : SC.PAL.gold, 'right');
       var icons = '';
@@ -107,11 +113,28 @@
       if (p.abilities.doublejump) icons += '⇈ ';
       if (p.abilities.walljump) icons += '↟';
       UI.text(ctx, icons, 26, 90, 15, SC.shade(SC.PAL.pale, 0.85), 'left');
+      var statusY = 108;
+      if (p.combo >= 2 && p.comboT > 0) {
+        UI.text(ctx, 'COMBO ×' + p.combo, 26, statusY, 11, SC.PAL.gold, 'left', true);
+        statusY += 16;
+      }
+      if (p.spellShieldT > 0) {
+        UI.text(ctx, 'ESCUDO ' + p.spellShieldT.toFixed(1) + 's', 26, statusY, 11, SC.PAL.violet, 'left', true);
+      }
       if (p.equipped.length) {
         UI.text(ctx, 'FRANJAS: ' + p.equipped.join(' · '), SC.VIEW_W - 24, 26, 11, SC.shade(SC.PAL.violet, 0.9), 'right');
       }
-      if (game.roomEnemies > 0 && !(game.activeBoss && !game.activeBoss.dead)) {
-        UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+      if (game.roomEnemies > 0 || game.room.bosses.length) {
+        var elitesAlive = 0;
+        for (var ee = 0; ee < game.enemies.length; ee++) {
+          if (!game.enemies[ee].dead && game.enemies[ee].elite) elitesAlive++;
+        }
+        if (elitesAlive > 0) {
+          UI.text(ctx, 'ÉLITE ×' + elitesAlive, SC.VIEW_W / 2, 44, 10, '#e5caf7', 'center', true);
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+        } else {
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+        }
       }
     },
 
@@ -132,6 +155,13 @@
       ctx.fillStyle = col; ctx.fillRect(x, y + 8, w * ratio, 8);
       ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y + 8, w * ratio, 2);
       ctx.strokeStyle = '#5b5f6c'; ctx.strokeRect(x + 0.5, y + 8.5, w - 1, 7);
+      if (b.def && b.def.phases > 1) {
+        ctx.fillStyle = SC.shade('#000000', 0.55);
+        for (var ph = 1; ph < b.def.phases; ph++) {
+          ctx.fillRect(x + (w * ph / b.def.phases), y + 8, 1, 8);
+        }
+        UI.text(ctx, 'FASE ' + b.phase + '/' + b.def.phases, x + w, y - 2, 9, SC.shade(SC.PAL.bone, 0.55), 'right', true);
+      }
     },
 
     drawDialog: function (ctx, game) {
