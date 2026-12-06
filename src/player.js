@@ -171,6 +171,7 @@
     this.health -= dmg;
     this.invuln = 1.05;
     this.hurtT = 0.32;
+    this.hitBlinkT = 1.05;
     this.healT = 0;
     this.vx = (fromX < this.x + this.w / 2 ? 1 : -1) * 225;
     this.vy = -190;

@@ -125,16 +125,16 @@
       if (p.equipped.length) {
         UI.text(ctx, 'FRANJAS: ' + p.equipped.join(' · '), SC.VIEW_W - 24, 26, 11, SC.shade(SC.PAL.violet, 0.9), 'right');
       }
-      if (game.roomEnemies > 0 || game.room.bosses.length) {
+      if ((game.roomEnemies > 0 || game.room.bosses.length) && game.time - (game.roomEnterT || 0) > 3.4) {
         var elitesAlive = 0;
         for (var ee = 0; ee < game.enemies.length; ee++) {
           if (!game.enemies[ee].dead && game.enemies[ee].elite) elitesAlive++;
         }
         if (elitesAlive > 0) {
-          UI.text(ctx, 'ÉLITE ×' + elitesAlive, SC.VIEW_W / 2, 44, 10, '#e5caf7', 'center', true);
-          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+          UI.text(ctx, 'ÉLITE ×' + elitesAlive, SC.VIEW_W / 2, 70, 10, '#e5caf7', 'center', true);
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 54, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
         } else {
-          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 54, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
         }
       }
     },
@@ -142,7 +142,7 @@
     drawBoss: function (ctx, game) {
       var b = game.activeBoss;
       if (!b || b.intro > 0) return;
-      var w = 380, x = (SC.VIEW_W - w) / 2, y = 38;
+      var w = 380, x = (SC.VIEW_W - w) / 2, y = 58;
       UI.panel(ctx, x - 8, y - 12, w + 16, 34, 0.82);
       var bossName = b.def ? b.def.name : b.kind === 'guardian' ? 'GUARDIÁN DE LA NIEBLA' : b.kind === 'warden' ? 'VELADOR MARCHITO' : 'EL VACÍO';
       UI.text(ctx, bossName, SC.VIEW_W / 2, y - 2, 13, SC.PAL.bone, 'center', true);

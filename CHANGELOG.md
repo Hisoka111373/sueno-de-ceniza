@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 0.8 — Sin parpadeos y controles táctiles nuevos
+
+- **Parpadeo arreglado:** el personaje ya no titila al esprintar o hacer parry (solo al recibir daño, más suave); el grano de película cambia 10 veces por segundo en vez de en cada cuadro; se quitaron las líneas de escaneo (causaban brillos en pantallas de móvil) y se suavizó la viñeta; las luces dejan de cortarse cuando hay muchos proyectiles.
+- **Movimiento más fluido:** la simulación avanza en pasos pequeños y regulares aunque un cuadro se retrase, y si el dispositivo va justo los gráficos bajan solos a «BAJOS» con un aviso (sin tocar tu opción guardada).
+- **Toques rápidos:** una pulsación muy corta ya no se pierde entre dos cuadros.
+- **Controles táctiles rediseñados:** de 12 botones grandes a 10 más pequeños y translúcidos (ATAQUE y SALTO grandes; DASH, MAGIA, CURAR, PARRY, E; y tres mini para ARMA, HECHIZO y MÁSCARA). **MAPA y MENÚ** pasan arriba al centro, pequeños.
+- Interfaz: el nombre de la sala ya no se repite con el cartel de entrada y la barra de jefe baja para dejar sitio a los botones de arriba.
+- **APK 0.8:** `juego/SuenoDeCeniza-v0.8.apk` (`versionCode 8`).
+
 ## 0.7 — Máscaras de poder
 
 - **12 máscaras de poder** nuevas (`src/masks.js`), cada una con su color, tema, diseño y una habilidad única: Alba (rayo cada tercer golpe), Ascua (enemigos explotan al morir), Escarcha (esprint que congela), Viento (planeo), Raíz (inmune a pinchos), Marea (esprint casi sin espera), Eco (hechizos −40 % y más alma), Velador (parry largo y rápido), Sombra (intocable tras esprintar), Tormenta (ataques +28 % más rápidos), Carmesí (+1 de daño con poca vida) y Última Vela (sobrevives a un golpe mortal por sala).

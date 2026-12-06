@@ -129,7 +129,7 @@
     var lights = [];
 
     function push(x, y, r, color, a) {
-      if (lights.length > 34) return;
+      if (lights.length > 48) return;
       if (x < cam.x - r || x > cam.x + SC.VIEW_W + r || y < cam.y - r || y > cam.y + SC.VIEW_H + r) return;
       lights.push({ x: x - cam.x, y: y - cam.y, r: r, color: color, a: a });
     }
@@ -151,7 +151,7 @@
     for (i = 0; i < game.projectiles.length; i++) {
       var pr = game.projectiles[i];
       var prc = pr.color || (pr.type === 'acid' ? '#9bcf87' : pr.type === 'shock' ? '#e0b661' : pr.type === 'fire' ? '#ff9d5a' : '#b48cff');
-      push(pr.x + pr.w / 2, pr.y + pr.h / 2, pr.type === 'shock' || pr.type === 'fire' ? 52 : 30, prc, 0.20);
+      if (i < 14) push(pr.x + pr.w / 2, pr.y + pr.h / 2, pr.type === 'shock' || pr.type === 'fire' ? 52 : 30, prc, 0.20);
     }
     for (i = 0; i < game.enemies.length; i++) {
       var en = game.enemies[i];
@@ -222,9 +222,10 @@
 
     // Grano de película.
     ctx.save();
-    ctx.globalAlpha = z.grain;
-    for (var g = 0; g < 64; g++) {
-      var gx = Math.random() * W, gy = Math.random() * H;
+    ctx.globalAlpha = z.grain * 0.7;
+    var gseed = Math.floor(t * 10) * 64;   // el grano cambia 10 veces por segundo, no en cada cuadro
+    for (var g = 0; g < 48; g++) {
+      var gx = hash(gseed + g) * W, gy = hash(gseed + g + 500) * H;
       ctx.fillStyle = g % 3 === 0 ? '#ffffff' : '#000000';
       ctx.fillRect(gx, gy, 1 + (g % 2), 1);
     }

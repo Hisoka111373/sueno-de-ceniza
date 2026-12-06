@@ -423,9 +423,11 @@
       ctx.restore();
     }
 
-    var blinking = this.invuln > 0 && Math.floor(this.age * 22) % 2 === 0 && !this.dead;
+    // Solo parpadea tras recibir daño; el esprint y el parry no hacen titilar al personaje.
+    if (this.hitBlinkT > 0) this.hitBlinkT -= dt;
+    var blinking = this.hitBlinkT > 0 && this.invuln > 0 && Math.floor(this.age * 14) % 2 === 0 && !this.dead;
     ctx.save();
-    if (blinking) ctx.globalAlpha = 0.4;
+    if (blinking) ctx.globalAlpha = 0.55;
     if (this.dead) ctx.globalAlpha = SC.clamp(1 - this.deathT * 1.4, 0, 1);
 
     G.glow(ctx, cx, cy - 3, 58, '#ffc890', 0.2);

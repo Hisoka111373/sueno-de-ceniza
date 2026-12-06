@@ -18,7 +18,7 @@
   };
 
   var INPUT = {
-    down: {}, pressed: {}, released: {}, rawDown: {},
+    down: {}, pressed: {}, released: {}, rawDown: {}, latch: {},
     gamepadPrev: {}, anyPressed: false,
     init: function () { return INPUT; },
     update: function () {
@@ -53,7 +53,7 @@
       var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen', 'weapon', 'erase', 'parry', 'spellcycle', 'mask'];
       for (var n = 0; n < names.length; n++) {
         var name = names[n];
-        var keyboard = !!INPUT.rawDown[name];
+        var keyboard = !!INPUT.rawDown[name] || !!INPUT.latch[name];
         var gamepad = !!padState[name];
         var now = keyboard || gamepad;
         var prev = !!INPUT.down[name];
@@ -62,6 +62,7 @@
         INPUT.down[name] = now;
       }
       INPUT.gamepadPrev = padState;
+      INPUT.latch = {};   // una pulsación muy corta cuenta aunque termine entre dos cuadros
     },
     isDown: function (name) { return !!INPUT.down[name]; },
     justPressed: function (name) { return !!INPUT.pressed[name]; },
@@ -75,7 +76,7 @@
     window.addEventListener('keydown', function (e) {
       var name = KEYS[e.code];
       if (name) {
-        INPUT.rawDown[name] = true;
+        INPUT.rawDown[name] = true; INPUT.latch[name] = true;
         e.preventDefault();
       }
       if (e.code === 'Backspace') e.preventDefault();
@@ -107,6 +108,7 @@
         if (!action) return;
         function set(on) {
           INPUT.rawDown[action] = on;
+          if (on) INPUT.latch[action] = true;
           if (node.classList) node.classList.toggle('active', on);
         }
         node.addEventListener('pointerdown', function (e) {

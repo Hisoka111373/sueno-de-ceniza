@@ -39,12 +39,7 @@ body { display: flex; align-items: center; justify-content: center; }
   pointer-events: none;
 }
 #vignette {
-  background: radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(2,3,6,.20) 80%, rgba(2,3,6,.55) 100%);
-}
-#scanlines {
-  opacity: .05;
-  background: repeating-linear-gradient(to bottom, rgba(255,255,255,.055) 0 1px, transparent 1px 3px);
-  mix-blend-mode: overlay;
+  background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgba(2,3,6,.12) 84%, rgba(2,3,6,.36) 100%);
 }
 
 #touch { display: none; position: absolute; inset: 0; pointer-events: none; }
@@ -65,44 +60,64 @@ body.touch #touch { display: block; }
   box-shadow: 0 2px 10px rgba(0,0,0,.45);
 }
 #touch .touch-btn.active { background: rgba(122,214,208,.34); border-color: rgba(122,214,208,.8); color: #fff; }
-.touch-dpad { position: absolute; left: 3%; bottom: 5%; width: 30%; height: 38%; }
-.touch-dpad .dpad-btn { position: absolute; border-radius: 10px; font-size: clamp(12px, 2.4vw, 20px); }
-.touch-dpad .up { left: 36%; top: 0; width: 28%; height: 34%; }
-.touch-dpad .down { left: 36%; bottom: 0; width: 28%; height: 34%; }
-.touch-dpad .left { left: 4%; top: 33%; width: 28%; height: 34%; }
-.touch-dpad .right { right: 4%; top: 33%; width: 28%; height: 34%; }
-.touch-actions {
-  position: absolute;
-  right: 2.5%;
-  bottom: 5%;
-  width: 42%;
-  height: 30%;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 2%;
+/* Controles táctiles: pocos, translúcidos y fuera del centro de la pantalla */
+#touch .touch-btn {
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.16), rgba(14,20,30,.20) 70%);
+  border: 1.5px solid rgba(216,210,192,.28);
+  color: rgba(236,230,214,.78);
+  box-shadow: 0 1px 6px rgba(0,0,0,.35);
+  letter-spacing: .04em;
 }
-.touch-actions .act-btn { border-radius: 50%; }
-.touch-actions .jump { background: rgba(122,214,208,.20); }
-.touch-actions .attack { background: rgba(224,182,97,.20); }
-.touch-actions .spell { background: rgba(139,111,196,.22); }
-.touch-actions .heal { background: rgba(209,91,99,.20); }
-.touch-actions .pause { background: rgba(90,96,110,.28); }
-.touch-actions .map { background: rgba(80,120,150,.24); }
+#touch .touch-btn.active { background: radial-gradient(circle, rgba(160,240,232,.5), rgba(122,214,208,.28)); border-color: rgba(190,250,244,.9); color: #fff; transform: scale(.94); }
 
-/* Controles táctiles más discretos para no tapar el escenario */
-#touch .touch-btn { background-color: rgba(12,18,26,.24); border-color: rgba(216,210,192,.24); }
+.touch-top {
+  position: absolute; top: 1.6%; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 10px;
+}
+#touch .touch-top .top-btn {
+  width: clamp(40px, 6.4vw, 64px); height: clamp(18px, 3.4vw, 28px);
+  border-radius: 999px; font-size: clamp(7px, 1.15vw, 11px);
+  background: rgba(10,14,22,.30);
+}
+
+.touch-dpad { position: absolute; left: 3%; bottom: 6%; width: 25%; aspect-ratio: 1; }
+.touch-dpad::before {
+  content: ""; position: absolute; inset: 6%; border-radius: 50%;
+  border: 1px solid rgba(216,210,192,.12); background: rgba(10,14,22,.10); pointer-events: none;
+}
+#touch .touch-dpad .dpad-btn { position: absolute; width: 33%; height: 33%; border-radius: 50%; font-size: clamp(10px, 1.8vw, 16px); }
+.touch-dpad .up { left: 33.5%; top: 0; }
+.touch-dpad .down { left: 33.5%; bottom: 0; }
+.touch-dpad .left { left: 0; top: 33.5%; }
+.touch-dpad .right { right: 0; top: 33.5%; }
+
+.touch-actions { position: absolute; right: 2.5%; bottom: 6%; width: 36%; aspect-ratio: 4 / 3; }
+#touch .touch-actions .act-btn { position: absolute; border-radius: 50%; aspect-ratio: 1; font-size: clamp(7px, 1.2vw, 12px); }
+#touch .touch-actions .attack { right: 0; bottom: 0; width: 34%; background-color: rgba(224,182,97,.10); border-color: rgba(224,182,97,.5); font-size: clamp(8px, 1.4vw, 14px); }
+.touch-actions .jump   { right: 37%; bottom: 0; width: 29%; border-color: rgba(122,214,208,.5); }
+.touch-actions .dash   { right: 4%; bottom: 40%; width: 24%; }
+.touch-actions .spell  { right: 31%; bottom: 33%; width: 22%; border-color: rgba(139,111,196,.6); }
+.touch-actions .heal   { right: 68%; bottom: 0; width: 18%; border-color: rgba(209,91,99,.5); }
+.touch-actions .parry  { right: 56%; bottom: 33%; width: 18%; }
+.touch-actions .interact { right: 74%; bottom: 24%; width: 16%; }
+#touch .touch-actions .mini { width: 14%; aspect-ratio: 1.5; font-size: clamp(4px, .62vw, 7px); border-radius: 40%; bottom: 78%; overflow: hidden; letter-spacing: 0; }
+.touch-actions .weapon { right: 2%; }
+.touch-actions .spellcycle { right: 19%; }
+.touch-actions .mask { right: 36%; }
 body.touch.keyboard #touch { display: none; }
 
 </style>
-  <meta name="sueno-de-ceniza-version" content="0.7">
+  <meta name="sueno-de-ceniza-version" content="0.8">
   </head>
 <body>
 <main id="frame">
   <canvas id="game" width="960" height="540" tabindex="0" aria-label="Sueño de Ceniza, juego de plataformas"></canvas>
   <div id="vignette" aria-hidden="true"></div>
-  <div id="scanlines" aria-hidden="true"></div>
   <div id="touch" aria-hidden="true">
+    <div class="touch-top">
+      <button class="touch-btn top-btn map" data-action="map" tabindex="-1">MAPA</button>
+      <button class="touch-btn top-btn pause" data-action="pause" tabindex="-1">MENÚ</button>
+    </div>
     <div class="touch-dpad">
       <button class="touch-btn dpad-btn up" data-action="up" tabindex="-1">▲</button>
       <button class="touch-btn dpad-btn left" data-action="left" tabindex="-1">◀</button>
@@ -110,18 +125,16 @@ body.touch.keyboard #touch { display: none; }
       <button class="touch-btn dpad-btn down" data-action="down" tabindex="-1">▼</button>
     </div>
     <div class="touch-actions">
-      <button class="touch-btn act-btn jump" data-action="jump" tabindex="-1">SALTO</button>
       <button class="touch-btn act-btn attack" data-action="attack" tabindex="-1">ATAQUE</button>
+      <button class="touch-btn act-btn jump" data-action="jump" tabindex="-1">SALTO</button>
       <button class="touch-btn act-btn dash" data-action="dash" tabindex="-1">DASH</button>
       <button class="touch-btn act-btn spell" data-action="spell" tabindex="-1">MAGIA</button>
       <button class="touch-btn act-btn heal" data-action="heal" tabindex="-1">CURAR</button>
-      <button class="touch-btn act-btn interact" data-action="interact" tabindex="-1">E</button>
       <button class="touch-btn act-btn parry" data-action="parry" tabindex="-1">PARRY</button>
-      <button class="touch-btn act-btn weapon" data-action="weapon" tabindex="-1">ARMA</button>
-      <button class="touch-btn act-btn spellcycle" data-action="spellcycle" tabindex="-1">T</button>
-      <button class="touch-btn act-btn mask" data-action="mask" tabindex="-1">MÁSC</button>
-      <button class="touch-btn act-btn pause" data-action="pause" tabindex="-1">II</button>
-      <button class="touch-btn act-btn map" data-action="map" tabindex="-1">MAPA</button>
+      <button class="touch-btn act-btn interact" data-action="interact" tabindex="-1">E</button>
+      <button class="touch-btn act-btn mini weapon" data-action="weapon" tabindex="-1">ARMA</button>
+      <button class="touch-btn act-btn mini spellcycle" data-action="spellcycle" tabindex="-1">HECH</button>
+      <button class="touch-btn act-btn mini mask" data-action="mask" tabindex="-1">MÁSC</button>
     </div>
   </div>
 </main>
@@ -130,7 +143,7 @@ body.touch.keyboard #touch { display: none; }
 (function (SC) {
   'use strict';
 
-  SC.VERSION = '0.7';
+  SC.VERSION = '0.8';
   SC.TILE = 24;
   SC.VIEW_W = 960;
   SC.VIEW_H = 540;
@@ -4097,7 +4110,7 @@ body.touch.keyboard #touch { display: none; }
     var lights = [];
 
     function push(x, y, r, color, a) {
-      if (lights.length > 34) return;
+      if (lights.length > 48) return;
       if (x < cam.x - r || x > cam.x + SC.VIEW_W + r || y < cam.y - r || y > cam.y + SC.VIEW_H + r) return;
       lights.push({ x: x - cam.x, y: y - cam.y, r: r, color: color, a: a });
     }
@@ -4119,7 +4132,7 @@ body.touch.keyboard #touch { display: none; }
     for (i = 0; i < game.projectiles.length; i++) {
       var pr = game.projectiles[i];
       var prc = pr.color || (pr.type === 'acid' ? '#9bcf87' : pr.type === 'shock' ? '#e0b661' : pr.type === 'fire' ? '#ff9d5a' : '#b48cff');
-      push(pr.x + pr.w / 2, pr.y + pr.h / 2, pr.type === 'shock' || pr.type === 'fire' ? 52 : 30, prc, 0.20);
+      if (i < 14) push(pr.x + pr.w / 2, pr.y + pr.h / 2, pr.type === 'shock' || pr.type === 'fire' ? 52 : 30, prc, 0.20);
     }
     for (i = 0; i < game.enemies.length; i++) {
       var en = game.enemies[i];
@@ -4190,9 +4203,10 @@ body.touch.keyboard #touch { display: none; }
 
     // Grano de película.
     ctx.save();
-    ctx.globalAlpha = z.grain;
-    for (var g = 0; g < 64; g++) {
-      var gx = Math.random() * W, gy = Math.random() * H;
+    ctx.globalAlpha = z.grain * 0.7;
+    var gseed = Math.floor(t * 10) * 64;   // el grano cambia 10 veces por segundo, no en cada cuadro
+    for (var g = 0; g < 48; g++) {
+      var gx = hash(gseed + g) * W, gy = hash(gseed + g + 500) * H;
       ctx.fillStyle = g % 3 === 0 ? '#ffffff' : '#000000';
       ctx.fillRect(gx, gy, 1 + (g % 2), 1);
     }
@@ -4315,7 +4329,7 @@ body.touch.keyboard #touch { display: none; }
   };
 
   var INPUT = {
-    down: {}, pressed: {}, released: {}, rawDown: {},
+    down: {}, pressed: {}, released: {}, rawDown: {}, latch: {},
     gamepadPrev: {}, anyPressed: false,
     init: function () { return INPUT; },
     update: function () {
@@ -4350,7 +4364,7 @@ body.touch.keyboard #touch { display: none; }
       var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen', 'weapon', 'erase', 'parry', 'spellcycle', 'mask'];
       for (var n = 0; n < names.length; n++) {
         var name = names[n];
-        var keyboard = !!INPUT.rawDown[name];
+        var keyboard = !!INPUT.rawDown[name] || !!INPUT.latch[name];
         var gamepad = !!padState[name];
         var now = keyboard || gamepad;
         var prev = !!INPUT.down[name];
@@ -4359,6 +4373,7 @@ body.touch.keyboard #touch { display: none; }
         INPUT.down[name] = now;
       }
       INPUT.gamepadPrev = padState;
+      INPUT.latch = {};   // una pulsación muy corta cuenta aunque termine entre dos cuadros
     },
     isDown: function (name) { return !!INPUT.down[name]; },
     justPressed: function (name) { return !!INPUT.pressed[name]; },
@@ -4372,7 +4387,7 @@ body.touch.keyboard #touch { display: none; }
     window.addEventListener('keydown', function (e) {
       var name = KEYS[e.code];
       if (name) {
-        INPUT.rawDown[name] = true;
+        INPUT.rawDown[name] = true; INPUT.latch[name] = true;
         e.preventDefault();
       }
       if (e.code === 'Backspace') e.preventDefault();
@@ -4404,6 +4419,7 @@ body.touch.keyboard #touch { display: none; }
         if (!action) return;
         function set(on) {
           INPUT.rawDown[action] = on;
+          if (on) INPUT.latch[action] = true;
           if (node.classList) node.classList.toggle('active', on);
         }
         node.addEventListener('pointerdown', function (e) {
@@ -9444,6 +9460,7 @@ body.touch.keyboard #touch { display: none; }
     this.health -= dmg;
     this.invuln = 1.05;
     this.hurtT = 0.32;
+    this.hitBlinkT = 1.05;
     this.healT = 0;
     this.vx = (fromX < this.x + this.w / 2 ? 1 : -1) * 225;
     this.vy = -190;
@@ -11687,9 +11704,11 @@ body.touch.keyboard #touch { display: none; }
       ctx.restore();
     }
 
-    var blinking = this.invuln > 0 && Math.floor(this.age * 22) % 2 === 0 && !this.dead;
+    // Solo parpadea tras recibir daño; el esprint y el parry no hacen titilar al personaje.
+    if (this.hitBlinkT > 0) this.hitBlinkT -= dt;
+    var blinking = this.hitBlinkT > 0 && this.invuln > 0 && Math.floor(this.age * 14) % 2 === 0 && !this.dead;
     ctx.save();
-    if (blinking) ctx.globalAlpha = 0.4;
+    if (blinking) ctx.globalAlpha = 0.55;
     if (this.dead) ctx.globalAlpha = SC.clamp(1 - this.deathT * 1.4, 0, 1);
 
     G.glow(ctx, cx, cy - 3, 58, '#ffc890', 0.2);
@@ -11902,16 +11921,16 @@ body.touch.keyboard #touch { display: none; }
       if (p.equipped.length) {
         UI.text(ctx, 'FRANJAS: ' + p.equipped.join(' · '), SC.VIEW_W - 24, 26, 11, SC.shade(SC.PAL.violet, 0.9), 'right');
       }
-      if (game.roomEnemies > 0 || game.room.bosses.length) {
+      if ((game.roomEnemies > 0 || game.room.bosses.length) && game.time - (game.roomEnterT || 0) > 3.4) {
         var elitesAlive = 0;
         for (var ee = 0; ee < game.enemies.length; ee++) {
           if (!game.enemies[ee].dead && game.enemies[ee].elite) elitesAlive++;
         }
         if (elitesAlive > 0) {
-          UI.text(ctx, 'ÉLITE ×' + elitesAlive, SC.VIEW_W / 2, 44, 10, '#e5caf7', 'center', true);
-          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+          UI.text(ctx, 'ÉLITE ×' + elitesAlive, SC.VIEW_W / 2, 70, 10, '#e5caf7', 'center', true);
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 54, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
         } else {
-          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 26, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
+          UI.text(ctx, game.room.name.toUpperCase(), SC.VIEW_W / 2, 54, 12, SC.shade(SC.PAL.bone, 0.5), 'center');
         }
       }
     },
@@ -11919,7 +11938,7 @@ body.touch.keyboard #touch { display: none; }
     drawBoss: function (ctx, game) {
       var b = game.activeBoss;
       if (!b || b.intro > 0) return;
-      var w = 380, x = (SC.VIEW_W - w) / 2, y = 38;
+      var w = 380, x = (SC.VIEW_W - w) / 2, y = 58;
       UI.panel(ctx, x - 8, y - 12, w + 16, 34, 0.82);
       var bossName = b.def ? b.def.name : b.kind === 'guardian' ? 'GUARDIÁN DE LA NIEBLA' : b.kind === 'warden' ? 'VELADOR MARCHITO' : 'EL VACÍO';
       UI.text(ctx, bossName, SC.VIEW_W / 2, y - 2, 13, SC.PAL.bone, 'center', true);
@@ -13863,10 +13882,22 @@ body.touch.keyboard #touch { display: none; }
 
   Game.prototype.bindLoop = function () {
     var self = this;
+    var slow = 0, avg = 0.0167;
     function frame(now) {
-      var dt = self.last ? Math.min((now - self.last) / 1000, 0.05) : 0.016;
+      var raw = self.last ? Math.min((now - self.last) / 1000, 0.1) : 0.016;
       self.last = now;
-      self.update(dt);
+      // Pasos de simulación pequeños y regulares: sin tirones aunque un cuadro se retrase.
+      var n = Math.max(1, Math.ceil(raw / 0.0201)), step = raw / n;
+      for (var si = 0; si < n; si++) self.update(step);
+      avg += (raw - avg) * 0.05;
+      // Si el dispositivo va justo, baja los gráficos solo (sin tocar tu opción guardada).
+      if (SC.Gfx.high && self.mode === 'play' && self.time > 3) {
+        slow = avg > 0.027 ? slow + raw : Math.max(0, slow - raw);
+        if (slow > 4) {
+          SC.Gfx.high = false; self.autoLow = true; slow = 0;
+          self.toastMessage('Gráficos reducidos para que vaya fluido', 3);
+        }
+      }
       self.render();
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
     }

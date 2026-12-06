@@ -1192,10 +1192,22 @@
 
   Game.prototype.bindLoop = function () {
     var self = this;
+    var slow = 0, avg = 0.0167;
     function frame(now) {
-      var dt = self.last ? Math.min((now - self.last) / 1000, 0.05) : 0.016;
+      var raw = self.last ? Math.min((now - self.last) / 1000, 0.1) : 0.016;
       self.last = now;
-      self.update(dt);
+      // Pasos de simulación pequeños y regulares: sin tirones aunque un cuadro se retrase.
+      var n = Math.max(1, Math.ceil(raw / 0.0201)), step = raw / n;
+      for (var si = 0; si < n; si++) self.update(step);
+      avg += (raw - avg) * 0.05;
+      // Si el dispositivo va justo, baja los gráficos solo (sin tocar tu opción guardada).
+      if (SC.Gfx.high && self.mode === 'play' && self.time > 3) {
+        slow = avg > 0.027 ? slow + raw : Math.max(0, slow - raw);
+        if (slow > 4) {
+          SC.Gfx.high = false; self.autoLow = true; slow = 0;
+          self.toastMessage('Gráficos reducidos para que vaya fluido', 3);
+        }
+      }
       self.render();
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
     }
