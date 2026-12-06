@@ -107,6 +107,8 @@
     G.line(ctx, [x + 6.4, y + 2.2, x + 7.2, y + 3.1, x + 6, y + 3.4], c.skinDark, 0.9);
     if (o.angry) G.ellipse(ctx, x + 3.8, y + 5, 1.3, 1.1, c.line);
     else G.line(ctx, [x + 2.8, y + 4.9, x + 4.8, y + 4.8], c.skinDark, 0.9);
+    // Máscara puesta (cubre ojos y nariz; el pelo queda por encima)
+    if (o.mask && SC.Masks && !o.hurt) SC.Masks.drawMask(ctx, o.mask, x, y, t, 1);
     // Cinta de la frente
     G.line(ctx, [x - 6.6, y - 2.4, x - 1, y - 4.2, x + 6.4, y - 3.4], c.scarf, 2.2);
     G.circle(ctx, x + 2.6, y - 3.9, 1.3, c.gold);
@@ -403,6 +405,8 @@
     var feetY = this.y + this.h - camera.y;
     var i;
     var o = pose(this, v);
+    o.mask = this.mask;
+    if (this.mask && SC.Masks) o.colors = SC.Masks.tintColors(NORMAL, this.mask);
     var attackFx = this.attackT > 0 ? attackPose(this, o) : null;
 
     // Siluetas del esprint
@@ -476,6 +480,7 @@
         G.circle(ctx, 13 - wk * 4, 14 - wk * 24, 2.6 * (1 - wk), 'rgba(255,210,150,0.8)');
       }
     }
+    if (SC.Masks && this.mask) { ctx.save(); ctx.translate(cx, cy - 3); SC.Masks.aura(ctx, this, 0, 0, this.age); ctx.restore(); }
     ctx.restore();
   };
 

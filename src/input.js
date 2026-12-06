@@ -14,7 +14,7 @@
     KeyE: 'interact', Enter: 'interact',
     KeyM: 'map', Escape: 'pause', KeyP: 'pause',
     KeyQ: 'weapon', KeyR: 'erase', KeyO: 'sound',
-    KeyF: 'parry', KeyT: 'spellcycle', KeyU: 'fullscreen'
+    KeyF: 'parry', KeyT: 'spellcycle', KeyU: 'fullscreen', KeyB: 'mask'
   };
 
   var INPUT = {
@@ -48,8 +48,9 @@
         padState.weapon = gp.buttons[6] && gp.buttons[6].pressed;
         padState.parry = gp.buttons[7] && gp.buttons[7].pressed;
         padState.spellcycle = gp.buttons[11] && gp.buttons[11].pressed;
+        padState.mask = gp.buttons[10] && gp.buttons[10].pressed;
       }
-      var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen', 'weapon', 'erase', 'parry', 'spellcycle'];
+      var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen', 'weapon', 'erase', 'parry', 'spellcycle', 'mask'];
       for (var n = 0; n < names.length; n++) {
         var name = names[n];
         var keyboard = !!INPUT.rawDown[name];

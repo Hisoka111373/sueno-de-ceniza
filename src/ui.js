@@ -108,6 +108,7 @@
       }
       UI.text(ctx, p.parryCd > 0 ? 'F ' + p.parryCd.toFixed(1) : 'F PARRY', SC.VIEW_W - 24, 106, 10,
         p.parryCd > 0 ? '#6d7480' : SC.PAL.gold, 'right');
+      if (SC.Masks) SC.Masks.hud(ctx, game);
       var icons = '';
       if (p.abilities.dash) icons += '◈ ';
       if (p.abilities.doublejump) icons += '⇈ ';
@@ -341,14 +342,14 @@
       ctx.fillStyle = 'rgba(4,6,10,0.86)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
       UI.panel(ctx, 60, 40, SC.VIEW_W - 120, SC.VIEW_H - 80, 0.9);
       UI.text(ctx, 'PAUSA', 96, 74, 24, SC.PAL.bone, 'left', true);
-      var tabs = ['MAPA', 'INVENTARIO', 'ARMAS', 'HECHIZOS', 'HISTORIA', 'OPCIONES', 'CONTROLES'];
+      var tabs = ['MAPA', 'INVENTARIO', 'ARMAS', 'HECHIZOS', 'HISTORIA', 'OPCIONES', 'CONTROLES', 'MÁSCARAS'];
       var tx = 96;
       for (var i = 0; i < tabs.length; i++) {
         var on = game.ui.tab === i;
         ctx.fillStyle = on ? SC.shade(SC.PAL.pale, 0.14) : 'rgba(255,255,255,0.02)';
-        ctx.fillRect(tx, 96, 100, 26);
-        UI.text(ctx, tabs[i], tx + 50, 109, 11, on ? SC.PAL.pale : '#7f8691', 'center', on);
-        tx += 104;
+        ctx.fillRect(tx, 96, 94, 26);
+        UI.text(ctx, tabs[i], tx + 47, 109, 10, on ? SC.PAL.pale : '#7f8691', 'center', on);
+        tx += 98;
       }
       var p = game.player;
       var cx = 100, cy = 150;
@@ -463,6 +464,8 @@
         UI.text(ctx, 'OPCIONES', cx, cy, 16, SC.PAL.pale, 'left', true);
         UI.drawOptionsList(ctx, game, cx + 40, cy + 50, game.optionsIndex, 560);
         UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  ENTER cambiar valor', cx + 40, SC.VIEW_H - 106, 11, SC.PAL.ash);
+      } else if (game.ui.tab === 7) {
+        SC.Masks.drawTab(ctx, game, cx, cy);
       } else {
         UI.drawControls(ctx, cx, cy);
       }
@@ -474,7 +477,7 @@
         'A D / FLECHAS — caminar',
         'ESPACIO / Z — saltar (mantén para saltar más alto)',
         'J / X — atacar  ·  ARRIBA+J — arriba  ·  ABAJO+J — pogo',
-        'Q — cambiar de arma  ·  T — cambiar hechizo  ·  K / SHIFT — esprintar',
+        'Q — cambiar de arma  ·  T — cambiar hechizo  ·  B — cambiar de máscara  ·  K / SHIFT — esprintar',
         'L / C — lanzar hechizo  ·  H / V — curar  ·  F — parry',
         'E / ENTER — interactuar, leer, sentarse, secretos',
         'M — mapa  ·  ESC / P — pausa  ·  O — sonido  ·  U — pantalla completa  ·  R — borrar partida (menú)',

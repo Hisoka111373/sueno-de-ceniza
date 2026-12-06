@@ -95,7 +95,7 @@ body.touch #touch { display: block; }
 body.touch.keyboard #touch { display: none; }
 
 </style>
-  <meta name="sueno-de-ceniza-version" content="0.6">
+  <meta name="sueno-de-ceniza-version" content="0.7">
   </head>
 <body>
 <main id="frame">
@@ -119,6 +119,7 @@ body.touch.keyboard #touch { display: none; }
       <button class="touch-btn act-btn parry" data-action="parry" tabindex="-1">PARRY</button>
       <button class="touch-btn act-btn weapon" data-action="weapon" tabindex="-1">ARMA</button>
       <button class="touch-btn act-btn spellcycle" data-action="spellcycle" tabindex="-1">T</button>
+      <button class="touch-btn act-btn mask" data-action="mask" tabindex="-1">MÁSC</button>
       <button class="touch-btn act-btn pause" data-action="pause" tabindex="-1">II</button>
       <button class="touch-btn act-btn map" data-action="map" tabindex="-1">MAPA</button>
     </div>
@@ -129,7 +130,7 @@ body.touch.keyboard #touch { display: none; }
 (function (SC) {
   'use strict';
 
-  SC.VERSION = '0.6';
+  SC.VERSION = '0.7';
   SC.TILE = 24;
   SC.VIEW_W = 960;
   SC.VIEW_H = 540;
@@ -4310,7 +4311,7 @@ body.touch.keyboard #touch { display: none; }
     KeyE: 'interact', Enter: 'interact',
     KeyM: 'map', Escape: 'pause', KeyP: 'pause',
     KeyQ: 'weapon', KeyR: 'erase', KeyO: 'sound',
-    KeyF: 'parry', KeyT: 'spellcycle', KeyU: 'fullscreen'
+    KeyF: 'parry', KeyT: 'spellcycle', KeyU: 'fullscreen', KeyB: 'mask'
   };
 
   var INPUT = {
@@ -4344,8 +4345,9 @@ body.touch.keyboard #touch { display: none; }
         padState.weapon = gp.buttons[6] && gp.buttons[6].pressed;
         padState.parry = gp.buttons[7] && gp.buttons[7].pressed;
         padState.spellcycle = gp.buttons[11] && gp.buttons[11].pressed;
+        padState.mask = gp.buttons[10] && gp.buttons[10].pressed;
       }
-      var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen', 'weapon', 'erase', 'parry', 'spellcycle'];
+      var names = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'spell', 'heal', 'interact', 'map', 'pause', 'sound', 'fullscreen', 'weapon', 'erase', 'parry', 'spellcycle', 'mask'];
       for (var n = 0; n < names.length; n++) {
         var name = names[n];
         var keyboard = !!INPUT.rawDown[name];
@@ -9306,6 +9308,7 @@ body.touch.keyboard #touch { display: none; }
     this.abilities = { dash: false, walljump: false, doublejump: false };
     this.ownedCharms = [];
     this.equipped = [];
+    this.ownedMasks = []; this.mask = ''; this.maskCount = 0; this.velaUsed = false;
     this.notches = 3;
     this.attackT = 0;
     this.attackWindow = P.ATTACK_TIME;
@@ -9398,7 +9401,7 @@ body.touch.keyboard #touch { display: none; }
   };
 
   Player.prototype.gainSoul = function (amount) {
-    var mult = this.hasCharm('glutton') ? 1.7 : 1;
+    var mult = (this.hasCharm('glutton') ? 1.7 : 1) * (SC.Masks ? SC.Masks.soulMult(this) : 1);
     this.soul = SC.clamp(this.soul + amount * mult, 0, this.maxSoul);
   };
 
@@ -9437,6 +9440,7 @@ body.touch.keyboard #touch { display: none; }
       dmg = Math.round(dmg * (1 - (w.block || 0.5)));
       if (dmg <= 0) { this.invuln = 0.28; SC.Audio.play('door'); return false; }
     }
+    if (SC.Masks) SC.Masks.lastCandle(this, dmg, this.game);
     this.health -= dmg;
     this.invuln = 1.05;
     this.hurtT = 0.32;
@@ -9563,8 +9567,9 @@ body.touch.keyboard #touch { display: none; }
       this.dashDirY = ddy / dlen;
       if (ddx !== 0) this.dir = SC.sign(ddx);
       this.dashT = P.DASH_TIME;
-      this.dashCd = this.hasCharm('swift') ? P.DASH_CD * 0.55 : P.DASH_CD;
-      this.invuln = Math.max(this.invuln, 0.22);
+      this.dashCd = (this.hasCharm('swift') ? P.DASH_CD * 0.55 : P.DASH_CD) * (SC.Masks ? SC.Masks.dashCdMult(this) : 1);
+      this.invuln = Math.max(this.invuln, 0.22 + (SC.Masks ? SC.Masks.dashInvuln(this) : 0));
+      if (SC.Masks) SC.Masks.onDash(this, game);
       SC.Audio.play('dash');
       game.burst(this.x + 11, this.y + 17, SC.PAL.pale, 8, 110);
     }
@@ -9576,6 +9581,11 @@ body.touch.keyboard #touch { display: none; }
       }
     }
 
+    if (I.justPressed('mask') && SC.Masks && SC.Masks.cycle(this, I.isDown('left') ? -1 : 1)) {
+      SC.Audio.play('menu');
+      game.toastMessage(this.mask ? SC.Masks.byId[this.mask].name : 'Sin máscara', 1.4);
+    }
+
     if (I.justPressed('spellcycle')) {
       if (this.cycleSpell(I.isDown('left') ? -1 : 1)) {
         SC.Audio.play('menu');
@@ -9584,8 +9594,8 @@ body.touch.keyboard #touch { display: none; }
     }
 
     if (I.justPressed('parry') && this.parryCd <= 0 && this.dashT <= 0 && !this.sitting && !this.inDialog) {
-      this.parryT = 0.22;
-      this.parryCd = 0.52;
+      this.parryT = 0.22 + (SC.Masks ? SC.Masks.parryExtra(this) : 0);
+      this.parryCd = 0.52 * (SC.Masks ? SC.Masks.parryCdMult(this) : 1);
       this.parryDir = this.dir;
       this.parrySuccessT = 0;
       SC.Audio.play('parry');
@@ -9597,13 +9607,14 @@ body.touch.keyboard #touch { display: none; }
       this.combo = this.comboT > 0 ? this.combo + 1 : 1;
       this.comboT = 0.9;
       this.heavy = this.combo % 3 === 0;
-      var swingTime = (w.speed || P.ATTACK_TIME) * (this.heavy ? 1.25 : 1);
+      var swingTime = (w.speed || P.ATTACK_TIME) * (this.heavy ? 1.25 : 1) * (SC.Masks ? SC.Masks.swingMult(this) : 1);
       this.attackT = swingTime;
       this.attackWindow = swingTime;
       this.attackCd = swingTime + 0.06 + (this.heavy ? 0.1 : 0);
       if (this.heavy) game.shake(2);
       this.attackHits = [];
       this.attackKind = I.isDown('down') ? 'down' : I.isDown('up') ? 'up' : 'side';
+      if (SC.Masks) SC.Masks.onSwing(this, game);
       if (this.attackKind === 'down' && !this.onGround) this.vy = Math.max(this.vy, 200);
       if (w.kind === 'projectile' || w.kind === 'magic') {
         if (!w.cost || this.soul >= w.cost) {
@@ -9656,11 +9667,14 @@ body.touch.keyboard #touch { display: none; }
     if (!I.isDown('jump') && this.vy < 0) g += 900;
     else if (I.isDown('jump') && this.vy < 0) g *= 0.84;
     if (!this.onGround && Math.abs(this.vy) < 95) g *= 0.72;
-    this.vy = Math.min(this.vy + g * dt, P.MAX_FALL);
+    var glide = SC.Masks && SC.Masks.gliding(this, I);
+    if (glide) g *= 0.12;
+    this.vy = Math.min(this.vy + g * dt, glide ? 85 : P.MAX_FALL);
 
     var prevX = this.x, prevY = this.y;
     var impactVy = this.vy;
     SC.Physics.move(this, room, dt);
+    if (SC.Masks) SC.Masks.tick(this, dt, game, I);
     if (!this.onGround && wasGround && this.vy >= 0) this.coyote = P.COYOTE;
     if (this.onGround && !wasGround && impactVy > 240) {
       game.burst(this.x + 11, this.y + this.h, SC.PAL.ash, 5 + Math.min(6, Math.floor(impactVy / 100)), 70);
@@ -11357,6 +11371,8 @@ body.touch.keyboard #touch { display: none; }
     G.line(ctx, [x + 6.4, y + 2.2, x + 7.2, y + 3.1, x + 6, y + 3.4], c.skinDark, 0.9);
     if (o.angry) G.ellipse(ctx, x + 3.8, y + 5, 1.3, 1.1, c.line);
     else G.line(ctx, [x + 2.8, y + 4.9, x + 4.8, y + 4.8], c.skinDark, 0.9);
+    // Máscara puesta (cubre ojos y nariz; el pelo queda por encima)
+    if (o.mask && SC.Masks && !o.hurt) SC.Masks.drawMask(ctx, o.mask, x, y, t, 1);
     // Cinta de la frente
     G.line(ctx, [x - 6.6, y - 2.4, x - 1, y - 4.2, x + 6.4, y - 3.4], c.scarf, 2.2);
     G.circle(ctx, x + 2.6, y - 3.9, 1.3, c.gold);
@@ -11653,6 +11669,8 @@ body.touch.keyboard #touch { display: none; }
     var feetY = this.y + this.h - camera.y;
     var i;
     var o = pose(this, v);
+    o.mask = this.mask;
+    if (this.mask && SC.Masks) o.colors = SC.Masks.tintColors(NORMAL, this.mask);
     var attackFx = this.attackT > 0 ? attackPose(this, o) : null;
 
     // Siluetas del esprint
@@ -11726,6 +11744,7 @@ body.touch.keyboard #touch { display: none; }
         G.circle(ctx, 13 - wk * 4, 14 - wk * 24, 2.6 * (1 - wk), 'rgba(255,210,150,0.8)');
       }
     }
+    if (SC.Masks && this.mask) { ctx.save(); ctx.translate(cx, cy - 3); SC.Masks.aura(ctx, this, 0, 0, this.age); ctx.restore(); }
     ctx.restore();
   };
 
@@ -11866,6 +11885,7 @@ body.touch.keyboard #touch { display: none; }
       }
       UI.text(ctx, p.parryCd > 0 ? 'F ' + p.parryCd.toFixed(1) : 'F PARRY', SC.VIEW_W - 24, 106, 10,
         p.parryCd > 0 ? '#6d7480' : SC.PAL.gold, 'right');
+      if (SC.Masks) SC.Masks.hud(ctx, game);
       var icons = '';
       if (p.abilities.dash) icons += '◈ ';
       if (p.abilities.doublejump) icons += '⇈ ';
@@ -12099,14 +12119,14 @@ body.touch.keyboard #touch { display: none; }
       ctx.fillStyle = 'rgba(4,6,10,0.86)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
       UI.panel(ctx, 60, 40, SC.VIEW_W - 120, SC.VIEW_H - 80, 0.9);
       UI.text(ctx, 'PAUSA', 96, 74, 24, SC.PAL.bone, 'left', true);
-      var tabs = ['MAPA', 'INVENTARIO', 'ARMAS', 'HECHIZOS', 'HISTORIA', 'OPCIONES', 'CONTROLES'];
+      var tabs = ['MAPA', 'INVENTARIO', 'ARMAS', 'HECHIZOS', 'HISTORIA', 'OPCIONES', 'CONTROLES', 'MÁSCARAS'];
       var tx = 96;
       for (var i = 0; i < tabs.length; i++) {
         var on = game.ui.tab === i;
         ctx.fillStyle = on ? SC.shade(SC.PAL.pale, 0.14) : 'rgba(255,255,255,0.02)';
-        ctx.fillRect(tx, 96, 100, 26);
-        UI.text(ctx, tabs[i], tx + 50, 109, 11, on ? SC.PAL.pale : '#7f8691', 'center', on);
-        tx += 104;
+        ctx.fillRect(tx, 96, 94, 26);
+        UI.text(ctx, tabs[i], tx + 47, 109, 10, on ? SC.PAL.pale : '#7f8691', 'center', on);
+        tx += 98;
       }
       var p = game.player;
       var cx = 100, cy = 150;
@@ -12221,6 +12241,8 @@ body.touch.keyboard #touch { display: none; }
         UI.text(ctx, 'OPCIONES', cx, cy, 16, SC.PAL.pale, 'left', true);
         UI.drawOptionsList(ctx, game, cx + 40, cy + 50, game.optionsIndex, 560);
         UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  ENTER cambiar valor', cx + 40, SC.VIEW_H - 106, 11, SC.PAL.ash);
+      } else if (game.ui.tab === 7) {
+        SC.Masks.drawTab(ctx, game, cx, cy);
       } else {
         UI.drawControls(ctx, cx, cy);
       }
@@ -12232,7 +12254,7 @@ body.touch.keyboard #touch { display: none; }
         'A D / FLECHAS — caminar',
         'ESPACIO / Z — saltar (mantén para saltar más alto)',
         'J / X — atacar  ·  ARRIBA+J — arriba  ·  ABAJO+J — pogo',
-        'Q — cambiar de arma  ·  T — cambiar hechizo  ·  K / SHIFT — esprintar',
+        'Q — cambiar de arma  ·  T — cambiar hechizo  ·  B — cambiar de máscara  ·  K / SHIFT — esprintar',
         'L / C — lanzar hechizo  ·  H / V — curar  ·  F — parry',
         'E / ENTER — interactuar, leer, sentarse, secretos',
         'M — mapa  ·  ESC / P — pausa  ·  O — sonido  ·  U — pantalla completa  ·  R — borrar partida (menú)',
@@ -12697,7 +12719,7 @@ body.touch.keyboard #touch { display: none; }
     this.saveOptions();
     this.optionsIndex = 0;
     this.save = this.blankSave();
-    this.ui = { index: 0, tab: 0, charmIndex: 0, shopIndex: 0, weaponIndex: 0, loreIndex: 0, slot: 0 };
+    this.ui = { index: 0, tab: 0, charmIndex: 0, shopIndex: 0, weaponIndex: 0, loreIndex: 0, slot: 0, maskIndex: 0 };
     this.fromTitle = false;
     this.titleOptions = [];
     this.shopItems = [];
@@ -12714,7 +12736,7 @@ body.touch.keyboard #touch { display: none; }
       ownedWeapons: ['una'], weapon: 'una',
       ownedSpells: ['espiritu'], spell: 'espiritu',
       abilities: { dash: false, walljump: false, doublejump: false },
-      ownedCharms: [], equipped: [], notches: 3,
+      ownedCharms: [], equipped: [], notches: 3, ownedMasks: [], mask: '',
       bench: { room: 'santuario', x: 6 * T, y: 20 * T },
       discovered: { santuario: true }, defeated: {}, collected: {}, shopBought: {},
       seenRooms: {}, bossSeen: {},
@@ -12769,6 +12791,8 @@ body.touch.keyboard #touch { display: none; }
     this.save.ownedCharms = p.ownedCharms.slice();
     this.save.equipped = p.equipped.slice();
     this.save.notches = p.notches;
+    this.save.ownedMasks = p.ownedMasks.slice();
+    this.save.mask = p.mask;
     if (this.shade && !this.shade.dead) {
       this.save.shade = { room: this.shade.room, x: this.shade.x, y: this.shade.y, geo: this.shade.geo };
     } else this.save.shade = null;
@@ -12820,6 +12844,8 @@ body.touch.keyboard #touch { display: none; }
     p.ownedCharms = (s.ownedCharms || []).slice();
     p.equipped = (s.equipped || []).slice();
     p.notches = s.notches || 3;
+    p.ownedMasks = (s.ownedMasks || []).slice();
+    p.mask = p.ownedMasks.indexOf(s.mask) >= 0 ? s.mask : '';
     p.maxHealth = Math.max(1, (s.maxHealth || 6) - (p.hasCharm('heart') ? 1 : 0));
     p.health = SC.clamp(s.health || p.healthCap(), 1, p.healthCap());
     this.enterRoom(s.room || 'santuario', { x: s.x, y: s.y }, true);
@@ -12855,6 +12881,7 @@ body.touch.keyboard #touch { display: none; }
     var room = SC.World.get(id) || SC.World.get('santuario');
     this.room = room;
     this.roomEnterT = this.time;
+    if (this.player) this.player.velaUsed = false;
     this.save.discovered[id] = true;
     this.unlockRoomLore(room);
     this.enemies = [];
@@ -13022,12 +13049,13 @@ body.touch.keyboard #touch { display: none; }
 
   Game.prototype.castSpell = function (p) {
     var sp = p.spellDef();
-    if (!sp || p.soul < sp.cost) {
+    var spCost = sp ? (SC.Masks ? SC.Masks.spellCost(p, sp.cost) : sp.cost) : 0;
+    if (!sp || p.soul < spCost) {
       this.toastMessage('Alma insuficiente.', 1.4);
       return false;
     }
     var empowered = p.soul >= 88;
-    p.soul -= sp.cost;
+    p.soul -= spCost;
     p.spellCd = empowered ? 0.32 : 0.46;
     var dmg = sp.dmg + p.nail - 1 + (empowered ? 1 : 0);
     if (empowered) {
@@ -13394,7 +13422,7 @@ body.touch.keyboard #touch { display: none; }
   Game.prototype.checkPlayerAttack = function (p) {
     var box = p.attackBox();
     var w = p.weaponDef();
-    var dmg = (w.dmg + p.nail - 1) * (p.heavy ? 1.6 : 1);
+    var dmg = (w.dmg + p.nail - 1) * (p.heavy ? 1.6 : 1) + (SC.Masks ? SC.Masks.dmgBonus(p) : 0);
     var hitSomething = false;
     var i;
     for (i = 0; i < this.enemies.length; i++) {
@@ -13486,7 +13514,12 @@ body.touch.keyboard #touch { display: none; }
       p.maxHealth += 1; p.health = p.healthCap();
       this.save.maxHealth = p.maxHealth;
       this.audio.play('chime');
-      this.toastMessage('Una máscara más', 3);
+      var newMask = SC.Masks ? SC.Masks.unlockNext(this, this.room.zone) : null;
+      if (newMask) {
+        this.audio.play('unlock');
+        this.burst(p.x + 11, p.y + 10, newMask.accent, 24, 170);
+        this.toastMessage('Máscara de poder: ' + newMask.name + ' — ' + newMask.ability + ' (B para cambiar)', 5);
+      } else this.toastMessage('Una máscara más', 3);
     } else if (pk.type === 'soul') {
       p.maxSoul += 33; p.soul = p.maxSoul;
       this.save.maxSoul = p.maxSoul;
@@ -13554,6 +13587,7 @@ body.touch.keyboard #touch { display: none; }
 
   Game.prototype.processHazards = function () {
     var p = this.player;
+    if (SC.Masks && SC.Masks.ignoresHazard(p, this.room)) return;
     var box = p.box();
     for (var i = 0; i < this.room.hazards.length; i++) {
       var hazard = this.room.hazards[i];
@@ -13953,7 +13987,7 @@ body.touch.keyboard #touch { display: none; }
         if (this.fromTitle) { this.mode = 'title'; this.fromTitle = false; }
         else this.mode = 'play';
       }
-      var count = 7;
+      var count = 8;
       if (I.justPressed('left')) { this.ui.tab = (this.ui.tab + count - 1) % count; this.audio.play('menu'); }
       if (I.justPressed('right')) { this.ui.tab = (this.ui.tab + 1) % count; this.audio.play('menu'); }
       if (I.justPressed('weapon')) {
@@ -13964,18 +13998,25 @@ body.touch.keyboard #touch { display: none; }
       if (I.justPressed('up')) {
         if (this.ui.tab === 2) { this.ui.weaponIndex = (this.ui.weaponIndex + this.player.ownedWeapons.length - 1) % this.player.ownedWeapons.length; this.audio.play('menu'); }
         else if (this.ui.tab === 3) { this.ui.charmIndex = (this.ui.charmIndex + 4) % 5; this.audio.play('menu'); }
+        else if (this.ui.tab === 7) { this.ui.maskIndex = (this.ui.maskIndex + SC.MASKS.length) % (SC.MASKS.length + 1); this.audio.play('menu'); }
         else if (this.ui.tab === 4) { this.ui.loreIndex = Math.max(0, this.ui.loreIndex - 1); this.audio.play('menu'); }
         else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 5) % 6; this.audio.play('menu'); }
       }
       if (I.justPressed('down')) {
         if (this.ui.tab === 2) { this.ui.weaponIndex = (this.ui.weaponIndex + 1) % this.player.ownedWeapons.length; this.audio.play('menu'); }
         else if (this.ui.tab === 3) { this.ui.charmIndex = (this.ui.charmIndex + 1) % 5; this.audio.play('menu'); }
+        else if (this.ui.tab === 7) { this.ui.maskIndex = (this.ui.maskIndex + 1) % (SC.MASKS.length + 1); this.audio.play('menu'); }
         else if (this.ui.tab === 4) { this.ui.loreIndex++; this.audio.play('menu'); }
         else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 1) % 6; this.audio.play('menu'); }
       }
       if (I.justPressed('interact')) {
         if (this.ui.tab === 2) { this.player.selectWeapon(this.player.ownedWeapons[this.ui.weaponIndex]); this.saveGame(); this.audio.play('menu'); }
         else if (this.ui.tab === 3) this.toggleCharm();
+        else if (this.ui.tab === 7) {
+          var mi = this.ui.maskIndex;
+          if (SC.Masks.equip(this.player, mi === 0 ? '' : SC.MASKS[mi - 1].id)) { this.audio.play('chime'); this.saveGame(); }
+          else this.audio.play('deny');
+        }
         else if (this.ui.tab === 5) this.adjustOption(1);
       }
       return;
@@ -14010,6 +14051,7 @@ body.touch.keyboard #touch { display: none; }
         p.geo += e.geoValue || 0;
         p.gainSoul(e.soulValue || 0);
         this.burst(e.x + 12, e.y + 10, SC.PAL.gold, 6, 100);
+        if (SC.Masks) SC.Masks.onKill(this, e, p);
         this.audio.play('enemyDie');
         this.audio.play('geo');
         this.enemies.splice(i, 1);
@@ -14596,6 +14638,393 @@ body.touch.keyboard #touch { display: none; }
       }
     }
   };
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
+
+</script>
+<script>
+// Máscaras de poder: doce máscaras con color, tema, diseño y una habilidad única.
+// Se consiguen al recoger las máscaras del mapa, se eligen en la pausa (pestaña MÁSCARAS)
+// o con la tecla B, y se ven puestas en la cara del personaje.
+(function (SC) {
+  'use strict';
+
+  var G = SC.Gfx;
+  var TAU = G.TAU;
+
+  var MASKS = [
+    { id: 'alba', name: 'Máscara del Alba', theme: 'Sol y luz', kind: 'ATAQUE', color: '#e8bc62', accent: '#ffe9a8', eye: '#ffffff',
+      ability: 'Rayo del alba', desc: 'Cada tercer golpe lanza una onda de luz que atraviesa a los enemigos.' },
+    { id: 'ascua', name: 'Máscara de Ascua', theme: 'Fuego y brasas', kind: 'ATAQUE', color: '#9a3424', accent: '#ff9a4a', eye: '#ffd070',
+      ability: 'Muerte en llamas', desc: 'Los enemigos que derrotas explotan en brasas y dañan a los cercanos.' },
+    { id: 'escarcha', name: 'Máscara de Escarcha', theme: 'Hielo y cristal', kind: 'AVANCE', color: '#bfe6ff', accent: '#6fc0f0', eye: '#e8fbff',
+      ability: 'Esprint helado', desc: 'Al esprintar, una onda de escarcha congela a los enemigos que te rodean.' },
+    { id: 'viento', name: 'Máscara del Viento', theme: 'Aire y plumas', kind: 'AVANCE', color: '#dff5ea', accent: '#8fd8c0', eye: '#ffffff',
+      ability: 'Planeo', desc: 'Mantén SALTO mientras caes para planear con suavidad.' },
+    { id: 'raiz', name: 'Máscara de Raíz', theme: 'Bosque y madera', kind: 'AVANCE', color: '#6a4a2a', accent: '#7fc060', eye: '#d8f0a0',
+      ability: 'Piel de corteza', desc: 'Los pinchos del suelo no te hieren: cruza las trampas de espinas.' },
+    { id: 'marea', name: 'Máscara de Marea', theme: 'Agua y perlas', kind: 'AVANCE', color: '#3fb6c0', accent: '#e8fbff', eye: '#d8ffff',
+      ability: 'Corriente', desc: 'El esprint se recarga mucho más rápido: encadena saltos y esquivas.' },
+    { id: 'eco', name: 'Máscara del Eco', theme: 'Magia y ojos', kind: 'ATAQUE', color: '#8b6fc4', accent: '#e5caf7', eye: '#f4e8ff',
+      ability: 'Mente abierta', desc: 'Los hechizos cuestan un 40 % menos de alma y recoges más alma al golpear.' },
+    { id: 'hierro', name: 'Máscara del Velador', theme: 'Acero y guardia', kind: 'AVANCE', color: '#9aa4b4', accent: '#e0b661', eye: '#ffe6a8',
+      ability: 'Guardia firme', desc: 'El parry dura más y se recarga mucho antes.' },
+    { id: 'sombra', name: 'Máscara de Sombra', theme: 'Noche y humo', kind: 'AVANCE', color: '#231d3c', accent: '#b6a0ff', eye: '#d8caff',
+      ability: 'Paso fantasma', desc: 'Tras esprintar eres intocable durante casi medio segundo.' },
+    { id: 'tormenta', name: 'Máscara de Tormenta', theme: 'Rayo y trueno', kind: 'ATAQUE', color: '#f2d24a', accent: '#fff6a0', eye: '#ffffff',
+      ability: 'Golpe veloz', desc: 'Tus ataques son un 28 % más rápidos.' },
+    { id: 'carmesi', name: 'Máscara Carmesí', theme: 'Sangre y colmillos', kind: 'ATAQUE', color: '#a02034', accent: '#ff6a78', eye: '#ffd0d4',
+      ability: 'Furia herida', desc: 'Con 2 máscaras de vida o menos haces +1 de daño y ganas más alma.' },
+    { id: 'vela', name: 'Máscara de la Última Vela', theme: 'Cera y lágrimas', kind: 'AVANCE', color: '#f1e6c8', accent: '#ffb347', eye: '#fff0c0',
+      ability: 'Una segunda llama', desc: 'Una vez por sala sobrevives a un golpe mortal y la luz aturde a los enemigos.' }
+  ];
+  var BY_ID = {};
+  MASKS.forEach(function (m) { BY_ID[m.id] = m; });
+
+  // Cada zona premia primero con su máscara temática.
+  var ZONE_MASK = {
+    santuario: 'vela', cruce: 'vela', verde: 'raiz', tierra: 'raiz', fuente: 'marea', agua: 'marea', abismo: 'marea',
+    niebla: 'sombra', pesadilla: 'sombra', cripta: 'eco', camaras: 'eco', espejismo: 'eco',
+    minas: 'tormenta', relojeria: 'tormenta', cima: 'viento', aire: 'viento',
+    archivo: 'carmesi', fortaleza: 'hierro', trono: 'hierro', fuego: 'ascua', ascuas: 'ascua',
+    glaciar: 'escarcha', alba: 'alba', aurora: 'alba', secreto: 'alba', tesoro: 'alba'
+  };
+
+  function pts(ctx, list, color) { G.poly(ctx, list, color); }
+  function outline(ctx, list, color, w) { G.line(ctx, list.concat(list.slice(0, 2)), color, w || 0.8); }
+
+  // Forma base de media máscara que cubre ojos y puente de la nariz (coordenadas de la cabeza).
+  var SHELL = [-1.4, -3.4, 3, -4.6, 7.4, -3.6, 8.4, -0.8, 7.4, 1.8, 5.4, 3.4, 2.6, 3.6, 0.4, 2, -1.6, 0.6];
+
+  // Dibuja una máscara con el centro del rostro en (x, y). Sirve para la cara, el icono y el menú.
+  function drawMask(ctx, id, x, y, t, scale) {
+    var m = BY_ID[id];
+    if (!m) return;
+    var c = m.color, a = m.accent, e = m.eye, i, fl = Math.sin(t * 8) * 0.6;
+    ctx.save();
+    ctx.translate(x, y);
+    if (scale && scale !== 1) ctx.scale(scale, scale);
+    var line = '#0b0d14';
+    switch (id) {
+      case 'alba':
+        for (i = 0; i < 5; i++) {
+          var ra = -1.9 + i * 0.4, rl = 4.4 + (i % 2) * 1.8;
+          pts(ctx, [3.4 + Math.cos(ra - 0.12) * 4, -4.2 + Math.sin(ra - 0.12) * 4, 3.4 + Math.cos(ra) * (4 + rl), -4.2 + Math.sin(ra) * (4 + rl), 3.4 + Math.cos(ra + 0.12) * 4, -4.2 + Math.sin(ra + 0.12) * 4], a);
+        }
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#b88a38', 0.7);
+        G.circle(ctx, 3.8, -2.3, 1.5, '#fff3c0'); G.ring(ctx, 3.8, -2.3, 2.1, '#b88a38', 0.5);
+        G.poly(ctx, [1.2, 0.4, 3.4, -0.2, 3.2, 1.6, 1.4, 1.8], e); G.poly(ctx, [4.9, -0.1, 7.2, 0.2, 6.8, 1.6, 5, 1.7], e);
+        G.glow(ctx, 3.6, 0.8, 7, '#fff0b0', 0.55);
+        break;
+      case 'ascua':
+        pts(ctx, [0.6, -4, -0.6, -9, 2.4, -5.2], '#d8d0c0'); pts(ctx, [5.4, -4.4, 7.2, -9.6, 7.8, -3.8], '#d8d0c0');
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#40100c', 0.7);
+        G.line(ctx, [2.4, -3.4, 3.2, -1, 2, 1.2], a, 0.8); G.line(ctx, [6, -3, 5.2, -0.8, 6.6, 1], a, 0.8);
+        G.poly(ctx, [0.8, 1.2, 2.4, -1, 4, 1.2, 2.4, 0.6], e); G.poly(ctx, [4.6, 1.2, 6, -0.8, 7.4, 1.2, 6, 0.6], e);
+        G.glow(ctx, 3.8, 0.4, 8, a, 0.5 + fl * 0.1);
+        pts(ctx, [3.4, -4.6, 4.2, -7.4 - fl, 5, -4.6], a);
+        break;
+      case 'escarcha':
+        pts(ctx, [0, -4, -1, -9.4, 2, -4.6], '#e8fbff'); pts(ctx, [2.4, -4.6, 3.6, -11.4, 5.4, -4.4], '#ffffff'); pts(ctx, [5.2, -4.2, 8.2, -9, 8, -3], '#cdeeff');
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#5a96c0', 0.7);
+        G.line(ctx, [-0.6, 0.8, 3, -3, 7.6, -1.6], '#ffffff', 0.7); G.line(ctx, [2, 3.4, 4.4, 0, 8, 0.8], 'rgba(255,255,255,0.6)', 0.6);
+        G.poly(ctx, [1, 0.2, 3.2, -0.4, 3.2, 1.6, 1.2, 1.6], e); G.poly(ctx, [4.8, -0.2, 7, 0, 6.8, 1.6, 5, 1.6], e);
+        G.glow(ctx, 3.6, 0.8, 7, a, 0.5);
+        break;
+      case 'viento':
+        pts(ctx, [-1, -3, -9, -8 + fl, -5.6, -3.4, -11, -3.4 + fl, -6, -0.4, -9, 2.4, -2, 0.4], '#ffffff');
+        G.line(ctx, [-1.2, -2.4, -8.6, -6.6 + fl], a, 0.6); G.line(ctx, [-1.4, -0.6, -9, -2.6 + fl], a, 0.6);
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#6aa890', 0.7);
+        G.ring(ctx, 3.6, -1.4, 2.2, a, 0.7, 0.6, 5); G.ring(ctx, 3.6, -1.4, 1, a, 0.6, 3.6, 8);
+        G.poly(ctx, [1.2, 0.8, 3.2, 0.4, 3.2, 1.8, 1.4, 2], e); G.poly(ctx, [5, 0.4, 7.2, 0.6, 6.8, 1.8, 5.2, 1.9], e);
+        break;
+      case 'raiz':
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#2a1c0c', 0.7);
+        G.line(ctx, [0, -2, 3, -3.2, 7, -2.4], '#3c2a14', 0.7); G.line(ctx, [2, 2.6, 4.6, 1.6, 7.4, 1], '#3c2a14', 0.6);
+        pts(ctx, [0.4, -3.6, -1.6, -8, 2.6, -5], a); pts(ctx, [3.4, -4.4, 4.6, -9.4, 6.4, -4.4], '#9ad070'); pts(ctx, [6, -3.8, 9.4, -7, 8.2, -2.8], a);
+        G.line(ctx, [0.6, -3.8, 0.4, -6.4], '#2f5a24', 0.5);
+        G.circle(ctx, 2.4, 0.8, 1.5, line); G.circle(ctx, 6.2, 0.8, 1.3, line);
+        G.circle(ctx, 2.6, 0.9, 0.9, e); G.circle(ctx, 6.3, 0.9, 0.8, e);
+        G.ellipse(ctx, 6.6, 2.4, 1.3, 0.8, '#5a8c3c');
+        break;
+      case 'marea':
+        pts(ctx, [-0.6, -2.8, -7, -5 + fl, -4, -1.6, -8.4, 0.6, -2.4, 0.2], '#2a8c98');
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#17606a', 0.7);
+        for (i = 0; i < 3; i++) G.ring(ctx, 3.6 + i * 0.4, 2.6 - i * 1.6, 3 - i * 0.4, 'rgba(255,255,255,0.6)', 0.55, 3.5, 5.9);
+        G.circle(ctx, 3.8, -3.2, 1.3, '#ffffff'); G.circle(ctx, 3.5, -3.5, 0.5, '#bff');
+        G.poly(ctx, [1.2, 0.2, 3.2, -0.3, 3.2, 1.6, 1.2, 1.7], e); G.poly(ctx, [4.8, -0.2, 7, 0, 6.8, 1.6, 5, 1.6], e);
+        break;
+      case 'eco':
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#3c2a68', 0.7);
+        G.ring(ctx, 3.8, -2.2, 2.2, a, 0.6); G.ring(ctx, 3.8, -2.2, 1.2, a, 0.5);
+        G.ellipse(ctx, 3.8, -2.2, 1, 0.6, e); G.glow(ctx, 3.8, -2.2, 5, a, 0.7 + fl * 0.1);
+        G.ellipse(ctx, 2, 1, 1.5, 0.9, line); G.ellipse(ctx, 6.2, 1, 1.3, 0.8, line);
+        G.circle(ctx, 2.2, 1, 0.55, e); G.circle(ctx, 6.3, 1, 0.5, e);
+        G.ring(ctx, 2, 1, 2.3, 'rgba(229,202,247,0.5)', 0.4); G.ring(ctx, 6.2, 1, 2.1, 'rgba(229,202,247,0.5)', 0.4);
+        break;
+      case 'hierro':
+        var VIS = [-2, -5, 3, -6.2, 8, -5, 8.8, -0.4, 7.6, 3.4, 5, 4.4, 4.4, 2.6, 3.2, 4.6, 1.4, 4, -0.2, 2.6, -2.2, 1];
+        pts(ctx, VIS, c); outline(ctx, VIS, '#4c5668', 0.8);
+        G.line(ctx, [-1.6, -4, 3, -5.2, 8, -4], a, 0.8); G.line(ctx, [4.2, -5.6, 4.2, 3.6], '#6a7486', 0.9);
+        pts(ctx, [0.2, -0.8, 8.4, -0.4, 8.2, 1.2, 0.6, 1.2], line); G.line(ctx, [0.8, 0.2, 8, 0.4], e, 0.8);
+        G.circle(ctx, -0.8, -3.2, 0.5, a); G.circle(ctx, 8, -3.4, 0.5, a); G.circle(ctx, 2.2, 3, 0.5, a);
+        pts(ctx, [2.6, -6.2, 3.4, -9, 4.6, -6.2], a);
+        break;
+      case 'sombra':
+        for (i = 0; i < 3; i++) {
+          var sw = Math.sin(t * 4 + i * 1.7) * 1.2;
+          G.line(ctx, [-0.6 + i * 3, -3.6, -1 + i * 3 + sw, -7 - i, -0.4 + i * 3 + sw * 2, -10 - i * 1.4], 'rgba(120,90,200,0.55)', 1.2);
+        }
+        pts(ctx, SHELL, c); outline(ctx, SHELL, a, 0.7);
+        G.line(ctx, [0.6, -3, 3.6, -3.8, 7, -3], 'rgba(182,160,255,0.35)', 0.5);
+        pts(ctx, [1.2, 0.6, 7.6, 0.2, 7.2, 1.2, 1.6, 1.6], e); G.glow(ctx, 4.4, 1, 8, a, 0.8);
+        break;
+      case 'tormenta':
+        pts(ctx, [-1.2, -3.4, -4, -6.6, 1, -4.6], c); pts(ctx, [7.2, -3.8, 11, -6.4, 8.4, -1], c);
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#7a620c', 0.7);
+        pts(ctx, [3.6, -4.4, 1.6, -0.8, 3.6, -0.8, 2.2, 3.4, 6, -1.6, 4, -1.6, 5.8, -4.4], '#22200a');
+        G.poly(ctx, [0, 0.4, 1.6, 0, 1.6, 1.4, 0, 1.8], e); G.poly(ctx, [6.4, 0, 7.8, 0.2, 7.6, 1.4, 6.4, 1.4], e);
+        G.glow(ctx, 3.8, 0.4, 7, a, 0.5 + Math.abs(fl) * 0.2);
+        break;
+      case 'carmesi':
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#4a0c18', 0.7);
+        G.line(ctx, [1.4, -3.4, 3, -0.6], '#4a0c18', 0.7); G.line(ctx, [6.2, -3.2, 5, -0.6], '#4a0c18', 0.7);
+        G.poly(ctx, [0.8, 0.6, 3.2, -0.6, 3.2, 1.4, 1.4, 1.8], e); G.poly(ctx, [4.8, -0.6, 7.4, 0.4, 6.6, 1.8, 4.8, 1.4], e);
+        G.glow(ctx, 3.8, 0.6, 7, a, 0.5);
+        G.line(ctx, [2.2, 2.6, 1.8, 6], a, 0.8);   // lágrima de sangre
+        pts(ctx, [2.4, 4.8, 3.4, 8, 4.4, 4.8], '#ffffff'); pts(ctx, [5, 4.8, 5.8, 7.4, 6.8, 4.8], '#ffffff');
+        break;
+      case 'vela':
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#a89460', 0.7);
+        G.line(ctx, [0.8, 0.6, 2.2, 1.4, 3.6, 0.6], '#6a5a38', 0.8); G.line(ctx, [4.8, 0.6, 6.2, 1.4, 7.4, 0.6], '#6a5a38', 0.8);
+        pts(ctx, [6.4, 1.6, 7.2, 3.6, 5.6, 3.6], a); G.circle(ctx, 6.4, 4.2, 1.1, a);
+        G.line(ctx, [3.6, -4.6, 3.6, -7], '#d8c898', 1.2);
+        G.glow(ctx, 3.6, -8.4, 7 + fl, a, 0.85);
+        pts(ctx, [2.8, -7, 3.6, -10.4 - fl, 4.4, -7], a); pts(ctx, [3.2, -7, 3.6, -9, 4, -7], '#fff6d0');
+        break;
+    }
+    ctx.restore();
+  }
+
+  // Colores del personaje teñidos por la máscara puesta (bufanda, brasas, ojos y adornos).
+  var tinted = {};
+  function tintColors(base, id) {
+    if (tinted[id]) return tinted[id];
+    var m = BY_ID[id], o = {};
+    for (var k in base) o[k] = base[k];
+    o.scarf = SC.mix(base.scarf, m.color, 0.78);
+    o.scarfDark = SC.shade(m.color, 0.55);
+    o.ember = m.accent;
+    o.gold = SC.mix(base.gold, m.accent, 0.7);
+    o.eye = m.accent;
+    tinted[id] = o;
+    return o;
+  }
+
+  // Motas de color y brillo alrededor del cuerpo según la máscara.
+  function aura(ctx, p, cx, cy, t) {
+    var m = BY_ID[p.mask];
+    if (!m) return;
+    var i, col = m.accent;
+    G.glow(ctx, cx, cy - 2, 34, col, 0.1 + Math.sin(t * 2) * 0.03);
+    for (i = 0; i < 4; i++) {
+      var k = (t * 0.5 + i * 0.25) % 1;
+      var ang = i * 2.1 + t * 0.8;
+      var px = cx + Math.cos(ang) * (10 + k * 8), py = cy + 8 - k * 40;
+      G.glow(ctx, px, py, 4, col, (1 - k) * 0.8);
+      G.circle(ctx, px, py, 1.1 * (1 - k) + 0.3, col);
+    }
+    if (p.maskGlide) {
+      G.ring(ctx, cx, cy - 22, 15, SC.shade('#dff5ea', 0.5), 1.2, 3.4, 6);
+      G.ring(ctx, cx, cy - 22, 21, SC.shade('#dff5ea', 0.3), 1, 3.5, 5.9);
+    }
+    if (p.maskCandleT > 0) G.ring(ctx, cx, cy, 20 + (1.2 - p.maskCandleT) * 60, SC.shade('#ffb347', p.maskCandleT / 1.2), 3);
+  }
+
+  function has(p, id) { return p.mask === id; }
+
+  var Masks = {
+    list: MASKS,
+    byId: BY_ID,
+    drawMask: drawMask,
+    tintColors: tintColors,
+    aura: aura,
+
+    // Qué máscara toca al recoger una: la temática de la zona, o la primera que falte.
+    unlockNext: function (game, zone) {
+      var p = game.player, i, id = ZONE_MASK[zone];
+      if (!id || p.ownedMasks.indexOf(id) >= 0) {
+        id = null;
+        for (i = 0; i < MASKS.length; i++) if (p.ownedMasks.indexOf(MASKS[i].id) < 0) { id = MASKS[i].id; break; }
+      }
+      if (!id) return null;
+      p.ownedMasks.push(id);
+      if (!p.mask) p.mask = id;
+      return BY_ID[id];
+    },
+
+    equip: function (p, id) {
+      if (id && (!BY_ID[id] || p.ownedMasks.indexOf(id) < 0)) return false;
+      p.mask = id || '';
+      p.maskCount = 0;
+      return true;
+    },
+    cycle: function (p, dir) {
+      if (!p.ownedMasks.length) return false;
+      var order = MASKS.map(function (m) { return m.id; }).filter(function (id) { return p.ownedMasks.indexOf(id) >= 0; });
+      var at = order.indexOf(p.mask);
+      var next = at < 0 ? 0 : at + (dir || 1);
+      if (next >= order.length) { p.mask = ''; return true; }   // una vuelta sin máscara
+      if (next < 0) next = order.length - 1;
+      p.mask = order[next];
+      return true;
+    },
+
+    // ---------- Habilidades ----------
+    onSwing: function (p, game) {
+      if (has(p, 'alba') && p.attackKind === 'side') {
+        p.maskCount = (p.maskCount || 0) + 1;
+        if (p.maskCount % 3 === 0) {
+          game.spawnProjectile({
+            x: p.x + p.w / 2 + p.dir * 12 - 12, y: p.y + 6, vx: p.dir * 520, vy: 0,
+            dmg: 2 + p.nail - 1, type: 'magic', owner: 'player', life: 0.75, w: 26, h: 20, pierce: 4, color: '#ffe29a'
+          });
+          game.burst(p.x + p.w / 2 + p.dir * 14, p.y + 14, '#ffe29a', 8, 120);
+          SC.Audio.play('chime');
+        }
+      }
+    },
+    onKill: function (game, e, p) {
+      if (has(p, 'ascua') && !e.maskBlast) {
+        game.burst(e.x + e.w / 2, e.y + e.h / 2, '#ff9a4a', 22, 190);
+        game.burst(e.x + e.w / 2, e.y + e.h / 2, '#ffd070', 10, 110);
+        game.shake(3);
+        SC.Audio.play('fire');
+        for (var i = 0; i < game.enemies.length; i++) {
+          var o = game.enemies[i];
+          if (o === e || o.dead || o.maskBlast) continue;
+          if (SC.dist(o.x + o.w / 2, o.y + o.h / 2, e.x + e.w / 2, e.y + e.h / 2) < 92) { o.hurt(2, SC.sign(o.x - e.x) || 1, 200); o.flash = 0.2; }
+        }
+        e.maskBlast = true;
+      }
+    },
+    onDash: function (p, game) {
+      if (has(p, 'escarcha')) {
+        var cx = p.x + p.w / 2, cy = p.y + p.h / 2, hit = 0;
+        for (var i = 0; i < game.enemies.length; i++) {
+          var e = game.enemies[i];
+          if (e.dead) continue;
+          if (SC.dist(e.x + e.w / 2, e.y + e.h / 2, cx, cy) < 140) { e.stun = Math.max(e.stun, 1.3); e.flash = 0.2; hit++; }
+        }
+        game.burst(cx, cy, '#bfe6ff', 18, 170);
+        game.burst(cx, cy, '#ffffff', 8, 100);
+        p.maskFrostT = 0.5;
+        if (hit) SC.Audio.play('barrier');
+      }
+    },
+    swingMult: function (p) { return has(p, 'tormenta') ? 0.72 : 1; },
+    dashCdMult: function (p) { return has(p, 'marea') ? 0.4 : 1; },
+    dashInvuln: function (p) { return has(p, 'sombra') ? 0.5 : 0; },
+    parryCdMult: function (p) { return has(p, 'hierro') ? 0.4 : 1; },
+    parryExtra: function (p) { return has(p, 'hierro') ? 0.12 : 0; },
+    soulMult: function (p) {
+      var m = 1;
+      if (has(p, 'eco')) m *= 1.4;
+      if (has(p, 'carmesi') && p.health <= 2) m *= 1.5;
+      return m;
+    },
+    spellCost: function (p, cost) { return has(p, 'eco') ? Math.max(1, Math.round(cost * 0.6)) : cost; },
+    dmgBonus: function (p) { return has(p, 'carmesi') && p.health <= 2 ? 1 : 0; },
+    ignoresHazard: function (p, room) { return has(p, 'raiz') && !room.element; },
+    gliding: function (p, input) {
+      return has(p, 'viento') && !p.onGround && p.vy > 40 && !p.wallSlide && input.isDown('jump') && p.dashT <= 0;
+    },
+    lastCandle: function (p, dmg, game) {
+      if (has(p, 'vela') && !p.velaUsed && p.health - dmg <= 0) {
+        p.velaUsed = true;
+        p.health = dmg + 1;
+        p.maskCandleT = 1.2;
+        if (game) {
+          for (var i = 0; i < game.enemies.length; i++) {
+            var e = game.enemies[i];
+            if (!e.dead && SC.dist(e.x, e.y, p.x, p.y) < 220) { e.stun = Math.max(e.stun, 1.6); e.flash = 0.25; }
+          }
+          game.burst(p.x + p.w / 2, p.y + p.h / 2, '#ffb347', 30, 240);
+          game.shake(6);
+          game.toastMessage('La última vela te mantiene en pie', 2.4);
+        }
+        SC.Audio.play('chime');
+      }
+    },
+    tick: function (p, dt, game, input) {
+      if (p.maskCandleT > 0) p.maskCandleT -= dt;
+      if (p.maskFrostT > 0) p.maskFrostT -= dt;
+      p.maskGlide = Masks.gliding(p, input);
+      if (p.maskGlide && Math.random() < dt * 10) game.burst(p.x + p.w / 2, p.y - 4, '#dff5ea', 1, 40);
+    },
+
+    // Icono de máscara en el HUD.
+    hud: function (ctx, game) {
+      var p = game.player, m = BY_ID[p.mask];
+      var x = SC.VIEW_W - 36, y = 134;
+      if (!p.ownedMasks.length) return;
+      if (m) {
+        G.glow(ctx, x, y, 22, m.accent, 0.35);
+        drawMask(ctx, m.id, x - 1, y + 1, game.time, 2.1);
+        SC.UI.text(ctx, 'B · ' + m.name.replace('Máscara ', '').toUpperCase(), x - 22, y + 4, 10, m.accent, 'right');
+      } else {
+        SC.UI.text(ctx, 'B · SIN MÁSCARA', x + 12, y + 4, 10, '#7f8691', 'right');
+      }
+    },
+
+    // Pestaña MÁSCARAS del menú de pausa.
+    drawTab: function (ctx, game, cx, cy) {
+      var UI = SC.UI, p = game.player, t = game.time;
+      var sel = SC.clamp(game.ui.maskIndex || 0, 0, MASKS.length);
+      UI.text(ctx, 'MÁSCARAS (' + p.ownedMasks.length + ' / ' + MASKS.length + ')', cx, cy, 15, SC.PAL.pale, 'left', true);
+      UI.text(ctx, 'Las consigues recogiendo máscaras por el mundo  ·  B cambia en juego', cx, cy + 20, 10, SC.PAL.ash);
+      var rows = MASKS.length + 1;
+      for (var i = 0; i < rows; i++) {
+        var m = i === 0 ? null : MASKS[i - 1];
+        var owned = !m || p.ownedMasks.indexOf(m.id) >= 0;
+        var yy = cy + 44 + i * 22;
+        var worn = m ? p.mask === m.id : !p.mask;
+        if (i === sel) { ctx.fillStyle = SC.shade(m ? m.accent : SC.PAL.pale, 0.16); ctx.fillRect(cx - 8, yy - 11, 330, 21); }
+        if (m && owned) drawMask(ctx, m.id, cx + 10, yy, t, 1.4);
+        else if (m) G.circle(ctx, cx + 10, yy, 4, '#2a2f38');
+        UI.text(ctx, (worn ? '◆ ' : '') + (m ? (owned ? m.name : '???') : 'Sin máscara'), cx + 32, yy + 4, 12,
+          i === sel ? (m ? m.accent : SC.PAL.pale) : worn ? SC.PAL.pale : owned ? SC.PAL.bone : '#565c66', 'left', i === sel || worn);
+        if (m && owned) UI.text(ctx, m.kind, cx + 320, yy + 4, 9, m.kind === 'ATAQUE' ? '#ffb48a' : '#a8dcd6', 'right');
+      }
+      var sm = sel > 0 ? MASKS[sel - 1] : null;
+      var px = 560, py = cy + 10;
+      if (sm && p.ownedMasks.indexOf(sm.id) >= 0) {
+        ctx.fillStyle = SC.shade(sm.color, 0.1); ctx.fillRect(px, py, 280, 250);
+        G.glow(ctx, px + 140, py + 80, 90, sm.accent, 0.35);
+        // Rostro grande con la máscara puesta
+        ctx.save(); ctx.translate(px + 140, py + 82); ctx.scale(7, 7);
+        G.circle(ctx, 0, 0, 7.6, '#0b0d14');
+        G.ellipse(ctx, 0.4, 0.4, 6.8, 6.9, '#e8b994');
+        G.line(ctx, [2.8, 4.9, 4.8, 4.8], '#c58f6e', 0.9);
+        ctx.restore();
+        drawMask(ctx, sm.id, px + 140, py + 82, t, 7);
+        UI.text(ctx, sm.name.toUpperCase(), px + 140, py + 150, 14, sm.accent, 'center', true);
+        UI.text(ctx, sm.theme + '  ·  ' + sm.kind, px + 140, py + 170, 11, SC.PAL.ash, 'center');
+        UI.text(ctx, sm.ability, px + 140, py + 194, 13, SC.PAL.bone, 'center', true);
+        var words = sm.desc.split(' '), ln = '', ly = py + 214;
+        for (var wi = 0; wi < words.length; wi++) {
+          if ((ln + ' ' + words[wi]).length > 40) { UI.text(ctx, ln, px + 140, ly, 10, SC.PAL.ash, 'center'); ly += 14; ln = words[wi]; }
+          else ln = ln ? ln + ' ' + words[wi] : words[wi];
+        }
+        UI.text(ctx, ln, px + 140, ly, 10, SC.PAL.ash, 'center');
+      } else {
+        UI.text(ctx, sm ? 'Aún no la has encontrado' : 'Cara descubierta', px + 140, py + 110, 13, '#7f8691', 'center');
+      }
+      UI.text(ctx, 'ARRIBA/ABAJO elegir  ·  ENTER ponerte la máscara', cx, SC.VIEW_H - 82, 11, SC.PAL.ash);
+    }
+  };
+
+  SC.Masks = Masks;
+  SC.MASKS = MASKS;
 })(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
 
 </script>

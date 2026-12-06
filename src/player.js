@@ -35,6 +35,7 @@
     this.abilities = { dash: false, walljump: false, doublejump: false };
     this.ownedCharms = [];
     this.equipped = [];
+    this.ownedMasks = []; this.mask = ''; this.maskCount = 0; this.velaUsed = false;
     this.notches = 3;
     this.attackT = 0;
     this.attackWindow = P.ATTACK_TIME;
@@ -127,7 +128,7 @@
   };
 
   Player.prototype.gainSoul = function (amount) {
-    var mult = this.hasCharm('glutton') ? 1.7 : 1;
+    var mult = (this.hasCharm('glutton') ? 1.7 : 1) * (SC.Masks ? SC.Masks.soulMult(this) : 1);
     this.soul = SC.clamp(this.soul + amount * mult, 0, this.maxSoul);
   };
 
@@ -166,6 +167,7 @@
       dmg = Math.round(dmg * (1 - (w.block || 0.5)));
       if (dmg <= 0) { this.invuln = 0.28; SC.Audio.play('door'); return false; }
     }
+    if (SC.Masks) SC.Masks.lastCandle(this, dmg, this.game);
     this.health -= dmg;
     this.invuln = 1.05;
     this.hurtT = 0.32;
@@ -292,8 +294,9 @@
       this.dashDirY = ddy / dlen;
       if (ddx !== 0) this.dir = SC.sign(ddx);
       this.dashT = P.DASH_TIME;
-      this.dashCd = this.hasCharm('swift') ? P.DASH_CD * 0.55 : P.DASH_CD;
-      this.invuln = Math.max(this.invuln, 0.22);
+      this.dashCd = (this.hasCharm('swift') ? P.DASH_CD * 0.55 : P.DASH_CD) * (SC.Masks ? SC.Masks.dashCdMult(this) : 1);
+      this.invuln = Math.max(this.invuln, 0.22 + (SC.Masks ? SC.Masks.dashInvuln(this) : 0));
+      if (SC.Masks) SC.Masks.onDash(this, game);
       SC.Audio.play('dash');
       game.burst(this.x + 11, this.y + 17, SC.PAL.pale, 8, 110);
     }
@@ -305,6 +308,11 @@
       }
     }
 
+    if (I.justPressed('mask') && SC.Masks && SC.Masks.cycle(this, I.isDown('left') ? -1 : 1)) {
+      SC.Audio.play('menu');
+      game.toastMessage(this.mask ? SC.Masks.byId[this.mask].name : 'Sin máscara', 1.4);
+    }
+
     if (I.justPressed('spellcycle')) {
       if (this.cycleSpell(I.isDown('left') ? -1 : 1)) {
         SC.Audio.play('menu');
@@ -313,8 +321,8 @@
     }
 
     if (I.justPressed('parry') && this.parryCd <= 0 && this.dashT <= 0 && !this.sitting && !this.inDialog) {
-      this.parryT = 0.22;
-      this.parryCd = 0.52;
+      this.parryT = 0.22 + (SC.Masks ? SC.Masks.parryExtra(this) : 0);
+      this.parryCd = 0.52 * (SC.Masks ? SC.Masks.parryCdMult(this) : 1);
       this.parryDir = this.dir;
       this.parrySuccessT = 0;
       SC.Audio.play('parry');
@@ -326,13 +334,14 @@
       this.combo = this.comboT > 0 ? this.combo + 1 : 1;
       this.comboT = 0.9;
       this.heavy = this.combo % 3 === 0;
-      var swingTime = (w.speed || P.ATTACK_TIME) * (this.heavy ? 1.25 : 1);
+      var swingTime = (w.speed || P.ATTACK_TIME) * (this.heavy ? 1.25 : 1) * (SC.Masks ? SC.Masks.swingMult(this) : 1);
       this.attackT = swingTime;
       this.attackWindow = swingTime;
       this.attackCd = swingTime + 0.06 + (this.heavy ? 0.1 : 0);
       if (this.heavy) game.shake(2);
       this.attackHits = [];
       this.attackKind = I.isDown('down') ? 'down' : I.isDown('up') ? 'up' : 'side';
+      if (SC.Masks) SC.Masks.onSwing(this, game);
       if (this.attackKind === 'down' && !this.onGround) this.vy = Math.max(this.vy, 200);
       if (w.kind === 'projectile' || w.kind === 'magic') {
         if (!w.cost || this.soul >= w.cost) {
@@ -385,11 +394,14 @@
     if (!I.isDown('jump') && this.vy < 0) g += 900;
     else if (I.isDown('jump') && this.vy < 0) g *= 0.84;
     if (!this.onGround && Math.abs(this.vy) < 95) g *= 0.72;
-    this.vy = Math.min(this.vy + g * dt, P.MAX_FALL);
+    var glide = SC.Masks && SC.Masks.gliding(this, I);
+    if (glide) g *= 0.12;
+    this.vy = Math.min(this.vy + g * dt, glide ? 85 : P.MAX_FALL);
 
     var prevX = this.x, prevY = this.y;
     var impactVy = this.vy;
     SC.Physics.move(this, room, dt);
+    if (SC.Masks) SC.Masks.tick(this, dt, game, I);
     if (!this.onGround && wasGround && this.vy >= 0) this.coyote = P.COYOTE;
     if (this.onGround && !wasGround && impactVy > 240) {
       game.burst(this.x + 11, this.y + this.h, SC.PAL.ash, 5 + Math.min(6, Math.floor(impactVy / 100)), 70);

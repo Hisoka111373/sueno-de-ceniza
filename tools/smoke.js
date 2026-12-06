@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'gfx', 'art', 'textures', 'nature', 'weather', 'fx', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'spellfx'];
+const files = ['utils', 'gfx', 'art', 'textures', 'nature', 'weather', 'fx', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'spellfx', 'masks'];
 
 const noop = () => {};
 const ctxMethods = [
@@ -85,7 +85,7 @@ function check(label, cond) {
 }
 
 check('estado inicial = title', game.mode === 'title');
-check('versión 0.6', SC.VERSION === '0.6');
+check('versión 0.7', SC.VERSION === '0.7');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
 check('contenido amplio', SC.World.ids.length >= 86 && SC.WEAPONS.length === 44 &&
@@ -453,6 +453,50 @@ for (const id of SC.World.ids) {
 }
 check('salidas usan coordenadas de píxel', badSpawns === 0);
 check('códex con entradas', SC.UI.codexEntries(game).length === SC.STORY.length + Object.keys(SC.LORE).length);
+
+
+// ---- Máscaras de poder ----
+{
+  const p = game.player;
+  check('12 máscaras con datos completos', SC.MASKS.length === 12 && SC.MASKS.every(m => m.id && m.name && m.color && m.accent && m.ability && m.desc && m.kind) &&
+    new Set(SC.MASKS.map(m => m.id)).size === 12 && new Set(SC.MASKS.map(m => m.ability)).size === 12);
+  p.ownedMasks = []; p.mask = '';
+  const first = SC.Masks.unlockNext(game, 'verde');
+  check('la máscara del mapa desbloquea la temática de la zona', first && first.id === 'raiz' && p.mask === 'raiz');
+  const second = SC.Masks.unlockNext(game, 'verde');
+  check('la segunda del mismo bioma da otra distinta', second && second.id !== 'raiz' && p.ownedMasks.length === 2);
+  SC.MASKS.forEach(m => { if (p.ownedMasks.indexOf(m.id) < 0) p.ownedMasks.push(m.id); });
+  check('equipar y ciclar máscaras', SC.Masks.equip(p, 'eco') && p.mask === 'eco' && SC.Masks.cycle(p, 1) && p.mask !== 'eco');
+  p.mask = 'eco';
+  check('Eco abarata hechizos', SC.Masks.spellCost(p, 40) === 24);
+  p.mask = 'tormenta'; check('Tormenta acelera ataques', SC.Masks.swingMult(p) < 0.8);
+  p.mask = 'marea'; check('Marea acelera el esprint', SC.Masks.dashCdMult(p) < 0.5);
+  p.mask = 'hierro'; check('Velador mejora el parry', SC.Masks.parryCdMult(p) < 0.5 && SC.Masks.parryExtra(p) > 0);
+  p.mask = 'carmesi'; p.health = 2; check('Carmesí da daño extra con poca vida', SC.Masks.dmgBonus(p) === 1);
+  p.health = 5; check('Carmesí no actúa con vida alta', SC.Masks.dmgBonus(p) === 0);
+  p.mask = 'raiz'; check('Raíz ignora pinchos', SC.Masks.ignoresHazard(p, { element: '' }) && !SC.Masks.ignoresHazard(p, { element: 'fire' }));
+  p.mask = 'vela'; p.velaUsed = false; p.health = 1; p.invuln = 0; p.dead = false;
+  p.damage(1, p.x + 50);
+  check('Última Vela salva de un golpe mortal una vez', !p.dead && p.health === 1 && p.velaUsed);
+  p.invuln = 0; p.damage(1, p.x + 50);
+  check('Última Vela no se repite en la misma sala', p.dead);
+  p.dead = false; p.health = p.healthCap(); p.invuln = 0; p.velaUsed = false;
+  p.mask = 'ascua'; game.enemies.length = 0;
+  game.spawnEnemy({ kind: 'crawler', x: p.x + 80, y: p.y, hp: 1 }); game.spawnEnemy({ kind: 'crawler', x: p.x + 110, y: p.y, hp: 5 });
+  game.enemies[0].dead = true; SC.Masks.onKill(game, game.enemies[0], p);
+  check('Ascua explota al matar', game.enemies[1].hp < 5);
+  p.mask = 'escarcha'; game.enemies.length = 0; game.spawnEnemy({ kind: 'crawler', x: p.x + 60, y: p.y, hp: 5 });
+  SC.Masks.onDash(p, game); check('Escarcha congela al esprintar', game.enemies[0].stun >= 1.2);
+  p.mask = 'viento'; p.onGround = false; p.vy = 200; p.wallSlide = 0; p.dashT = 0;
+  check('Viento planea con salto pulsado', SC.Masks.gliding(p, { isDown: () => true }) && !SC.Masks.gliding(p, { isDown: () => false }));
+  p.mask = 'alba'; p.maskCount = 2; p.attackKind = 'side'; const np = game.projectiles.length; SC.Masks.onSwing(p, game);
+  check('Alba lanza rayo cada tercer golpe', game.projectiles.length === np + 1);
+  p.mask = 'sombra'; check('Sombra da invulnerabilidad tras esprintar', SC.Masks.dashInvuln(p) > 0.3);
+  p.mask = 'raiz'; game.saveGame(); check('máscaras se guardan', game.save.ownedMasks.length === 12 && game.save.mask === 'raiz');
+  game.mode = 'pause'; game.ui.tab = 7; game.ui.maskIndex = 3; game.render();
+  check('pestaña de máscaras dibuja', true);
+  game.mode = 'play'; p.mask = '';
+}
 
 check('bancos con coordenadas válidas', SC.World.ids.every(id => SC.World.get(id).benches.every(b => Number.isFinite(b.x) && Number.isFinite(b.y))));
 console.log('\nSmoke test completado: ' + SC.World.ids.length + ' salas, ' + SC.WEAPONS.length + ' armas, ' +

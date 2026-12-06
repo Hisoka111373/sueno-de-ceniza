@@ -48,7 +48,7 @@
     this.saveOptions();
     this.optionsIndex = 0;
     this.save = this.blankSave();
-    this.ui = { index: 0, tab: 0, charmIndex: 0, shopIndex: 0, weaponIndex: 0, loreIndex: 0, slot: 0 };
+    this.ui = { index: 0, tab: 0, charmIndex: 0, shopIndex: 0, weaponIndex: 0, loreIndex: 0, slot: 0, maskIndex: 0 };
     this.fromTitle = false;
     this.titleOptions = [];
     this.shopItems = [];
@@ -65,7 +65,7 @@
       ownedWeapons: ['una'], weapon: 'una',
       ownedSpells: ['espiritu'], spell: 'espiritu',
       abilities: { dash: false, walljump: false, doublejump: false },
-      ownedCharms: [], equipped: [], notches: 3,
+      ownedCharms: [], equipped: [], notches: 3, ownedMasks: [], mask: '',
       bench: { room: 'santuario', x: 6 * T, y: 20 * T },
       discovered: { santuario: true }, defeated: {}, collected: {}, shopBought: {},
       seenRooms: {}, bossSeen: {},
@@ -120,6 +120,8 @@
     this.save.ownedCharms = p.ownedCharms.slice();
     this.save.equipped = p.equipped.slice();
     this.save.notches = p.notches;
+    this.save.ownedMasks = p.ownedMasks.slice();
+    this.save.mask = p.mask;
     if (this.shade && !this.shade.dead) {
       this.save.shade = { room: this.shade.room, x: this.shade.x, y: this.shade.y, geo: this.shade.geo };
     } else this.save.shade = null;
@@ -171,6 +173,8 @@
     p.ownedCharms = (s.ownedCharms || []).slice();
     p.equipped = (s.equipped || []).slice();
     p.notches = s.notches || 3;
+    p.ownedMasks = (s.ownedMasks || []).slice();
+    p.mask = p.ownedMasks.indexOf(s.mask) >= 0 ? s.mask : '';
     p.maxHealth = Math.max(1, (s.maxHealth || 6) - (p.hasCharm('heart') ? 1 : 0));
     p.health = SC.clamp(s.health || p.healthCap(), 1, p.healthCap());
     this.enterRoom(s.room || 'santuario', { x: s.x, y: s.y }, true);
@@ -206,6 +210,7 @@
     var room = SC.World.get(id) || SC.World.get('santuario');
     this.room = room;
     this.roomEnterT = this.time;
+    if (this.player) this.player.velaUsed = false;
     this.save.discovered[id] = true;
     this.unlockRoomLore(room);
     this.enemies = [];
@@ -373,12 +378,13 @@
 
   Game.prototype.castSpell = function (p) {
     var sp = p.spellDef();
-    if (!sp || p.soul < sp.cost) {
+    var spCost = sp ? (SC.Masks ? SC.Masks.spellCost(p, sp.cost) : sp.cost) : 0;
+    if (!sp || p.soul < spCost) {
       this.toastMessage('Alma insuficiente.', 1.4);
       return false;
     }
     var empowered = p.soul >= 88;
-    p.soul -= sp.cost;
+    p.soul -= spCost;
     p.spellCd = empowered ? 0.32 : 0.46;
     var dmg = sp.dmg + p.nail - 1 + (empowered ? 1 : 0);
     if (empowered) {
@@ -745,7 +751,7 @@
   Game.prototype.checkPlayerAttack = function (p) {
     var box = p.attackBox();
     var w = p.weaponDef();
-    var dmg = (w.dmg + p.nail - 1) * (p.heavy ? 1.6 : 1);
+    var dmg = (w.dmg + p.nail - 1) * (p.heavy ? 1.6 : 1) + (SC.Masks ? SC.Masks.dmgBonus(p) : 0);
     var hitSomething = false;
     var i;
     for (i = 0; i < this.enemies.length; i++) {
@@ -837,7 +843,12 @@
       p.maxHealth += 1; p.health = p.healthCap();
       this.save.maxHealth = p.maxHealth;
       this.audio.play('chime');
-      this.toastMessage('Una máscara más', 3);
+      var newMask = SC.Masks ? SC.Masks.unlockNext(this, this.room.zone) : null;
+      if (newMask) {
+        this.audio.play('unlock');
+        this.burst(p.x + 11, p.y + 10, newMask.accent, 24, 170);
+        this.toastMessage('Máscara de poder: ' + newMask.name + ' — ' + newMask.ability + ' (B para cambiar)', 5);
+      } else this.toastMessage('Una máscara más', 3);
     } else if (pk.type === 'soul') {
       p.maxSoul += 33; p.soul = p.maxSoul;
       this.save.maxSoul = p.maxSoul;
@@ -905,6 +916,7 @@
 
   Game.prototype.processHazards = function () {
     var p = this.player;
+    if (SC.Masks && SC.Masks.ignoresHazard(p, this.room)) return;
     var box = p.box();
     for (var i = 0; i < this.room.hazards.length; i++) {
       var hazard = this.room.hazards[i];
@@ -1304,7 +1316,7 @@
         if (this.fromTitle) { this.mode = 'title'; this.fromTitle = false; }
         else this.mode = 'play';
       }
-      var count = 7;
+      var count = 8;
       if (I.justPressed('left')) { this.ui.tab = (this.ui.tab + count - 1) % count; this.audio.play('menu'); }
       if (I.justPressed('right')) { this.ui.tab = (this.ui.tab + 1) % count; this.audio.play('menu'); }
       if (I.justPressed('weapon')) {
@@ -1315,18 +1327,25 @@
       if (I.justPressed('up')) {
         if (this.ui.tab === 2) { this.ui.weaponIndex = (this.ui.weaponIndex + this.player.ownedWeapons.length - 1) % this.player.ownedWeapons.length; this.audio.play('menu'); }
         else if (this.ui.tab === 3) { this.ui.charmIndex = (this.ui.charmIndex + 4) % 5; this.audio.play('menu'); }
+        else if (this.ui.tab === 7) { this.ui.maskIndex = (this.ui.maskIndex + SC.MASKS.length) % (SC.MASKS.length + 1); this.audio.play('menu'); }
         else if (this.ui.tab === 4) { this.ui.loreIndex = Math.max(0, this.ui.loreIndex - 1); this.audio.play('menu'); }
         else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 5) % 6; this.audio.play('menu'); }
       }
       if (I.justPressed('down')) {
         if (this.ui.tab === 2) { this.ui.weaponIndex = (this.ui.weaponIndex + 1) % this.player.ownedWeapons.length; this.audio.play('menu'); }
         else if (this.ui.tab === 3) { this.ui.charmIndex = (this.ui.charmIndex + 1) % 5; this.audio.play('menu'); }
+        else if (this.ui.tab === 7) { this.ui.maskIndex = (this.ui.maskIndex + 1) % (SC.MASKS.length + 1); this.audio.play('menu'); }
         else if (this.ui.tab === 4) { this.ui.loreIndex++; this.audio.play('menu'); }
         else if (this.ui.tab === 5) { this.optionsIndex = (this.optionsIndex + 1) % 6; this.audio.play('menu'); }
       }
       if (I.justPressed('interact')) {
         if (this.ui.tab === 2) { this.player.selectWeapon(this.player.ownedWeapons[this.ui.weaponIndex]); this.saveGame(); this.audio.play('menu'); }
         else if (this.ui.tab === 3) this.toggleCharm();
+        else if (this.ui.tab === 7) {
+          var mi = this.ui.maskIndex;
+          if (SC.Masks.equip(this.player, mi === 0 ? '' : SC.MASKS[mi - 1].id)) { this.audio.play('chime'); this.saveGame(); }
+          else this.audio.play('deny');
+        }
         else if (this.ui.tab === 5) this.adjustOption(1);
       }
       return;
@@ -1361,6 +1380,7 @@
         p.geo += e.geoValue || 0;
         p.gainSoul(e.soulValue || 0);
         this.burst(e.x + 12, e.y + 10, SC.PAL.gold, 6, 100);
+        if (SC.Masks) SC.Masks.onKill(this, e, p);
         this.audio.play('enemyDie');
         this.audio.play('geo');
         this.enemies.splice(i, 1);

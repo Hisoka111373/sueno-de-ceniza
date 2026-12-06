@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.7 — Máscaras de poder
+
+- **12 máscaras de poder** nuevas (`src/masks.js`), cada una con su color, tema, diseño y una habilidad única: Alba (rayo cada tercer golpe), Ascua (enemigos explotan al morir), Escarcha (esprint que congela), Viento (planeo), Raíz (inmune a pinchos), Marea (esprint casi sin espera), Eco (hechizos −40 % y más alma), Velador (parry largo y rápido), Sombra (intocable tras esprintar), Tormenta (ataques +28 % más rápidos), Carmesí (+1 de daño con poca vida) y Última Vela (sobrevives a un golpe mortal por sala).
+- **Se consiguen con las máscaras del mapa:** cada máscara que recoges, además de darte vida, te entrega la máscara temática de la zona (o la primera que te falte).
+- **Se ven en el personaje:** la máscara se dibuja en su cara y tiñe la bufanda, las brasas del pelo, los ojos y los adornos, con motas de luz de su color.
+- **Menú y controles:** nueva pestaña MÁSCARAS en la pausa, tecla **B** para cambiar en juego (botón MÁSC en el móvil, L3 en mando), icono y nombre en el HUD. Se guardan en la partida.
+- **APK 0.7:** `juego/SuenoDeCeniza-v0.7.apk` (`versionCode 7`).
+
 ## 0.6 — Caballero, Sirena y Zarza con fases
 
 - **Tres enemigos con IA rehecha y fases:** el **Caballero hueco** (2 fases), la **Sirena de cristal** (2 fases) y la **Zarza** (3 fases). Cada cambio de fase llega con aura, onda, sacudida y rugido, y los puntos de fase se ven sobre el enemigo.
