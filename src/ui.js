@@ -296,6 +296,11 @@
 
     storyUnlocked: function (game, req) {
       if (!req) return true;
+      if (req.indexOf('bosses:') === 0) {
+        var need = req.slice(7).split(',');
+        for (var q = 0; q < need.length; q++) if (!game.save.defeated[need[q]]) return false;
+        return true;
+      }
       if (req.indexOf('boss') === 0) return !!game.save.defeated[req.slice(4).toLowerCase()];
       return !!game.player.abilities[req];
     },
@@ -536,8 +541,8 @@
     drawShop: function (ctx, game) {
       ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
       UI.panel(ctx, 150, 70, 660, 400, 0.95, SC.PAL.gold);
-      UI.text(ctx, 'MORA, LA RECOLECTORA', SC.VIEW_W / 2, 108, 22, SC.PAL.gold, 'center', true);
-      UI.text(ctx, '"Todo tiene un precio, hasta el descanso."', SC.VIEW_W / 2, 138, 13, SC.PAL.ash, 'center');
+      UI.text(ctx, game.shopTitle || 'MORA, LA RECOLECTORA', SC.VIEW_W / 2, 108, 22, SC.PAL.gold, 'center', true);
+      UI.text(ctx, game.shopQuote || '"Todo tiene un precio, hasta el descanso."', SC.VIEW_W / 2, 138, 13, SC.PAL.ash, 'center');
       var items = game.shopVisible();
       for (var i = 0; i < items.length; i++) {
         var it = items[i];
@@ -578,12 +583,12 @@
         '',
         'ENTER — volver al título'
       ] : game.endingDawn ? [
-        'El sol prestado se apaga.',
-        'No era un amanecer: era todo lo que recordabas brillando a la vez.',
-        'La semilla gris florece en nombres que ya no duelen.',
-        'Despiertas con las manos llenas de ceniza y algo parecido a luz.',
+        'Senisa suelta la aguja. El hilo se deshace sin ruido.',
+        'Cada nombre cosido se vuelve luz y sale del sueño, uno a uno.',
+        'El reino duerme por fin, sin miedo. Ella sonríe: recuerda su nombre.',
+        'Tú llevas todos los nombres. Con ellos, empieza otro camino.',
         '',
-        'SUEÑO DE CENIZA · EL ALBA QUE SE QUEDA',
+        'SUEÑO DE CENIZA · DESPERTAR CON TODOS',
         'Tiempo: ' + SC.formatTime(game.save.playTime) + '   ·   Geo: ' + game.player.geo,
         'Gracias por cargar con todo.',
         '',

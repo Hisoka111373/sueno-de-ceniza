@@ -31,7 +31,19 @@
     { id: 'carmesi', name: 'Máscara Carmesí', theme: 'Sangre y colmillos', kind: 'ATAQUE', color: '#a02034', accent: '#ff6a78', eye: '#ffd0d4',
       ability: 'Furia herida', desc: 'Con 2 máscaras de vida o menos haces +1 de daño y ganas más alma.' },
     { id: 'vela', name: 'Máscara de la Última Vela', theme: 'Cera y lágrimas', kind: 'AVANCE', color: '#f1e6c8', accent: '#ffb347', eye: '#fff0c0',
-      ability: 'Una segunda llama', desc: 'Una vez por sala sobrevives a un golpe mortal y la luz aturde a los enemigos.' }
+      ability: 'Una segunda llama', desc: 'Una vez por sala sobrevives a un golpe mortal y la luz aturde a los enemigos.' },
+    { id: 'cantera', name: 'Máscara de la Cantera', theme: 'Roca y musgo', kind: 'ATAQUE', color: '#8a7a5a', accent: '#c8b070', eye: '#ffe8a0',
+      ability: 'Temblor', desc: 'Cada cuarto golpe parte el suelo: dos ondas de roca avanzan a ras de tierra y atraviesan a los enemigos.' },
+    { id: 'nube', name: 'Máscara de Nube', theme: 'Cielo y tormenta suave', kind: 'AVANCE', color: '#e8f0ff', accent: '#9ac8f0', eye: '#ffffff',
+      ability: 'Salto de nube', desc: 'Un tercer salto en el aire. Llega a las plataformas que el doble salto deja a medias.' },
+    { id: 'perla', name: 'Máscara de Perla', theme: 'Mar y nácar', kind: 'AVANCE', color: '#3a7aa8', accent: '#f0e8ff', eye: '#e8ffff',
+      ability: 'Imán de perlas', desc: 'Atrae el geo cercano y repone alma poco a poco. Nada se te escapa.' },
+    { id: 'magma', name: 'Máscara de Magma', theme: 'Lava y fragua', kind: 'AVANCE', color: '#5a2018', accent: '#ff6a2a', eye: '#ffe080',
+      ability: 'Pie de lava', desc: 'Caminas sobre pinchos y fuego sin dañarte, y tu esprint deja un rastro de llamas que quema.' },
+    { id: 'cartografo', name: 'Máscara del Cartógrafo', theme: 'Mapa y brújula', kind: 'AVANCE', color: '#c8a468', accent: '#6ad0c0', eye: '#ffffff',
+      ability: 'Ojo de brújula', desc: 'Los pasajes ocultos brillan a lo lejos y puedes abrirlos desde más lejos. Nada se te esconde.' },
+    { id: 'senisa', name: 'Máscara de Senisa', theme: 'Hilo y aguja', kind: 'ATAQUE', color: '#f4ecd8', accent: '#ffe9a8', eye: '#ffffff',
+      ability: 'Nombres cosidos', desc: '+1 de daño, esprint y parry más rápidos, y cada doce enemigos derrotados te devuelven una máscara de vida.' }
   ];
   var BY_ID = {};
   MASKS.forEach(function (m) { BY_ID[m.id] = m; });
@@ -157,6 +169,53 @@
         G.glow(ctx, 3.6, -8.4, 7 + fl, a, 0.85);
         pts(ctx, [2.8, -7, 3.6, -10.4 - fl, 4.4, -7], a); pts(ctx, [3.2, -7, 3.6, -9, 4, -7], '#fff6d0');
         break;
+      case 'cantera':
+        pts(ctx, [0.2, -4, -1, -9, 2.6, -5.4], '#7a6a4a'); pts(ctx, [3.6, -4.8, 4.6, -10.4, 6.2, -4.6], '#9a8a62'); pts(ctx, [6.4, -4, 9.6, -8, 8.4, -2.8], '#7a6a4a');
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#3a3020', 0.7);
+        G.line(ctx, [1, -3.4, 3, -1, 2.4, 1.8], '#3a3020', 0.6); G.line(ctx, [6.2, -3, 5.6, -0.2], '#3a3020', 0.6);
+        pts(ctx, [0.4, -3, 2.6, -3.6, 3.6, -2.4, 1, -2], '#5a8a4a'); pts(ctx, [5.6, 2.8, 7.4, 2.2, 7, 3.6], '#5a8a4a');
+        pts(ctx, [1, 0.4, 3.2, 0, 3.2, 1.6, 1.2, 1.8], e); pts(ctx, [4.8, 0, 7.2, 0.4, 6.8, 1.8, 5, 1.8], e);
+        G.glow(ctx, 3.8, 0.8, 6, a, 0.35);
+        break;
+      case 'nube':
+        G.circle(ctx, -0.6, -4, 2.8, '#ffffff'); G.circle(ctx, 2.6, -6.4, 3.4, '#ffffff'); G.circle(ctx, 6.4, -5.4, 3, '#f4f8ff'); G.circle(ctx, 9, -3, 2.2, '#ffffff');
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#8aa8cc', 0.7);
+        pts(ctx, [3.8, -3.4, 2.4, -0.4, 3.8, -0.4, 3, 2.8, 5.4, -1.2, 4.2, -1.2], '#fff6a0');
+        pts(ctx, [1, 0.8, 3, 0.4, 3, 1.8, 1.2, 2], e); pts(ctx, [5.2, 0.4, 7.2, 0.6, 6.8, 1.8, 5.4, 1.9], e);
+        G.glow(ctx, 4, -1, 7, a, 0.4 + fl * 0.05);
+        break;
+      case 'perla':
+        pts(ctx, [-1, -3, -6, -7, -3, -2, -7.4, 0, -1.6, 0.4], '#9ad8e8');
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#1c4a6a', 0.7);
+        for (i = 0; i < 5; i++) { G.circle(ctx, 0.8 + i * 1.8, -3.8 + Math.abs(i - 2) * 0.5, 0.9, '#ffffff'); G.circle(ctx, 0.6 + i * 1.8, -4, 0.3, a); }
+        G.ring(ctx, 4, 2.4, 2.4, 'rgba(255,255,255,0.6)', 0.5, 3.5, 6);
+        pts(ctx, [1, 0.4, 3.2, 0, 3.2, 1.6, 1.2, 1.8], e); pts(ctx, [4.8, 0, 7, 0.2, 6.8, 1.6, 5, 1.7], e);
+        G.glow(ctx, 3.8, 0.8, 6, '#bff4ff', 0.5);
+        break;
+      case 'magma':
+        for (i = 0; i < 4; i++) pts(ctx, [i * 2.4 - 0.4, -4, i * 2.4 + 0.6, -7.4 - Math.abs(Math.sin(t * 7 + i)) * 2.4, i * 2.4 + 1.6, -4], i % 2 ? '#ffb347' : a);
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#240808', 0.7);
+        G.line(ctx, [0.4, -2.6, 2.6, -0.6, 4.2, -3, 7.2, -1], a, 0.7); G.line(ctx, [2.6, 3, 4.4, 1.6, 6.8, 2.8], a, 0.6);
+        pts(ctx, [1, 0.6, 3.2, 0, 3.2, 1.6, 1.2, 1.8], e); pts(ctx, [4.8, 0, 7.2, 0.4, 6.8, 1.8, 5, 1.8], e);
+        G.glow(ctx, 3.8, 0.4, 8, a, 0.55 + fl * 0.1);
+        break;
+      case 'cartografo':
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#6a5428', 0.7);
+        G.line(ctx, [0.6, -2.4, 7.6, -2.4], '#8a6a38', 0.4); G.line(ctx, [0.8, 2.4, 7, 2.4], '#8a6a38', 0.4);
+        G.ring(ctx, 3.8, -2.4, 2.6, '#6a5428', 0.5);
+        pts(ctx, [3.8, -5.6, 4.4, -2.4, 3.8, 0.8, 3.2, -2.4], a); pts(ctx, [1.2, -2.4, 3.8, -3, 6.4, -2.4, 3.8, -1.8], '#f0e8c8');
+        G.circle(ctx, 3.8, -2.4, 0.7, e);
+        pts(ctx, [1, 1.2, 3, 0.8, 3, 2, 1.2, 2.2], e); pts(ctx, [5, 0.8, 7, 1, 6.8, 2.2, 5, 2.2], e);
+        G.glow(ctx, 3.8, -2.4, 6, a, 0.5 + fl * 0.08);
+        break;
+      case 'senisa':
+        G.ring(ctx, 3.6, -6.6, 5.6, 'rgba(255,233,168,0.6)', 0.6, 3.6, 5.8);
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#b8a06a', 0.7);
+        G.line(ctx, [-0.6, -3.6, 8.2, 2.8], '#fffbe8', 0.9); G.circle(ctx, -0.6, -3.6, 0.8, a);
+        for (i = 0; i < 4; i++) G.line(ctx, [8.2 - i * 0.2, 2.8, 9 + i * 0.6, 5 + i * 1.6 + Math.sin(t * 3 + i) * 0.5], a, 0.4);
+        pts(ctx, [1, 0.6, 3, 0.2, 3, 1.6, 1.2, 1.8], e); pts(ctx, [4.8, 0.2, 7, 0.4, 6.8, 1.8, 5, 1.8], e);
+        G.glow(ctx, 3.8, 0, 8, '#fff6d0', 0.5 + fl * 0.1);
+        break;
     }
     ctx.restore();
   }
@@ -206,8 +265,8 @@
     aura: aura,
 
     // Qué máscara toca al recoger una: la temática de la zona, o la primera que falte.
-    unlockNext: function (game, zone) {
-      var p = game.player, i, id = ZONE_MASK[zone];
+    unlockNext: function (game, zone, forced) {
+      var p = game.player, i, id = forced && BY_ID[forced] ? forced : ZONE_MASK[zone];
       if (!id || p.ownedMasks.indexOf(id) >= 0) {
         id = null;
         for (i = 0; i < MASKS.length; i++) if (p.ownedMasks.indexOf(MASKS[i].id) < 0) { id = MASKS[i].id; break; }
@@ -237,6 +296,18 @@
 
     // ---------- Habilidades ----------
     onSwing: function (p, game) {
+      if (has(p, 'cantera') && p.attackKind === 'side') {
+        p.maskCount = (p.maskCount || 0) + 1;
+        if (p.maskCount % 4 === 0) {
+          for (var q = -1; q <= 1; q += 2) {
+            game.spawnProjectile({ x: p.x + p.w / 2 + q * 14 - 11, y: p.y + p.h - 22, vx: q * 330, vy: 0, dmg: 2 + p.nail - 1, type: 'shock',
+              owner: 'player', life: 0.7, w: 22, h: 22, pierce: 5, color: '#c8b070', gravity: 0 });
+          }
+          game.burst(p.x + p.w / 2, p.y + p.h, '#c8b070', 14, 140);
+          game.shake(3);
+          SC.Audio.play('hit');
+        }
+      }
       if (has(p, 'alba') && p.attackKind === 'side') {
         p.maskCount = (p.maskCount || 0) + 1;
         if (p.maskCount % 3 === 0) {
@@ -250,6 +321,15 @@
       }
     },
     onKill: function (game, e, p) {
+      if (has(p, 'senisa')) {
+        p.maskCount = (p.maskCount || 0) + 1;
+        if (p.maskCount % 12 === 0 && p.health < p.healthCap()) {
+          p.heal(1);
+          game.burst(p.x + p.w / 2, p.y + 10, '#ffe9a8', 16, 120);
+          game.toastMessage('Un nombre cosido te devuelve una máscara', 1.8);
+          SC.Audio.play('chime');
+        }
+      }
       if (has(p, 'ascua') && !e.maskBlast) {
         game.burst(e.x + e.w / 2, e.y + e.h / 2, '#ff9a4a', 22, 190);
         game.burst(e.x + e.w / 2, e.y + e.h / 2, '#ffd070', 10, 110);
@@ -264,6 +344,13 @@
       }
     },
     onDash: function (p, game) {
+      if (has(p, 'magma')) {
+        for (var mq = 0; mq < 5; mq++) {
+          game.spawnProjectile({ x: p.x + p.w / 2 - p.dashDir * mq * 14 - 7, y: p.y + p.h - 14, vx: 0, vy: 0, gravity: 0, dmg: 2,
+            type: 'fire', owner: 'player', life: 0.9 - mq * 0.05, w: 14, h: 14, pierce: 9 });
+        }
+        game.burst(p.x + p.w / 2, p.y + p.h, '#ff6a2a', 12, 150);
+      }
       if (has(p, 'escarcha')) {
         var cx = p.x + p.w / 2, cy = p.y + p.h / 2, hit = 0;
         for (var i = 0; i < game.enemies.length; i++) {
@@ -278,9 +365,9 @@
       }
     },
     swingMult: function (p) { return has(p, 'tormenta') ? 0.72 : 1; },
-    dashCdMult: function (p) { return has(p, 'marea') ? 0.4 : 1; },
+    dashCdMult: function (p) { return has(p, 'marea') ? 0.4 : has(p, 'senisa') ? 0.7 : 1; },
     dashInvuln: function (p) { return has(p, 'sombra') ? 0.5 : 0; },
-    parryCdMult: function (p) { return has(p, 'hierro') ? 0.4 : 1; },
+    parryCdMult: function (p) { return has(p, 'hierro') ? 0.4 : has(p, 'senisa') ? 0.7 : 1; },
     parryExtra: function (p) { return has(p, 'hierro') ? 0.12 : 0; },
     soulMult: function (p) {
       var m = 1;
@@ -289,8 +376,10 @@
       return m;
     },
     spellCost: function (p, cost) { return has(p, 'eco') ? Math.max(1, Math.round(cost * 0.6)) : cost; },
-    dmgBonus: function (p) { return has(p, 'carmesi') && p.health <= 2 ? 1 : 0; },
-    ignoresHazard: function (p, room) { return has(p, 'raiz') && !room.element; },
+    dmgBonus: function (p) { return (has(p, 'carmesi') && p.health <= 2 ? 1 : 0) + (has(p, 'senisa') ? 1 : 0); },
+    extraJumps: function (p) { return has(p, 'nube') ? 1 : 0; },
+    secretRange: function (p) { return has(p, 'cartografo') ? 170 : 74; },
+    ignoresHazard: function (p, room) { return has(p, 'magma') || (has(p, 'raiz') && !room.element); },
     gliding: function (p, input) {
       return has(p, 'viento') && !p.onGround && p.vy > 40 && !p.wallSlide && input.isDown('jump') && p.dashT <= 0;
     },
@@ -315,6 +404,22 @@
       if (p.maskCandleT > 0) p.maskCandleT -= dt;
       if (p.maskFrostT > 0) p.maskFrostT -= dt;
       p.maskGlide = Masks.gliding(p, input);
+      if (has(p, 'perla')) {
+        p.soul = Math.min(p.maxSoul, p.soul + dt * 1.4);
+        for (var pi = 0; pi < game.pickups.length; pi++) {
+          var pk = game.pickups[pi];
+          if (pk.dead || pk.type !== 'geo') continue;
+          var pdx = p.x + p.w / 2 - pk.x, pdy = p.y + p.h / 2 - pk.y, pd = Math.hypot(pdx, pdy);
+          if (pd < 240 && pd > 4) { pk.x += pdx / pd * 260 * dt; pk.y += pdy / pd * 260 * dt; }
+        }
+      }
+      if (has(p, 'cartografo') && game.room.secrets.length && Math.random() < dt * 6) {
+        var sc = game.room.secrets[0];
+        for (var si = 0; si < game.room.secrets.length; si++) {
+          sc = game.room.secrets[si];
+          if (SC.dist(p.x, p.y, sc.x, sc.y) < 420) game.burst(sc.x + 8 + SC.rand(-10, 10), sc.y + SC.rand(-8, 20), '#6ad0c0', 1, 30);
+        }
+      }
       if (p.maskGlide && Math.random() < dt * 10) game.burst(p.x + p.w / 2, p.y - 4, '#dff5ea', 1, 40);
     },
 
@@ -342,10 +447,10 @@
       for (var i = 0; i < rows; i++) {
         var m = i === 0 ? null : MASKS[i - 1];
         var owned = !m || p.ownedMasks.indexOf(m.id) >= 0;
-        var yy = cy + 44 + i * 22;
+        var yy = cy + 44 + i * (MASKS.length > 14 ? 17 : 22);
         var worn = m ? p.mask === m.id : !p.mask;
-        if (i === sel) { ctx.fillStyle = SC.shade(m ? m.accent : SC.PAL.pale, 0.16); ctx.fillRect(cx - 8, yy - 11, 330, 21); }
-        if (m && owned) drawMask(ctx, m.id, cx + 10, yy, t, 1.4);
+        if (i === sel) { ctx.fillStyle = SC.shade(m ? m.accent : SC.PAL.pale, 0.16); ctx.fillRect(cx - 8, yy - 9, 330, MASKS.length > 14 ? 17 : 21); }
+        if (m && owned) drawMask(ctx, m.id, cx + 10, yy, t, MASKS.length > 14 ? 1.15 : 1.4);
         else if (m) G.circle(ctx, cx + 10, yy, 4, '#2a2f38');
         UI.text(ctx, (worn ? '◆ ' : '') + (m ? (owned ? m.name : '???') : 'Sin máscara'), cx + 32, yy + 4, 12,
           i === sel ? (m ? m.accent : SC.PAL.pale) : worn ? SC.PAL.pale : owned ? SC.PAL.bone : '#565c66', 'left', i === sel || worn);

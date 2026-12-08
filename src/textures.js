@@ -32,6 +32,8 @@
     agua: { base: '#1d3a45', mid: '#2c5a69', light: '#5f99a8', dark: '#081820', accent: '#58c7d6', kind: 'water' },
     tierra: { base: '#30291f', mid: '#4b3f2f', light: '#7a6549', dark: '#14100a', accent: '#a7c08b', kind: 'soil' },
     aire: { base: '#2a3946', mid: '#40596a', light: '#7396a8', dark: '#101a22', accent: '#a7c0d0', kind: 'cloud' },
+    senisa: { base: '#2c2438', mid: '#46385a', light: '#7a6a9a', dark: '#120d1a', accent: '#f0b8d8', kind: 'cloud' },
+    aldea: { base: '#3a2e24', mid: '#5a4636', light: '#9a7a54', dark: '#1a120c', accent: '#ffcf7a', kind: 'stone' },
     tormenta: { base: '#252d3d', mid: '#3b4760', light: '#6b7c99', dark: '#0e121b', accent: '#b9c9ff', kind: 'cloud' }
   };
 

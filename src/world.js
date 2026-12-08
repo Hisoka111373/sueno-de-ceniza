@@ -83,13 +83,18 @@
       };
     });
     room.pickups = (cfg.pickups || []).map(function (p) {
-      return { type: p.type, x: p.x * T, y: p.y * T, amount: p.amount || 0 };
+      var pk = { type: p.type, x: p.x * T, y: p.y * T, amount: p.amount || 0 };
+      if (p.mask) pk.mask = p.mask;
+      if (p.note) pk.note = p.note;
+      return pk;
     });
     room.signs = (cfg.signs || []).map(function (s) {
       return { x: s.x * T, y: s.y * T, text: s.text };
     });
     room.npcs = (cfg.npcs || []).map(function (n) {
-      return { type: n.type, x: n.x * T, y: n.y * T };
+      var np = { type: n.type, x: n.x * T, y: n.y * T };
+      for (var nk in n) if (nk !== 'x' && nk !== 'y' && nk !== 'type') np[nk] = n[nk];
+      return np;
     });
     room.bosses = (cfg.bosses || []).map(function (b) {
       return { type: b.type, x: b.x * T, y: b.y * T };

@@ -139,7 +139,7 @@
     archivo: 'crypt', fortaleza: 'ash', trono: 'ash', camaras: 'void',
     secreto: 'garden', alba: 'dawn', templo: 'garden', fuego: 'volcanic',
     agua: 'underwater', tierra: 'cavern', aire: 'cloud', pesadilla: 'void',
-    aurora: 'dawn'
+    aurora: 'dawn', senisa: 'void', aldea: 'garden'
   };
 
   function biomeOf(room) {

@@ -777,6 +777,191 @@
           this.windup = 0.55; this.specialCd = SC.rand(2.4, 3.4);
         }
         break;
+      case 'cuervo':
+      case 'polilla':
+        // Voladores erráticos: el cuervo pica en diagonal; la polilla suelta polvo que arde al caer.
+        if (this.windup > 0) {
+          this.windup -= dt; this.vx = 0; this.vy = 0;
+          if (this.windup <= 0) {
+            var cva = Math.atan2(dy, dx);
+            this.vx = Math.cos(cva) * 270; this.vy = Math.sin(cva) * 270;
+            this.specialT = 0.55; this.special = 'swoop';
+          }
+          break;
+        }
+        if (this.specialT > 0) { this.specialT -= dt; break; }
+        this.orbit += dt * (this.kind === 'polilla' ? 3.2 : 1.8);
+        this.vx = SC.approach(this.vx, SC.clamp((this.baseX - this.x) * 1.6, -100, 100) + Math.cos(this.orbit) * 40, 380 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((this.baseY - this.y) * 1.6, -100, 100) + Math.sin(this.orbit * 1.3) * 36, 380 * dt);
+        if (this.kind === 'polilla' && this.aggro > 0) {
+          this.shotTimer -= dt;
+          if (this.shotTimer <= 0 && Math.abs(dx) < 90 && dy > 20) {
+            this.shotTimer = SC.rand(1.4, 2.2);
+            for (var pd = -1; pd <= 1; pd++) {
+              game.spawnProjectile({ x: this.x + this.w / 2, y: this.y + this.h, vx: pd * 45, vy: 40, gravity: 260,
+                dmg: 1, type: 'void', owner: 'enemy', life: 1.6, w: 8, h: 8, color: '#f0d890' });
+            }
+          }
+        }
+        if (this.kind === 'cuervo' && this.specialCd <= 0 && dist < 260) {
+          this.windup = 0.45; this.specialCd = SC.rand(2.4, 3.4); this.dir = SC.sign(dx) || this.dir;
+        }
+        break;
+      case 'babosa':
+        // Babosa de musgo: se arrastra y lanza glóbulos ácidos en arco.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        this.vx = this.dir * 22;
+        if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+        if (this.aggro > 0 && dist < 300) this.shotTimer -= dt;
+        this.windup = this.shotTimer < 0.4 && this.aggro > 0 ? Math.max(0, this.shotTimer) : 0;
+        if (this.shotTimer <= 0) {
+          this.shotTimer = SC.rand(2.4, 3.2);
+          this.dir = SC.sign(dx) || this.dir;
+          game.spawnProjectile({ x: this.x + this.w / 2, y: this.y, vx: SC.clamp(dx * 0.9, -170, 170), vy: -240, gravity: 520,
+            dmg: 1, type: 'acid', owner: 'enemy', life: 2.2, w: 10, h: 10, color: '#8fe08a' });
+        }
+        break;
+      case 'topillo':
+        // Topillo: corre a ráfagas y salpica tierra cuando frena.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.specialT > 0) {
+          this.specialT -= dt; this.vx = this.dir * 190;
+          if (this.onWall || !Physics.groundAhead(this, room, this.dir)) this.specialT = 0;
+          if (this.specialT <= 0) {
+            this.vx = 0;
+            game.burst(this.x + this.w / 2, this.y + this.h, '#8a6a46', 8, 90);
+            game.spawnProjectile({ x: this.x + this.w / 2, y: this.y, vx: this.dir * 100, vy: -200, gravity: 520,
+              dmg: 1, type: 'shock', owner: 'enemy', life: 1.2, w: 9, h: 9, color: '#8a6a46' });
+          }
+          break;
+        }
+        this.vx = SC.approach(this.vx, 0, 700 * dt);
+        if (this.windup > 0) { this.windup -= dt; if (this.windup <= 0) { this.specialT = 0.55; } break; }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 340) {
+          this.dir = SC.sign(dx) || this.dir; this.windup = 0.4; this.specialCd = SC.rand(1.6, 2.4);
+        } else if (this.aggro <= 0) { this.vx = this.dir * 20; if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1; }
+        break;
+      case 'escorpion':
+        // Escorpión: avanza lento y dispara dos aguijones en arco tras alzar la cola.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        this.dir = this.aggro > 0 ? (SC.sign(dx) || this.dir) : this.dir;
+        this.vx = this.aggro > 0 && dist > 150 ? this.dir * 48 : 0;
+        if (this.aggro <= 0) { this.vx = this.dir * 22; if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1; }
+        if (this.windup > 0) {
+          this.windup -= dt; this.vx = 0;
+          if (this.windup <= 0) {
+            for (var sc2 = 0; sc2 < 2; sc2++) {
+              game.spawnProjectile({ x: this.x + this.w / 2, y: this.y, vx: this.dir * (150 + sc2 * 70), vy: -250 - sc2 * 40, gravity: 480,
+                dmg: 1, type: 'nail', owner: 'enemy', life: 2.2, w: 10, h: 7, color: '#d8a060' });
+            }
+            game.audio.play('swing');
+          }
+          break;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 360) { this.windup = 0.55; this.specialCd = SC.rand(2.2, 3); }
+        break;
+      case 'cangrejo':
+        // Cangrejo: camina de lado, protege el frente y lanza una tenaza rápida de cerca.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.windup > 0) {
+          this.windup -= dt; this.vx = 0;
+          if (this.windup <= 0) { this.specialT = 0.28; }
+          break;
+        }
+        if (this.specialT > 0) { this.specialT -= dt; this.vx = this.dir * 280; break; }
+        this.vx = this.dir * 36;
+        if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+        if (this.aggro > 0 && Math.abs(dx) < 90 && Math.abs(dy) < 36 && this.specialCd <= 0) {
+          this.dir = SC.sign(dx) || this.dir; this.windup = 0.38; this.specialCd = SC.rand(1.6, 2.4);
+        }
+        break;
+      case 'medusa_m':
+        // Medusa menor: flota y suelta un anillo de burbujas venenosas.
+        this.vx = SC.approach(this.vx, SC.clamp((this.baseX - this.x) * 1.2, -60, 60), 260 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((this.baseY + Math.sin(this.anim * 0.4) * 18 - this.y) * 1.6, -60, 60), 260 * dt);
+        if (this.windup > 0) {
+          this.windup -= dt;
+          if (this.windup <= 0) {
+            for (var mk = 0; mk < 8; mk++) {
+              var mka = mk * Math.PI / 4 + this.anim * 0.1;
+              game.spawnProjectile({ x: this.x + this.w / 2, y: this.y + this.h / 2, vx: Math.cos(mka) * 110, vy: Math.sin(mka) * 110,
+                dmg: 1, type: 'void', owner: 'enemy', life: 2.4, w: 9, h: 9, color: '#9ad8ff' });
+            }
+            game.audio.play('spell');
+          }
+          break;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 330) { this.windup = 0.6; this.specialCd = SC.rand(3, 4); }
+        break;
+      case 'salamandra_m':
+        // Salamandra menor: embiste dejando un rastro de fuego.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.windup > 0) { this.windup -= dt; this.vx = 0; if (this.windup <= 0) this.specialT = 0.8; break; }
+        if (this.specialT > 0) {
+          this.specialT -= dt; this.vx = this.dir * 235;
+          this.shotTimer -= dt;
+          if (this.shotTimer <= 0) {
+            this.shotTimer = 0.14;
+            game.spawnProjectile({ x: this.x + this.w / 2, y: this.y + this.h - 10, vx: 0, vy: 0, gravity: 0,
+              dmg: 1, type: 'fire', owner: 'enemy', life: 0.7, w: 12, h: 12 });
+          }
+          if (this.onWall || !Physics.groundAhead(this, room, this.dir)) { this.specialT = 0; this.vx = 0; this.stun = 0.5; }
+          break;
+        }
+        this.vx = this.dir * 30;
+        if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+        if (this.specialCd <= 0 && this.aggro > 0 && Math.abs(dy) < 40 && dist < 320) {
+          this.dir = SC.sign(dx) || this.dir; this.windup = 0.5; this.specialCd = SC.rand(2.6, 3.6);
+        }
+        break;
+      case 'nube':
+        // Nube de tormenta: se coloca sobre ti y descarga un rayo vertical tras avisar.
+        this.vx = SC.approach(this.vx, this.aggro > 0 ? SC.clamp(dx, -90, 90) : SC.clamp((this.baseX - this.x), -40, 40), 220 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((Math.min(this.baseY, p.y - 130) - this.y) * 1.4, -70, 70), 240 * dt);
+        if (this.windup > 0) {
+          this.windup -= dt; this.vx *= 0.9;
+          if (this.windup <= 0) {
+            for (var nb = 0; nb < 3; nb++) {
+              game.spawnProjectile({ x: this.x + this.w / 2 - 5 + (nb - 1) * 14, y: this.y + this.h, vx: 0, vy: 380, gravity: 0,
+                dmg: 1, type: 'shock', owner: 'enemy', life: 1.4, w: 8, h: 22, color: '#fff6a0' });
+            }
+            game.shake(2); game.audio.play('thunder');
+          }
+          break;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && Math.abs(dx) < 80) { this.windup = 0.7; this.specialCd = SC.rand(2.6, 3.4); }
+        break;
+      case 'sombra_m':
+        // Sombra menor: se desvanece, reaparece a tu lado y corta en arco.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.special === 'fade') {
+          this.specialT -= dt; this.vx = 0;
+          if (this.specialT <= 0) {
+            this.special = 'strike';
+            this.x = SC.clamp(p.x + (SC.sign(p.vx || this.dir) * -1 || 1) * 70, 40, room.w * SC.TILE - 80);
+            this.y = p.y - 6; this.vy = 0;
+            this.dir = SC.sign(p.x - this.x) || this.dir;
+            this.specialT = 0.34;
+            game.burst(this.x + this.w / 2, this.y + this.h / 2, '#b6a0ff', 12, 130);
+          }
+          break;
+        }
+        if (this.special === 'strike') {
+          this.specialT -= dt; this.vx = 0;
+          if (this.specialT <= 0.16 && !this.struck) {
+            this.struck = true;
+            for (var ss = 0; ss < 3; ss++) {
+              game.spawnProjectile({ x: this.x + this.w / 2, y: this.y + 6 + ss * 8, vx: this.dir * (230 + ss * 30), vy: 0, gravity: 0,
+                dmg: 1, type: 'shock', owner: 'enemy', life: 0.5, w: 18, h: 8, color: '#c8b6ff' });
+            }
+            game.audio.play('swing');
+          }
+          if (this.specialT <= 0) { this.special = ''; this.struck = false; this.specialCd = SC.rand(2.2, 3); }
+          break;
+        }
+        this.vx = this.aggro > 0 && dist > 90 ? (SC.sign(dx) || 1) * 44 : 0;
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 380) { this.special = 'fade'; this.specialT = 0.5; }
+        break;
       case 'knight':
         // Duelista blindado. Fase 1: guardia, embestida y escudo arrojadizo.
         // Fase 2 (coraza rota): combos de dos embestidas y salto con onda sísmica.
@@ -1427,6 +1612,13 @@
     this.deathT = 0;
     this.shieldT = 0;
     this.hidden = false;
+    // IA que aprende: mide cómo juegas y prepara respuestas.
+    this.learn = { air: 0, close: 0, far: 0, dash: 0, swing: 0, heal: 0, jump: 0 };
+    this.counterCd = 3;
+    this.reactT = 0;
+    this.reactWhat = null;
+    this.learnToast = 0;
+    this._pg = true; this._pd = 0; this._ps = 0;
   }
   Boss.prototype = Object.create(Enemy.prototype);
   Boss.prototype.constructor = Boss;
@@ -1437,8 +1629,64 @@
     return Actor.prototype.hurt.call(this, dmg, dir, kb);
   };
 
+  // Observa al jugador: cuánto salta, esprinta, ataca de cerca o de lejos y se cura.
+  Boss.prototype.observe = function (dt, game) {
+    var p = game.player, L = this.learn;
+    var k = Math.min(1, dt / 7);
+    var d = Math.abs((p.x + p.w / 2) - (this.x + this.w / 2));
+    L.air += ((p.onGround ? 0 : 1) - L.air) * k;
+    L.close += ((d < 120 ? 1 : 0) - L.close) * k;
+    L.far += ((d > 280 ? 1 : 0) - L.far) * k;
+    L.heal += ((p.healT > 0 ? 1 : 0) - L.heal) * k;
+    var decay = Math.exp(-dt / 7);
+    L.dash *= decay; L.swing *= decay; L.jump *= decay;
+    if (p.dashT > 0 && !(this._pd > 0)) L.dash += 1;
+    if (p.attackT > 0 && !(this._ps > 0)) L.swing += 1;
+    if (this._pg && !p.onGround && p.vy < 0) L.jump += 1;
+    this._pd = p.dashT; this._ps = p.attackT; this._pg = p.onGround;
+    this.counterCd -= dt;
+    this.learnToast += dt;
+  };
+
+  // Elige el ataque que mejor responde a tu forma de pelear.
+  Boss.prototype.adaptiveChoice = function (game) {
+    var L = this.learn, base = this.def.patterns.slice(), pool = base.slice(), i;
+    function add(list, n) { for (var a = 0; a < list.length; a++) for (var b = 0; b < n; b++) pool.push(list[a]); }
+    if (L.air > 0.42 || L.jump > 3.5) add(['slam', 'shock', 'rain', 'leap'], 2);
+    if (L.close > 0.5 || L.swing > 4) add(['nova', 'ring', 'spin', 'slam'], 2);
+    if (L.far > 0.45) add(['charge', 'dive', 'seeker', 'burrow', 'teleport'], 2);
+    if (L.dash > 2.4) add(['seeker', 'tears', 'web', 'rain'], 2);
+    if (L.heal > 0.04) add(['dive', 'fan', 'comet'], 3);
+    var pick = SC.choice(pool);
+    // No repite el mismo ataque dos veces seguidas.
+    for (i = 0; i < 4 && pick === this.lastAtk; i++) pick = SC.choice(pool);
+    this.lastAtk = pick;
+    return pick;
+  };
+
+  // Reacciones inmediatas: castiga el esprint, el cuerpo a cuerpo repetido y las curaciones.
+  Boss.prototype.react = function (dt, game) {
+    var p = game.player, L = this.learn;
+    if (this.attack || this.counterCd > 0) return;
+    var d = Math.abs((p.x + p.w / 2) - (this.x + this.w / 2));
+    var what = null;
+    if (p.healT > 0.15 && d < 340) what = 'dive';
+    else if (p.dashT > 0 && d < 230) what = L.dash > 2.5 ? 'seeker' : 'shock';
+    else if (p.attackT > 0 && d < 100 && L.swing > 3) what = this.phase >= 2 ? 'nova' : 'ring';
+    else if (!p.onGround && L.air > 0.5 && d < 200 && this.phase >= 2) what = 'rain';
+    if (!what) return;
+    this.counterCd = this.phase >= 3 ? 2.2 : this.phase === 2 ? 3 : 4;
+    this.startAttack(what, game);
+    game.burst(this.x + this.w / 2, this.y + 8, this.def.eye || '#ffffff', 10, 120);
+    if (this.learnToast > 9) {
+      this.learnToast = 0;
+      game.toastMessage('Te ha leído: ' + (what === 'dive' ? 'castiga curarte' : what === 'nova' || what === 'ring' ? 'castiga el cuerpo a cuerpo' : 'responde a tu esprint'), 2.4);
+    }
+  };
+
   Boss.prototype.pickAttack = function (game) {
     var opts;
+    if (this.def && this.def.adaptive) return this.adaptiveChoice(game);
     if (this.def) {
       opts = this.def.patterns.slice();
       if (this.phase === 1 && opts.length > 2) opts = opts.slice(0, 2);
@@ -1467,7 +1715,8 @@
       }
       game.audio.play('spell');
     } else if (name === 'fan') {
-      var base = Math.atan2(p.y + 14 - this.y, p.x + 10 - this.x);
+      var lead = this.def && this.def.adaptive ? 0.4 : 0;
+      var base = Math.atan2(p.y + 14 + (p.vy || 0) * lead * 0.5 - this.y, p.x + 10 + (p.vx || 0) * lead - this.x);
       var n = this.phase >= 3 ? 7 : 5;
       for (var j = 0; j < n; j++) {
         var a = base + (j - (n - 1) / 2) * 0.22;
@@ -1695,6 +1944,7 @@
       this.phase = 3; game.shake(14); game.audio.play('roar');
     }
     if (this.shieldT > 0) this.shieldT -= dt;
+    if (this.def && this.def.adaptive) { this.observe(dt, game); this.react(dt, game); }
     if (this.stun > 0) { Physics.move(this, room, dt); return; }
     this.anim += dt;
     var dx = p.x - this.x;
@@ -1714,6 +1964,7 @@
       if (this.nextAttack <= 0) {
         this.startAttack(this.pickAttack(game), game);
         this.nextAttack = (this.phase === 1 ? 1.8 : 1.25) + SC.rand(0, 0.5);
+        if (this.def && this.def.adaptive) this.nextAttack *= this.phase >= 3 ? 0.62 : 0.78;
       }
     } else {
       this.attackT += dt;

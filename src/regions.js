@@ -8,7 +8,9 @@
   SC.ENEMY_SIZE = {
     spitter: [24, 22], wisp: [24, 22], sentinel: [30, 28],
     knight: [36, 40], siren: [30, 30], thorn: [36, 36],
-    brasa: [26, 22], arquero: [22, 32], murcielago: [24, 20], escarabajo: [34, 24]
+    brasa: [26, 22], arquero: [22, 32], murcielago: [24, 20], escarabajo: [34, 24],
+    cuervo: [26, 22], polilla: [24, 20], babosa: [26, 20], topillo: [26, 20], escorpion: [30, 20], cangrejo: [28, 20],
+    medusa_m: [26, 22], salamandra_m: [32, 20], nube: [32, 22], sombra_m: [24, 32]
   };
 
   // Zonas con vegetación propia: la capa verde de naturaleza no les corresponde.

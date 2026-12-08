@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 global.window = global;
-for (const name of ['utils', 'world', 'content', 'levels', 'regions', 'entities']) {
+for (const name of ['utils', 'world', 'content', 'levels', 'regions', 'entities', 'lore', 'tierras', 'aldeas']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', name + '.js'), 'utf8'));
 }
 const SC = global.SC;
@@ -53,7 +53,7 @@ function explore(room, start) {
   return (rect) => touched.some((b) => SC.overlap(b, rect));
 }
 
-const fresh = SC.World.ids.filter((id) => /^(ascuas|glaciar|abismo|relojeria|oculta)\d/.test(id));
+const fresh = SC.World.ids.filter((id) => /^(ascuas|glaciar|abismo|relojeria|oculta|tierra|agua|fuego|aire|senisa)\d|^(brote|raizquieta|cantera)$/.test(id));
 const failures = [];
 for (const id of SC.World.ids) {
   const room = SC.World.get(id);

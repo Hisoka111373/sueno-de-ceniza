@@ -1,5 +1,20 @@
 # Registro de cambios
 
+## 0.9 — Acto V: Las Tierras de Senisa
+
+- **El Alba no era el final:** al vencer al Sol Mentiroso se abre una grieta hacia las **Tierras de Senisa** (Aldea Brote). El final del alba pasa a ser un capítulo; el final verdadero es vencer a Senisa.
+- **Cuatro biomas** (tierra, agua, fuego y aire) de cuatro salas cada uno, **20 salas con jefe** en total: Madre Raíz, Cantero, Topo, Obelisco; Reina Coral, Medusa, Abrazo Profundo, Faro Ahogado; Salamandra, Forjador, Volcán, Cenizo; Harpía, Nimbo, Cazador de Cometas, Cartógrafo. Cada bioma acaba con un jefe de tres fases y arma propia.
+- **Antesala del Sueño** (se abre al cerrar las cuatro tierras): **Eco Inverso, Última Cantora y Guardiana del Umbral**, con dos fases y una **IA que aprende**: mide cuánto saltas, esprintas, peleas de cerca o de lejos y te curas, elige ataques que lo contrarrestan, castiga el esprint y las curaciones, y apunta adelantándose a tu movimiento.
+- **SENISA**, jefa final: tres fases, la misma IA adaptativa, más ataques y nuevo diseño (la Reina Costurera con su aguja de hueso). Final verdadero nuevo («Despertar con todos»).
+- **Seis salas ocultas** nuevas (grietas con E) con recompensas, máscaras escondidas y trampas: pinchos cíclicos, dardos cruzados y una *Jaula Falsa* con oro y mucha muerte.
+- **Lore unificado:** todo el reino es el sueño de Senisa, la Reina Costurera. Se reescribieron los textos de todos los jefes y salas anteriores para contar una sola historia y hay 50 entradas nuevas.
+- **Tres aldeas de gente normal con tiendas distintas:** Raíz Quieta (junto al Santuario), Pueblo Cantera (tras la Cripta) y Aldea Brote (Tierras de Senisa). Cada una con vendedor propio (Tila, Brann, Aranel), vecinos que cuentan historias y stock distinto.
+- **Seis máscaras nuevas** con habilidades para avanzar: Cantera (temblor de roca), Nube (tercer salto), Perla (imán de geo y alma), Magma (pasar fuego/pinchos y esprint que quema), Cartógrafo (muestra y abre grietas desde lejos) y Senisa (+1 daño, esprint/parry rápidos y cura cada 12 muertes).
+- **Diez enemigos nuevos** con IA y dibujo propios (cuervo, polilla, babosa, topillo, escorpión, cangrejo, medusa menor, salamandra menor, nube de tormenta y sombra menor), repartidos también por las zonas básicas.
+- **Decorado de suelo** (`src/props.js`): árboles, pinos, árboles secos, rocas, arbustos, cabañas, ruinas, lápidas, farolas, banderas, vallas, pozos, forjas, cristales, corales y más, distintos en cada zona.
+- Armas nuevas: Maza de raíz, Tridente de marea, Lanza de cirro, Filo del cenizo y Aguja de Senisa.
+- **APK 0.9:** `juego/SuenoDeCeniza-v0.9.apk` (`versionCode 9`).
+
 ## 0.8 — Sin parpadeos y controles táctiles nuevos
 
 - **Parpadeo arreglado:** el personaje ya no titila al esprintar o hacer parry (solo al recibir daño, más suave); el grano de película cambia 10 veces por segundo en vez de en cada cuadro; se quitaron las líneas de escaneo (causaban brillos en pantallas de móvil) y se suavizó la viñeta; las luces dejan de cortarse cuando hay muchos proyectiles.

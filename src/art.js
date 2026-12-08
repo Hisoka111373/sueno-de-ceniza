@@ -41,9 +41,11 @@
     agua: { near: '#0b2630', top: '#0c222b', bottom: '#040d12', far: '#123441', mid: '#1d4b5a', glow: '#58c7d6', accent: '#9fe6f0', rock: '#1c3a44', edge: '#3f7280', moss: '#4f8f78' },
     tierra: { near: '#1b160f', top: '#1e1a13', bottom: '#080604', far: '#2b2418', mid: '#443827', glow: '#a7c08b', accent: '#d7c98e', rock: '#33291c', edge: '#6a5a3c', moss: '#7a8a4a' },
     aire: { near: '#14202c', top: '#1b2b38', bottom: '#080f16', far: '#274257', mid: '#3b5f78', glow: '#a7c0d0', accent: '#e6f2ff', rock: '#2c3f52', edge: '#6a8aa6', moss: '#9fb8c8' },
+    senisa: { near: '#2a2038', top: '#3a2c4a', bottom: '#0c0814', far: '#5a4670', mid: '#493a60', glow: '#ffe9a8', accent: '#f0b8d8', rock: '#352a48', edge: '#a894c8', moss: '#e8c8e0' },
+    aldea: { near: '#2a2018', top: '#3a2c2a', bottom: '#120c0a', far: '#5a4636', mid: '#46362a', glow: '#ffcf7a', accent: '#8fd8b0', rock: '#3c3024', edge: '#a8855a', moss: '#7fa060' },
     pesadilla: { near: '#1c1030', top: '#1a1128', bottom: '#05040a', far: '#2a183e', mid: '#432a5c', glow: '#c8a6ff', accent: '#ff8d81', rock: '#241a36', edge: '#574078', moss: '#7a3a6a' }
   };
-  var ALIAS = { templo: 'santuario', fuego: 'ascuas', agua: 'abismo', tierra: 'verde', aire: 'cima', pesadilla: 'camaras' };
+  var ALIAS = { templo: 'santuario', fuego: 'ascuas', agua: 'abismo', tierra: 'verde', aire: 'cima', pesadilla: 'camaras', senisa: 'camaras', aldea: 'santuario' };
   function look(zone) { return ALIAS[zone] || zone; }
   for (var v3 in V3_PALETTES) PALETTES[v3] = V3_PALETTES[v3];
 
@@ -51,7 +53,7 @@
     santuario: 'ash', verde: 'leaves', fuente: 'bubbles', cruce: 'fireflies', niebla: 'fog', cripta: 'souls',
     minas: 'embers', cima: 'snow', archivo: 'pages', fortaleza: 'ash', trono: 'void', camaras: 'void',
     secreto: 'fireflies', alba: 'petals', ascuas: 'embers', glaciar: 'snow', abismo: 'bubbles',
-    relojeria: 'ash', tesoro: 'fireflies', espejismo: 'petals'
+    relojeria: 'ash', tesoro: 'fireflies', espejismo: 'petals', senisa: 'petals', aldea: 'leaves'
   };
 
   function pal(zone) { return PALETTES[zone] || PALETTES.santuario; }
@@ -796,7 +798,9 @@
     abismo: ['mushroom', 'reeds', 'mushroom', 'crystal', 'fern'],
     relojeria: ['lantern', 'books', 'pot', 'candles'],
     tesoro: ['coins', 'candles', 'coins', 'pot', 'coins'],
-    espejismo: ['flower', 'mushroom', 'flower', 'crystal', 'fern']
+    espejismo: ['flower', 'mushroom', 'flower', 'crystal', 'fern'],
+    senisa: ['candles', 'crystal', 'flower', 'candles'],
+    aldea: ['flower', 'grass', 'pot', 'lantern', 'flower']
   };
 
   function clearOf(room, x, y) {
@@ -1288,7 +1292,7 @@
     santuario: 'moth', verde: 'butterfly', fuente: 'fish', cruce: 'butterfly', niebla: 'crow', cripta: 'bat',
     minas: 'bat', cima: 'bird', archivo: 'moth', fortaleza: 'crow', trono: 'bat', camaras: 'moth',
     secreto: 'butterfly', alba: 'butterfly', ascuas: 'moth', glaciar: 'bird', abismo: 'fish',
-    relojeria: 'moth', tesoro: 'butterfly', espejismo: 'butterfly'
+    relojeria: 'moth', tesoro: 'butterfly', espejismo: 'butterfly', senisa: 'moth', aldea: 'butterfly'
   };
 
   function critters(ctx, game, cam, p, t) {
@@ -1363,7 +1367,7 @@
   // ---------- Iluminación ----------
 
   var light = null;
-  var DARK = { santuario: 0.30, verde: 0.26, fuente: 0.34, cruce: 0.36, niebla: 0.22, cripta: 0.52, minas: 0.50, cima: 0.12, archivo: 0.42, fortaleza: 0.40, trono: 0.40, camaras: 0.46, secreto: 0.42, alba: 0.14, ascuas: 0.30, glaciar: 0.14, abismo: 0.50, relojeria: 0.36, tesoro: 0.34, espejismo: 0.18 };
+  var DARK = { santuario: 0.30, verde: 0.26, fuente: 0.34, cruce: 0.36, niebla: 0.22, cripta: 0.52, minas: 0.50, cima: 0.12, archivo: 0.42, fortaleza: 0.40, trono: 0.40, camaras: 0.46, secreto: 0.42, alba: 0.14, ascuas: 0.30, glaciar: 0.14, abismo: 0.50, relojeria: 0.36, tesoro: 0.34, espejismo: 0.18, senisa: 0.30, aldea: 0.16 };
 
   function lighting(ctx, game, cam) {
     var scale = 0.25;
@@ -1491,6 +1495,7 @@
         var d = list[i];
         if (visible(d.x, d.y, cam, 90)) drawDecor(ctx, d, d.x - cam.x, d.y - cam.y, t, p);
       }
+      if (SC.Props) SC.Props.draw(ctx, room, cam, t, p);
       for (i = 0; i < room.exits.length; i++) {
         if (room.exits[i].to) portal(ctx, room.exits[i], cam, t, game.canPass(room.exits[i]));
       }
@@ -1509,7 +1514,8 @@
       }
       for (i = 0; i < room.npcs.length; i++) {
         var n = room.npcs[i];
-        npc(ctx, n.x - cam.x, n.y - cam.y, t, game.player && game.player.x < n.x ? -1 : 1);
+        if (n.look && SC.Props) SC.Props.npc(ctx, n, n.x - cam.x, n.y - cam.y, t, game.player && game.player.x < n.x ? -1 : 1);
+        else npc(ctx, n.x - cam.x, n.y - cam.y, t, game.player && game.player.x < n.x ? -1 : 1);
       }
     },
 

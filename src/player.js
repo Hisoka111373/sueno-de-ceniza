@@ -276,9 +276,9 @@
         this.jumps = 1;
         this.buffer = 0;
         SC.Audio.play('double');
-      } else if (this.abilities.doublejump && this.jumps < 2) {
+      } else if ((this.abilities.doublejump || (SC.Masks && SC.Masks.extraJumps(this))) && this.jumps < 2 + (SC.Masks ? SC.Masks.extraJumps(this) : 0)) {
         this.vy = P.JUMP2;
-        this.jumps = 2;
+        this.jumps = Math.max(2, this.jumps + 1);
         this.buffer = 0;
         SC.Audio.play('double');
         game.burst(this.x + 11, this.y + this.h / 2, SC.PAL.pale, 9, 90);

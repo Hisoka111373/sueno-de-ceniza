@@ -805,18 +805,19 @@
     var arch = b.def || SC.BOSS_ARCHETYPES[b.kind];
     if (arch && arch.lore && this.save.loreFound) this.save.loreFound[arch.lore] = true;
     var reward = arch && arch.reward;
+    if (arch && arch.geo) { this.player.geo += arch.geo; }
     var gotWeapon = reward && this.player.ownWeapon(reward);
     var gotSpell = arch && arch.spell && this.player.ownSpell(arch.spell);
-    if (b.kind === 'vacio' || b.kind === 'nihil' || b.kind === 'alba6' || b.kind === 'durmiente') {
+    if (b.kind === 'vacio' || b.kind === 'nihil' || b.kind === 'senisa' || b.kind === 'durmiente') {
       this.mode = 'ending';
       this.endingT = 0;
-      this.endingFinal = b.kind === 'nihil' || b.kind === 'alba6';
-      this.endingDawn = b.kind === 'alba6';
+      this.endingFinal = b.kind === 'nihil' || b.kind === 'senisa';
+      this.endingDawn = b.kind === 'senisa';
       this.endingNightmare = b.kind === 'durmiente';
       this.audio.stopMusic();
       this.audio.play('victory');
     } else {
-      var msg = b.kind === 'guardian' ? 'El guardián ha caído. El paso está abierto.' :
+      var msg = b.kind === 'alba6' ? 'El sol mentiroso se rompe. Una grieta se abre hacia las Tierras de Senisa.' : b.kind === 'guardian' ? 'El guardián ha caído. El paso está abierto.' :
         b.kind === 'warden' ? 'El velador ha caído. El trono se abre.' :
         arch ? arch.name + ' ha caído.' : 'El jefe ha caído.';
       if (gotWeapon) msg += ' Arma obtenida: ' + SC.weaponById[reward].name + '.';
@@ -843,7 +844,7 @@
       p.maxHealth += 1; p.health = p.healthCap();
       this.save.maxHealth = p.maxHealth;
       this.audio.play('chime');
-      var newMask = SC.Masks ? SC.Masks.unlockNext(this, this.room.zone) : null;
+      var newMask = SC.Masks ? SC.Masks.unlockNext(this, this.room.zone, pk.mask) : null;
       if (newMask) {
         this.audio.play('unlock');
         this.burst(p.x + 11, p.y + 10, newMask.accent, 24, 170);
@@ -890,6 +891,11 @@
 
   Game.prototype.canPass = function (exit) {
     if (!exit.requires) return true;
+    if (exit.requires.indexOf('bosses:') === 0) {
+      var need = exit.requires.slice(7).split(',');
+      for (var q = 0; q < need.length; q++) if (!this.save.defeated[need[q]]) return false;
+      return true;
+    }
     if (exit.requires.indexOf('boss:') === 0) return !!this.save.defeated[exit.requires.slice(5)];
     if (exit.requires.indexOf('boss') === 0) return !!this.save.defeated[exit.requires.slice(4).toLowerCase()];
     return !!this.player.abilities[exit.requires];
@@ -1014,7 +1020,8 @@
     }
     for (i = 0; i < this.room.secrets.length; i++) {
       var sec = this.room.secrets[i];
-      if (SC.dist(p.x + 11, p.y + 18, sec.x + 8, sec.y + 8) < 74) {
+      if (SC.dist(p.x + 11, p.y + 18, sec.x + 8, sec.y + 8) < (SC.Masks ? SC.Masks.secretRange(p) : 74)) {
+        if (sec.requires && !this.canPass(sec)) { this.prompt = sec.lock || 'Aún no puedes pasar.'; return; }
         this.prompt = 'E — ' + sec.text;
         this.promptAction = { type: 'secret', index: i };
         return;
@@ -1031,7 +1038,7 @@
     for (i = 0; i < this.room.npcs.length; i++) {
       var n = this.room.npcs[i];
       if (SC.dist(p.x + 11, p.y + 18, n.x + 12, n.y + 6) < 68) {
-        this.prompt = 'E — hablar con Mora';
+        this.prompt = 'E — hablar con ' + (n.name || 'Mora');
         this.promptAction = { type: 'shop', index: i };
         return;
       }
@@ -1061,14 +1068,30 @@
       this.toastMessage('Un pasaje se abre.', 2);
       this.enterRoom(sec.to, sec.spawn, false);
     } else if (a.type === 'shop') {
-      this.buildShop();
+      var npc = this.room.npcs[a.index];
+      if (npc.type === 'charla') {
+        var lines = npc.lines || ['...'];
+        npc.lineIdx = ((npc.lineIdx || 0) + 1) % lines.length;
+        this.dialog = { text: npc.name + ': «' + lines[npc.lineIdx] + '»', t: 0 };
+        this.player.inDialog = true;
+        if (npc.lore && this.save.loreFound && SC.LORE[npc.lore] && !this.save.loreFound[npc.lore]) {
+          this.save.loreFound[npc.lore] = true;
+          this.toastMessage('Nuevo recuerdo en el códice: ' + SC.LORE[npc.lore].title, 3);
+        }
+        return;
+      }
+      this.buildShop(npc);
       this.mode = 'shop';
       this.ui.shopIndex = 0;
     }
   };
 
-  Game.prototype.buildShop = function () {
+  Game.prototype.buildShop = function (npc) {
     var p = this.player;
+    var SETS = { a: { base: ['mask', 'longnail', 'swift'], mod: 0 }, b: { base: ['nail', 'soul', 'heart'], mod: 1 }, c: { base: ['mask', 'soul', 'heart', 'nail'], mod: 2 } };
+    var cat = npc && SETS[npc.shop];
+    this.shopTitle = npc && npc.name ? npc.name.toUpperCase() + (npc.title ? ', ' + npc.title.toUpperCase() : '') : null;
+    this.shopQuote = npc && npc.quote ? '"' + npc.quote + '"' : null;
     var items = [
       { id: 'mask', name: 'Máscara de repuesto', price: 150, desc: 'Aumenta tu salud máxima en una máscara.' },
       { id: 'nail', name: 'Piedra de afilar', price: 200, desc: 'Aumenta el daño de tu uña.' },
@@ -1079,7 +1102,7 @@
     ];
     for (var wi = 0; wi < SC.WEAPONS.length; wi++) {
       var wp = SC.WEAPONS[wi];
-      if (wp.price > 0 && p.ownedWeapons.indexOf(wp.id) < 0) {
+      if (wp.price > 0 && p.ownedWeapons.indexOf(wp.id) < 0 && (!cat || wi % 3 === cat.mod)) {
         items.push({ id: 'weapon:' + wp.id, name: wp.name, price: wp.price, desc: wp.desc, cls: wp.cls });
       }
     }
@@ -1089,10 +1112,11 @@
     };
     for (var spi = 0; spi < SC.SPELLS.length; spi++) {
       var sp = SC.SPELLS[spi];
-      if (spellPrices[sp.id] && p.ownedSpells.indexOf(sp.id) < 0) {
+      if (spellPrices[sp.id] && p.ownedSpells.indexOf(sp.id) < 0 && (!cat || spi % 3 === cat.mod)) {
         items.push({ id: 'spell:' + sp.id, name: sp.name, price: spellPrices[sp.id], desc: sp.desc, cls: sp.cls });
       }
     }
+    if (cat) items = items.filter(function (it) { return it.id.indexOf(':') >= 0 || cat.base.indexOf(it.id) >= 0; });
     this.shopItems = items.filter(function (it) { return !this.save.shopBought[it.id]; }, this);
     if (!this.shopItems.length) this.shopItems = [{ id: 'none', name: 'Nada más en el estante', price: 0, desc: 'Mora se encoge de hombros.' }];
     this.shopPage = 0;

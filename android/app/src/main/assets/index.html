@@ -107,7 +107,7 @@ body.touch #touch { display: block; }
 body.touch.keyboard #touch { display: none; }
 
 </style>
-  <meta name="sueno-de-ceniza-version" content="0.8">
+  <meta name="sueno-de-ceniza-version" content="0.9">
   </head>
 <body>
 <main id="frame">
@@ -143,7 +143,7 @@ body.touch.keyboard #touch { display: none; }
 (function (SC) {
   'use strict';
 
-  SC.VERSION = '0.8';
+  SC.VERSION = '0.9';
   SC.TILE = 24;
   SC.VIEW_W = 960;
   SC.VIEW_H = 540;
@@ -479,9 +479,11 @@ body.touch.keyboard #touch { display: none; }
     agua: { near: '#0b2630', top: '#0c222b', bottom: '#040d12', far: '#123441', mid: '#1d4b5a', glow: '#58c7d6', accent: '#9fe6f0', rock: '#1c3a44', edge: '#3f7280', moss: '#4f8f78' },
     tierra: { near: '#1b160f', top: '#1e1a13', bottom: '#080604', far: '#2b2418', mid: '#443827', glow: '#a7c08b', accent: '#d7c98e', rock: '#33291c', edge: '#6a5a3c', moss: '#7a8a4a' },
     aire: { near: '#14202c', top: '#1b2b38', bottom: '#080f16', far: '#274257', mid: '#3b5f78', glow: '#a7c0d0', accent: '#e6f2ff', rock: '#2c3f52', edge: '#6a8aa6', moss: '#9fb8c8' },
+    senisa: { near: '#2a2038', top: '#3a2c4a', bottom: '#0c0814', far: '#5a4670', mid: '#493a60', glow: '#ffe9a8', accent: '#f0b8d8', rock: '#352a48', edge: '#a894c8', moss: '#e8c8e0' },
+    aldea: { near: '#2a2018', top: '#3a2c2a', bottom: '#120c0a', far: '#5a4636', mid: '#46362a', glow: '#ffcf7a', accent: '#8fd8b0', rock: '#3c3024', edge: '#a8855a', moss: '#7fa060' },
     pesadilla: { near: '#1c1030', top: '#1a1128', bottom: '#05040a', far: '#2a183e', mid: '#432a5c', glow: '#c8a6ff', accent: '#ff8d81', rock: '#241a36', edge: '#574078', moss: '#7a3a6a' }
   };
-  var ALIAS = { templo: 'santuario', fuego: 'ascuas', agua: 'abismo', tierra: 'verde', aire: 'cima', pesadilla: 'camaras' };
+  var ALIAS = { templo: 'santuario', fuego: 'ascuas', agua: 'abismo', tierra: 'verde', aire: 'cima', pesadilla: 'camaras', senisa: 'camaras', aldea: 'santuario' };
   function look(zone) { return ALIAS[zone] || zone; }
   for (var v3 in V3_PALETTES) PALETTES[v3] = V3_PALETTES[v3];
 
@@ -489,7 +491,7 @@ body.touch.keyboard #touch { display: none; }
     santuario: 'ash', verde: 'leaves', fuente: 'bubbles', cruce: 'fireflies', niebla: 'fog', cripta: 'souls',
     minas: 'embers', cima: 'snow', archivo: 'pages', fortaleza: 'ash', trono: 'void', camaras: 'void',
     secreto: 'fireflies', alba: 'petals', ascuas: 'embers', glaciar: 'snow', abismo: 'bubbles',
-    relojeria: 'ash', tesoro: 'fireflies', espejismo: 'petals'
+    relojeria: 'ash', tesoro: 'fireflies', espejismo: 'petals', senisa: 'petals', aldea: 'leaves'
   };
 
   function pal(zone) { return PALETTES[zone] || PALETTES.santuario; }
@@ -1234,7 +1236,9 @@ body.touch.keyboard #touch { display: none; }
     abismo: ['mushroom', 'reeds', 'mushroom', 'crystal', 'fern'],
     relojeria: ['lantern', 'books', 'pot', 'candles'],
     tesoro: ['coins', 'candles', 'coins', 'pot', 'coins'],
-    espejismo: ['flower', 'mushroom', 'flower', 'crystal', 'fern']
+    espejismo: ['flower', 'mushroom', 'flower', 'crystal', 'fern'],
+    senisa: ['candles', 'crystal', 'flower', 'candles'],
+    aldea: ['flower', 'grass', 'pot', 'lantern', 'flower']
   };
 
   function clearOf(room, x, y) {
@@ -1726,7 +1730,7 @@ body.touch.keyboard #touch { display: none; }
     santuario: 'moth', verde: 'butterfly', fuente: 'fish', cruce: 'butterfly', niebla: 'crow', cripta: 'bat',
     minas: 'bat', cima: 'bird', archivo: 'moth', fortaleza: 'crow', trono: 'bat', camaras: 'moth',
     secreto: 'butterfly', alba: 'butterfly', ascuas: 'moth', glaciar: 'bird', abismo: 'fish',
-    relojeria: 'moth', tesoro: 'butterfly', espejismo: 'butterfly'
+    relojeria: 'moth', tesoro: 'butterfly', espejismo: 'butterfly', senisa: 'moth', aldea: 'butterfly'
   };
 
   function critters(ctx, game, cam, p, t) {
@@ -1801,7 +1805,7 @@ body.touch.keyboard #touch { display: none; }
   // ---------- Iluminación ----------
 
   var light = null;
-  var DARK = { santuario: 0.30, verde: 0.26, fuente: 0.34, cruce: 0.36, niebla: 0.22, cripta: 0.52, minas: 0.50, cima: 0.12, archivo: 0.42, fortaleza: 0.40, trono: 0.40, camaras: 0.46, secreto: 0.42, alba: 0.14, ascuas: 0.30, glaciar: 0.14, abismo: 0.50, relojeria: 0.36, tesoro: 0.34, espejismo: 0.18 };
+  var DARK = { santuario: 0.30, verde: 0.26, fuente: 0.34, cruce: 0.36, niebla: 0.22, cripta: 0.52, minas: 0.50, cima: 0.12, archivo: 0.42, fortaleza: 0.40, trono: 0.40, camaras: 0.46, secreto: 0.42, alba: 0.14, ascuas: 0.30, glaciar: 0.14, abismo: 0.50, relojeria: 0.36, tesoro: 0.34, espejismo: 0.18, senisa: 0.30, aldea: 0.16 };
 
   function lighting(ctx, game, cam) {
     var scale = 0.25;
@@ -1929,6 +1933,7 @@ body.touch.keyboard #touch { display: none; }
         var d = list[i];
         if (visible(d.x, d.y, cam, 90)) drawDecor(ctx, d, d.x - cam.x, d.y - cam.y, t, p);
       }
+      if (SC.Props) SC.Props.draw(ctx, room, cam, t, p);
       for (i = 0; i < room.exits.length; i++) {
         if (room.exits[i].to) portal(ctx, room.exits[i], cam, t, game.canPass(room.exits[i]));
       }
@@ -1947,7 +1952,8 @@ body.touch.keyboard #touch { display: none; }
       }
       for (i = 0; i < room.npcs.length; i++) {
         var n = room.npcs[i];
-        npc(ctx, n.x - cam.x, n.y - cam.y, t, game.player && game.player.x < n.x ? -1 : 1);
+        if (n.look && SC.Props) SC.Props.npc(ctx, n, n.x - cam.x, n.y - cam.y, t, game.player && game.player.x < n.x ? -1 : 1);
+        else npc(ctx, n.x - cam.x, n.y - cam.y, t, game.player && game.player.x < n.x ? -1 : 1);
       }
     },
 
@@ -1980,6 +1986,367 @@ body.touch.keyboard #touch { display: none; }
   };
 
   SC.Art = Art;
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
+
+</script>
+<script>
+// Decorado de suelo: árboles, rocas, arbustos, casas, ruinas, lápidas, faroles y más.
+// Se reparte de forma determinista por sala y zona, se dibuja detrás de los personajes.
+(function (SC) {
+  'use strict';
+
+  var G = SC.Gfx;
+  var T = SC.TILE;
+
+  // Qué props lleva cada zona (se repiten para dar más peso) y cuántos por cada 24 casillas de suelo.
+  var SETS = {
+    santuario: { kinds: ['ruin', 'rock', 'lamp', 'bush', 'grave', 'rock'], d: 2.4 },
+    verde: { kinds: ['tree', 'tree', 'bush', 'rock', 'cabin', 'fence', 'tree', 'bush'], d: 3.4 },
+    fuente: { kinds: ['rock', 'bush', 'statue', 'rock', 'lamp'], d: 2.2 },
+    cruce: { kinds: ['tree', 'signpost', 'rock', 'cabin', 'bush', 'deadtree'], d: 2.6 },
+    niebla: { kinds: ['deadtree', 'rock', 'ruin', 'deadtree', 'grave'], d: 2.6 },
+    cripta: { kinds: ['grave', 'grave', 'ruin', 'candle', 'rock'], d: 3 },
+    minas: { kinds: ['crates', 'rock', 'lamp', 'cart', 'rock', 'crystal'], d: 2.6 },
+    cima: { kinds: ['rock', 'flag', 'deadtree', 'rock', 'pine'], d: 2.4 },
+    archivo: { kinds: ['ruin', 'crates', 'candle', 'statue'], d: 2.2 },
+    fortaleza: { kinds: ['banner', 'crates', 'statue', 'lamp', 'rock'], d: 2.4 },
+    trono: { kinds: ['banner', 'statue', 'candle'], d: 1.6 },
+    tierra: { kinds: ['tree', 'rock', 'bush', 'cabin', 'rock', 'tree', 'grave'], d: 3 },
+    agua: { kinds: ['coral', 'rock', 'coral', 'bubble'], d: 3 },
+    fuego: { kinds: ['rock', 'forge', 'rock', 'deadtree', 'crystal'], d: 2.4 },
+    aire: { kinds: ['pine', 'flag', 'rock', 'cloudstone'], d: 2 },
+    ascuas: { kinds: ['rock', 'deadtree', 'forge', 'rock'], d: 2.4 },
+    glaciar: { kinds: ['pine', 'rock', 'crystal', 'pine'], d: 2.6 },
+    abismo: { kinds: ['coral', 'bubble', 'rock', 'coral'], d: 2.6 },
+    relojeria: { kinds: ['crates', 'lamp', 'statue', 'cart'], d: 2 },
+    camaras: { kinds: ['candle', 'crystal', 'grave'], d: 1.4 },
+    alba: { kinds: ['bush', 'statue', 'rock', 'lamp'], d: 1.8 },
+    secreto: { kinds: ['bush', 'rock', 'crystal'], d: 1.4 },
+    tesoro: { kinds: ['crates', 'candle', 'rock'], d: 1.4 },
+    espejismo: { kinds: ['crystal', 'bush', 'rock'], d: 1.4 },
+    senisa: { kinds: ['candle', 'crystal', 'statue', 'candle'], d: 1.6 },
+    aldea: { kinds: ['tree', 'bush', 'fence', 'lamp', 'haystack', 'barrel'], d: 1.6 }
+  };
+
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    var a = seed;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Segmentos de suelo (a la altura del piso de la sala) y plataformas anchas.
+  function grounds(room) {
+    var floorY = (room.h - 2) * T, out = [], i, s;
+    for (i = 0; i < room.solids.length; i++) {
+      s = room.solids[i];
+      if (s.y === floorY && s.h >= T) out.push({ x0: s.x, x1: s.x + s.w, y: s.y });
+    }
+    return out;
+  }
+
+  function blocked(room, x, pad) {
+    var i, lists = [room.benches, room.signs, room.npcs, room.secrets];
+    for (var l = 0; l < lists.length; l++) {
+      for (i = 0; i < lists[l].length; i++) if (Math.abs(lists[l][i].x - x) < pad) return true;
+    }
+    for (i = 0; i < room.hazards.length; i++) {
+      var hz = room.hazards[i];
+      if (x > hz.x - 30 && x < hz.x + hz.w + 30) return true;
+    }
+    for (i = 0; i < room.pickups.length; i++) if (Math.abs(room.pickups[i].x - x) < 30) return true;
+    for (i = 0; i < room.exits.length; i++) {
+      var e = room.exits[i];
+      if (e.to && (e.side === 'left' || e.side === 'right') && Math.abs(e.rect.x - x) < 120) return true;
+    }
+    return false;
+  }
+
+  function prepare(room) {
+    if (room.props) return room.props;
+    var set = SETS[room.zone] || SETS.santuario;
+    var rand = rng(hash(room.id));
+    var list = (room.manualProps || []).slice();
+    var gs = grounds(room);
+    for (var gi = 0; gi < gs.length; gi++) {
+      var g = gs[gi];
+      var span = g.x1 - g.x0;
+      var n = Math.round(span / (T * 24) * set.d * (0.7 + rand() * 0.6));
+      for (var k = 0; k < n; k++) {
+        var x = g.x0 + 60 + rand() * Math.max(10, span - 120);
+        var kind = set.kinds[Math.floor(rand() * set.kinds.length)];
+        var wide = kind === 'cabin' ? 130 : kind === 'ruin' || kind === 'cart' ? 80 : 50;
+        if (blocked(room, x, wide)) continue;
+        var clash = false;
+        for (var j = 0; j < list.length; j++) if (Math.abs(list[j].x - x) < (wide + (list[j].w || 50)) * 0.7) { clash = true; break; }
+        if (clash) continue;
+        list.push({ kind: kind, x: x, y: g.y, v: rand(), w: wide, depth: rand() < 0.5 ? 0 : 1 });
+      }
+    }
+    list.sort(function (a, b) { return a.depth - b.depth; });
+    room.props = list;
+    return list;
+  }
+
+  // Mezcla que devuelve siempre hexadecimal (SC.mix devuelve rgb() y no se puede volver a mezclar).
+  function mix(a, b, t) {
+    function parse(c) {
+      var h = String(c).replace('#', '');
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      var n = parseInt(h, 16) || 0;
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    var A = parse(a), B = parse(b), out = '#';
+    for (var i = 0; i < 3; i++) {
+      var v = Math.round(A[i] + (B[i] - A[i]) * t);
+      out += (v < 16 ? '0' : '') + v.toString(16);
+    }
+    return out;
+  }
+  function dark(c, f) { return mix(c, '#000000', f); }
+  function light(c, f) { return mix(c, '#ffffff', f); }
+
+  var DRAW = {
+    tree: function (ctx, o, p, t) {
+      var h = 70 + o.v * 60, tw = 6 + o.v * 5, sway = Math.sin(t * 0.8 + o.x) * 2;
+      var trunk = dark(mix(p.rock, '#6a4a2a', 0.55), 0.2), leaf = mix(p.moss, '#2e5a34', 0.45);
+      G.poly(ctx, [-tw, 0, -tw * 0.6, -h * 0.5, -tw * 0.4, -h, tw * 0.4, -h, tw * 0.6, -h * 0.5, tw, 0], trunk);
+      G.line(ctx, [-tw * 0.2, 0, -tw * 0.1, -h * 0.8], light(trunk, 0.15), 1.4);
+      var r = 22 + o.v * 14, cy = -h - r * 0.2;
+      G.circle(ctx, -r * 0.7 + sway, cy + r * 0.3, r * 0.8, dark(leaf, 0.2));
+      G.circle(ctx, r * 0.7 + sway, cy + r * 0.3, r * 0.8, dark(leaf, 0.2));
+      G.circle(ctx, sway, cy - r * 0.1, r, leaf);
+      G.circle(ctx, sway - r * 0.3, cy - r * 0.35, r * 0.55, light(leaf, 0.14));
+    },
+    deadtree: function (ctx, o, p) {
+      var h = 70 + o.v * 50, c = dark(mix(p.rock, '#4a3a2a', 0.5), 0.1);
+      G.line(ctx, [0, 0, 1, -h * 0.5, -2, -h], c, 6 - o.v * 2);
+      G.line(ctx, [1, -h * 0.45, 18, -h * 0.7, 26, -h * 0.9], c, 3);
+      G.line(ctx, [-1, -h * 0.65, -16, -h * 0.82, -24, -h * 1.02], c, 3);
+      G.line(ctx, [18, -h * 0.7, 28, -h * 0.66], c, 2);
+      G.line(ctx, [-16, -h * 0.82, -26, -h * 0.76], c, 2);
+    },
+    pine: function (ctx, o, p) {
+      var h = 70 + o.v * 50, c = mix(p.moss, '#2a4a3a', 0.6);
+      G.poly(ctx, [-3, 0, -3, -14, 3, -14, 3, 0], '#3a2a1a');
+      for (var i = 0; i < 4; i++) {
+        var yy = -10 - i * h * 0.22, w = 24 - i * 5;
+        G.poly(ctx, [-w, yy, 0, yy - h * 0.3, w, yy], i % 2 ? c : dark(c, 0.15));
+      }
+    },
+    bush: function (ctx, o, p, t) {
+      var c = mix(p.moss, '#335a3a', 0.45), s = 0.8 + o.v * 0.6;
+      G.circle(ctx, -9 * s, -7 * s, 9 * s, dark(c, 0.15)); G.circle(ctx, 9 * s, -6 * s, 8 * s, dark(c, 0.15));
+      G.circle(ctx, 0, -11 * s, 11 * s, c); G.circle(ctx, -3 * s, -14 * s, 5 * s, light(c, 0.14));
+      if (o.v > 0.6) { G.circle(ctx, 6 * s, -9 * s, 1.8, '#ff9ab0'); G.circle(ctx, -6 * s, -12 * s, 1.6, '#ffe08a'); }
+    },
+    rock: function (ctx, o, p) {
+      var s = 0.8 + o.v * 1.0, c = mix(p.rock, p.edge, 0.2);
+      G.poly(ctx, [-18 * s, 0, -14 * s, -14 * s, -4 * s, -22 * s, 10 * s, -18 * s, 20 * s, 0], c);
+      G.poly(ctx, [-4 * s, -22 * s, 10 * s, -18 * s, 20 * s, 0, 4 * s, 0], dark(c, 0.18));
+      G.line(ctx, [-14 * s, -14 * s, -4 * s, -22 * s, 10 * s, -18 * s], light(c, 0.3), 1.2);
+      if (o.v > 0.5) G.poly(ctx, [22 * s, 0, 24 * s, -9 * s, 32 * s, -5 * s, 34 * s, 0], dark(c, 0.1));
+      G.poly(ctx, [-14 * s, -14 * s, -8 * s, -16 * s, -10 * s, -12 * s], p.moss);
+    },
+    cabin: function (ctx, o, p, t) {
+      var w = 96 + o.v * 30, h = 58 + o.v * 14, wall = mix(p.rock, '#8a6a46', 0.5), roof = mix('#7a3a2a', p.accent, 0.12);
+      if (o.roof) roof = o.roof;
+      var ruined = o.ruined || (SC.OWN_SCENERY && !p.moss);
+      // chimenea y humo
+      G.poly(ctx, [w * 0.2, -h - 8, w * 0.2, -h - 32, w * 0.34, -h - 32, w * 0.34, -h - 4], dark(wall, 0.2));
+      for (var i = 0; i < 3; i++) G.circle(ctx, w * 0.27 + Math.sin(t + i) * 4, -h - 40 - i * 12 - ((t * 10 + i * 8) % 12), 5 + i * 2, 'rgba(200,200,210,' + (0.22 - i * 0.05) + ')');
+      G.poly(ctx, [-w / 2, 0, -w / 2, -h, w / 2, -h, w / 2, 0], wall);
+      for (var b = 0; b < 4; b++) G.line(ctx, [-w / 2, -b * h / 4 - 8, w / 2, -b * h / 4 - 8], dark(wall, 0.2), 1);
+      G.poly(ctx, [-w / 2 - 8, -h + 4, 0, -h - 34, w / 2 + 8, -h + 4], roof);
+      G.line(ctx, [-w / 2 - 8, -h + 4, 0, -h - 34, w / 2 + 8, -h + 4], light(roof, 0.25), 1.6);
+      G.poly(ctx, [-12, 0, -12, -32, 12, -32, 12, 0], '#2a1c14');
+      G.circle(ctx, 8, -16, 1.4, '#e0b661');
+      G.poly(ctx, [-w / 2 + 12, -h + 14, -w / 2 + 12, -h + 34, -w / 2 + 28, -h + 34, -w / 2 + 28, -h + 14], '#1c1612');
+      G.glow(ctx, -w / 2 + 20, -h + 24, 24, p.glow, 0.5 + Math.sin(t * 2 + o.x) * 0.1);
+      G.poly(ctx, [-w / 2 + 14, -h + 16, -w / 2 + 14, -h + 32, -w / 2 + 26, -h + 32, -w / 2 + 26, -h + 16], mix(p.glow, '#ffcf7a', 0.5));
+      G.line(ctx, [-w / 2 + 20, -h + 16, -w / 2 + 20, -h + 32], '#2a1c14', 1.2);
+    },
+    house: function (ctx, o, p, t) { DRAW.cabin(ctx, o, p, t); },
+    ruin: function (ctx, o, p) {
+      var c = mix(p.rock, p.edge, 0.35), h = 54 + o.v * 24;
+      G.poly(ctx, [-30, 0, -30, -h, -20, -h, -20, 0], c); G.poly(ctx, [20, 0, 20, -h * 0.6, 30, -h * 0.7, 30, 0], c);
+      G.poly(ctx, [-30, -h, -22, -h - 10, -6, -h - 4, -14, -h + 4], c);
+      G.poly(ctx, [-20, 0, -20, -8, 20, -8, 20, 0], dark(c, 0.3));
+      G.line(ctx, [-30, -h * 0.4, -20, -h * 0.5], dark(c, 0.4), 1);
+      G.poly(ctx, [-30, -h * 0.5, -22, -h * 0.55, -26, -h * 0.35], p.moss);
+    },
+    grave: function (ctx, o, p) {
+      var c = mix(p.rock, p.edge, 0.4), h = 22 + o.v * 12;
+      G.poly(ctx, [-9, 0, -9, -h + 6, -4, -h, 4, -h, 9, -h + 6, 9, 0], c);
+      G.line(ctx, [-5, -h + 6, 5, -h + 6], dark(c, 0.4), 1.2); G.line(ctx, [0, -h + 3, 0, -h + 12], dark(c, 0.4), 1.2);
+      G.ellipse(ctx, 0, 1, 14, 3, dark(c, 0.3));
+    },
+    candle: function (ctx, o, p, t) {
+      G.poly(ctx, [-3, 0, -3, -14, 3, -14, 3, 0], '#e8dcc0');
+      G.glow(ctx, 0, -20, 22, '#ffcf7a', 0.5 + Math.sin(t * 6 + o.x) * 0.1);
+      G.poly(ctx, [-2, -14, 0, -22 - Math.sin(t * 8 + o.x), 2, -14], '#ffd070');
+    },
+    crates: function (ctx, o, p) {
+      var c = mix('#6a4a2a', p.rock, 0.3);
+      G.poly(ctx, [-16, 0, -16, -20, 4, -20, 4, 0], c); G.poly(ctx, [4, 0, 4, -14, 20, -14, 20, 0], dark(c, 0.15));
+      G.line(ctx, [-16, -20, 4, 0], dark(c, 0.4), 1.2); G.line(ctx, [-16, 0, 4, -20], dark(c, 0.4), 1.2);
+      G.poly(ctx, [-10, -20, -10, -32, 8, -32, 8, -20], light(c, 0.05));
+    },
+    cart: function (ctx, o, p) {
+      var c = mix('#6a4a2a', p.rock, 0.3);
+      G.poly(ctx, [-26, -8, -22, -26, 22, -26, 28, -8], c); G.line(ctx, [-24, -16, 26, -16], dark(c, 0.4), 1.2);
+      G.circle(ctx, -14, -2, 7, '#222'); G.circle(ctx, 14, -2, 7, '#222'); G.circle(ctx, -14, -2, 3, p.edge); G.circle(ctx, 14, -2, 3, p.edge);
+      G.poly(ctx, [-18, -26, -10, -33, 0, -28, 10, -34, 18, -26], mix(p.accent, '#444', 0.5));
+    },
+    lamp: function (ctx, o, p, t) {
+      G.line(ctx, [0, 0, 0, -58], '#2a2a2e', 3);
+      G.poly(ctx, [-6, -58, -6, -72, 6, -72, 6, -58], '#2a2a2e');
+      G.glow(ctx, 0, -64, 46, p.glow, 0.55 + Math.sin(t * 3 + o.x) * 0.06);
+      G.circle(ctx, 0, -65, 4, mix(p.glow, '#ffffff', 0.5));
+    },
+    banner: function (ctx, o, p, t) {
+      var sw = Math.sin(t * 1.6 + o.x) * 3;
+      G.line(ctx, [0, 0, 0, -80], '#3a3a40', 3);
+      G.poly(ctx, [0, -78, 26 + sw, -74, 20 + sw, -60, 26 + sw, -44, 0, -48], mix('#7a2a3a', p.accent, 0.1));
+      G.circle(ctx, 9 + sw * 0.5, -62, 4, p.glow);
+    },
+    flag: function (ctx, o, p, t) {
+      var sw = Math.sin(t * 2.4 + o.x) * 4;
+      G.line(ctx, [0, 0, 0, -64], '#4a3a2a', 2.4);
+      G.poly(ctx, [0, -62, 20 + sw, -58, 14 + sw, -52, 20 + sw, -46, 0, -48], p.accent);
+    },
+    fence: function (ctx, o, p) {
+      var c = mix('#6a4a2a', p.rock, 0.3);
+      for (var i = -2; i <= 2; i++) { G.poly(ctx, [i * 14 - 2, 0, i * 14 - 2, -22, i * 14, -26, i * 14 + 2, -22, i * 14 + 2, 0], c); }
+      G.line(ctx, [-30, -9, 30, -9], dark(c, 0.2), 2.4); G.line(ctx, [-30, -18, 30, -18], dark(c, 0.2), 2.4);
+    },
+    signpost: function (ctx, o, p) {
+      G.line(ctx, [0, 0, 0, -40], '#4a3a2a', 3);
+      G.poly(ctx, [0, -38, 22, -36, 26, -30, 22, -24, 0, -26], '#8a6a3a');
+      G.poly(ctx, [0, -26, -20, -24, -24, -18, -20, -12, 0, -14], '#7a5a30');
+    },
+    statue: function (ctx, o, p) {
+      var c = mix(p.rock, p.edge, 0.5);
+      G.poly(ctx, [-14, 0, -14, -10, 14, -10, 14, 0], dark(c, 0.2));
+      G.poly(ctx, [-7, -10, -9, -42, -4, -52, 4, -52, 9, -42, 7, -10], c);
+      G.circle(ctx, 0, -58, 7, c);
+      G.line(ctx, [-9, -40, -20, -26], c, 4);
+      G.line(ctx, [-4, -50, -4, -52], p.moss, 3);
+    },
+    haystack: function (ctx, o, p) {
+      G.ellipse(ctx, 0, -12, 24, 14, '#c8a850'); G.ellipse(ctx, -6, -16, 12, 7, '#e0c872');
+      G.line(ctx, [-20, -10, -6, -16, 10, -8], '#8a7030', 1.2);
+    },
+    barrel: function (ctx, o, p) {
+      G.ellipse(ctx, 0, -12, 11, 14, '#6a4a2a');
+      G.line(ctx, [-11, -18, 11, -18], '#2a2a2e', 1.6); G.line(ctx, [-11, -6, 11, -6], '#2a2a2e', 1.6);
+      G.line(ctx, [-3, -26, -3, 2], dark('#6a4a2a', 0.3), 1);
+    },
+    well: function (ctx, o, p) {
+      var c = mix(p.rock, p.edge, 0.4);
+      G.poly(ctx, [-18, 0, -18, -20, 18, -20, 18, 0], c); G.ellipse(ctx, 0, -20, 18, 5, '#10202a');
+      G.line(ctx, [-18, -20, -18, -52], '#4a3a2a', 3); G.line(ctx, [18, -20, 18, -52], '#4a3a2a', 3);
+      G.poly(ctx, [-24, -50, 0, -66, 24, -50], '#7a3a2a');
+      G.line(ctx, [0, -56, 0, -30], '#c8b890', 1.2); G.circle(ctx, 0, -28, 3, '#6a4a2a');
+    },
+    forge: function (ctx, o, p, t) {
+      G.poly(ctx, [-20, 0, -20, -26, 20, -26, 20, 0], dark(p.rock, 0.2));
+      G.poly(ctx, [-12, -26, -8, -42, 8, -42, 12, -26], dark(p.rock, 0.1));
+      G.glow(ctx, 0, -14, 34, '#ff7a30', 0.6 + Math.sin(t * 7 + o.x) * 0.12);
+      G.poly(ctx, [-8, -12, 0, -26 - Math.sin(t * 9 + o.x) * 3, 8, -12], '#ffb347');
+      G.poly(ctx, [24, 0, 22, -16, 34, -16, 32, 0], '#3a3a40'); G.poly(ctx, [20, -16, 38, -16, 36, -22, 22, -22], '#4a4a52');
+    },
+    crystal: function (ctx, o, p, t) {
+      var c = mix(p.glow, p.accent, 0.4), s = 0.8 + o.v;
+      G.glow(ctx, 0, -14 * s, 26 * s, c, 0.3 + Math.sin(t * 2 + o.x) * 0.06);
+      G.poly(ctx, [-10 * s, 0, -6 * s, -30 * s, -1 * s, 0], dark(c, 0.3)); G.poly(ctx, [-3 * s, 0, 3 * s, -40 * s, 9 * s, 0], c);
+      G.poly(ctx, [6 * s, 0, 11 * s, -24 * s, 16 * s, 0], dark(c, 0.15));
+      G.line(ctx, [3 * s, -40 * s, 0, -4 * s], light(c, 0.5), 1);
+    },
+    coral: function (ctx, o, p, t) {
+      var c = mix('#d86a8a', p.accent, 0.3), sw = Math.sin(t * 1.4 + o.x) * 2;
+      for (var i = -2; i <= 2; i++) {
+        var h = 20 + (3 - Math.abs(i)) * 10 + o.v * 10;
+        G.line(ctx, [i * 7, 0, i * 8 + sw, -h * 0.6, i * 10 + sw * 1.5, -h], i % 2 ? c : dark(c, 0.2), 4);
+        G.circle(ctx, i * 10 + sw * 1.5, -h, 3.2, light(c, 0.3));
+      }
+    },
+    bubble: function (ctx, o, p, t) {
+      for (var i = 0; i < 4; i++) {
+        var k = (t * 0.3 + i * 0.25 + o.v) % 1;
+        G.ring(ctx, Math.sin(k * 6 + i) * 6, -k * 70, 2 + i, 'rgba(200,245,255,' + (0.6 - k * 0.5) + ')', 1);
+      }
+      G.ellipse(ctx, 0, 0, 12, 3, dark(p.rock, 0.2));
+    },
+    cloudstone: function (ctx, o, p, t) {
+      G.circle(ctx, -10, -8, 9, 'rgba(235,242,255,0.9)'); G.circle(ctx, 4, -12, 12, 'rgba(245,248,255,0.95)'); G.circle(ctx, 16, -7, 8, 'rgba(235,242,255,0.9)');
+      G.ellipse(ctx, 2, -3, 24, 6, 'rgba(220,230,250,0.9)');
+    }
+  };
+
+  // Aldeanos: túnica de color, cabeza, peinado o sombrero; los vendedores llevan toldo.
+  function villager(ctx, n, x, y, t, face) {
+    var s = n.small ? 0.74 : 1, br = Math.sin(t * 2 + x) * 1.1;
+    var robe = n.color || '#6a5a8a', skin = n.skin || '#e0c0a0', hat = n.hat || 'none', i;
+    ctx.save();
+    ctx.translate(x + 12, y + 32);
+    ctx.scale(s, s);
+    if (n.type === 'tienda') {
+      G.line(ctx, [-30, 0, -30, -56], '#3a2a24', 3); G.line(ctx, [32, 0, 32, -56], '#3a2a24', 3);
+      for (i = 0; i < 5; i++) {
+        var ax = -34 + i * 13.6;
+        G.poly(ctx, [ax, -58, ax + 13.6, -58, ax + 13.6, -50, ax + 6.8, -45 + Math.sin(t * 2 + i) * 1, ax, -50], i % 2 ? (n.awning || '#a84a3a') : '#e8dcc0');
+      }
+      G.poly(ctx, [10, 0, 10, -12, 34, -12, 34, 0], '#5a3a28'); G.poly(ctx, [8, -12, 36, -12, 36, -15, 8, -15], '#7a5a38');
+      G.circle(ctx, 18, -19, 3, '#ffd070'); G.circle(ctx, 26, -18, 2.4, '#8fd8b0');
+    }
+    G.ellipse(ctx, 0, 1, 14, 3, 'rgba(0,0,0,0.25)');
+    G.poly(ctx, [-11, 0, -8, -28 + br, 8, -28 + br, 11, 0], robe);
+    G.poly(ctx, [-4, -28 + br, 0, -12, 4, -28 + br], dark(robe, 0.3));
+    G.line(ctx, [-9, -22 + br, -14, -10 + br], robe, 4); G.line(ctx, [9, -22 + br, 14, -10 + br], robe, 4);
+    G.circle(ctx, 0, -36 + br, 8, skin);
+    var blink = (t + x * 0.01) % 3.8 < 0.12 ? 0.3 : 1;
+    G.ellipse(ctx, -3 + face * 1.5, -36 + br, 1.2, 1.8 * blink, '#2a1c14'); G.ellipse(ctx, 3 + face * 1.5, -36 + br, 1.2, 1.8 * blink, '#2a1c14');
+    if (hat === 'sombrero') { G.ellipse(ctx, 0, -42 + br, 13, 3, '#8a6a3a'); G.poly(ctx, [-7, -42 + br, -5, -52 + br, 5, -52 + br, 7, -42 + br], '#9a7a44'); }
+    else if (hat === 'capucha') { ctx.fillStyle = robe; ctx.beginPath(); ctx.arc(0, -37 + br, 10, Math.PI, 0); ctx.fill(); G.poly(ctx, [-10, -37 + br, -9, -30 + br, -6, -34 + br], robe); }
+    else if (hat === 'panuelo') { ctx.fillStyle = '#c04a5a'; ctx.beginPath(); ctx.arc(0, -39 + br, 8.4, Math.PI, 0); ctx.fill(); G.poly(ctx, [6, -40 + br, 14, -36 + br, 8, -34 + br], '#c04a5a'); }
+    else if (hat === 'casco') { ctx.fillStyle = '#8a8e9a'; ctx.beginPath(); ctx.arc(0, -38 + br, 9, Math.PI, 0); ctx.fill(); G.circle(ctx, 0, -48 + br, 2, '#ffd070'); G.glow(ctx, 0, -47 + br, 14, '#ffd070', 0.35); }
+    else if (hat === 'gorro') { G.poly(ctx, [-8, -41 + br, 0, -54 + br, 9, -41 + br], '#5a8a6a'); G.circle(ctx, 0, -54 + br, 2.4, '#e8dcc0'); }
+    else if (hat === 'canoso') { ctx.fillStyle = '#e8e4dc'; ctx.beginPath(); ctx.arc(0, -39 + br, 8.4, Math.PI * 1.02, Math.PI * 1.98); ctx.fill(); G.line(ctx, [-6, -34 + br, 0, -28 + br, 6, -34 + br], '#e8e4dc', 3); }
+    else { ctx.fillStyle = n.hair || '#4a3424'; ctx.beginPath(); ctx.arc(0, -38 + br, 8.6, Math.PI, 0); ctx.fill(); }
+    if (n.staff) { G.line(ctx, [16, 0, 16, -40], '#6a4a2a', 2.4); G.circle(ctx, 16, -42, 3, n.staffColor || '#8fd8b0'); }
+    ctx.restore();
+  }
+
+  var Props = {
+    prepare: prepare,
+    npc: villager,
+    draw: function (ctx, room, cam, t, pal) {
+      var list = prepare(room);
+      for (var i = 0; i < list.length; i++) {
+        var o = list[i];
+        var x = o.x - cam.x, y = o.y - cam.y;
+        if (x < -150 || x > SC.VIEW_W + 150 || y < -60 || y > SC.VIEW_H + 160) continue;
+        var fn = DRAW[o.kind];
+        if (!fn) continue;
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        if (o.scale) ctx.scale(o.scale, o.scale);
+        if (o.depth) ctx.globalAlpha = 0.82;
+        fn(ctx, o, pal, t);
+        ctx.restore();
+      }
+    }
+  };
+  SC.Props = Props;
 })(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
 
 </script>
@@ -2018,6 +2385,8 @@ body.touch.keyboard #touch { display: none; }
     agua: { base: '#1d3a45', mid: '#2c5a69', light: '#5f99a8', dark: '#081820', accent: '#58c7d6', kind: 'water' },
     tierra: { base: '#30291f', mid: '#4b3f2f', light: '#7a6549', dark: '#14100a', accent: '#a7c08b', kind: 'soil' },
     aire: { base: '#2a3946', mid: '#40596a', light: '#7396a8', dark: '#101a22', accent: '#a7c0d0', kind: 'cloud' },
+    senisa: { base: '#2c2438', mid: '#46385a', light: '#7a6a9a', dark: '#120d1a', accent: '#f0b8d8', kind: 'cloud' },
+    aldea: { base: '#3a2e24', mid: '#5a4636', light: '#9a7a54', dark: '#1a120c', accent: '#ffcf7a', kind: 'stone' },
     tormenta: { base: '#252d3d', mid: '#3b4760', light: '#6b7c99', dark: '#0e121b', accent: '#b9c9ff', kind: 'cloud' }
   };
 
@@ -2767,7 +3136,7 @@ body.touch.keyboard #touch { display: none; }
     archivo: 'crypt', fortaleza: 'ash', trono: 'ash', camaras: 'void',
     secreto: 'garden', alba: 'dawn', templo: 'garden', fuego: 'volcanic',
     agua: 'underwater', tierra: 'cavern', aire: 'cloud', pesadilla: 'void',
-    aurora: 'dawn'
+    aurora: 'dawn', senisa: 'void', aldea: 'garden'
   };
 
   function biomeOf(room) {
@@ -3707,7 +4076,7 @@ body.touch.keyboard #touch { display: none; }
     archivo: 'dust', fortaleza: 'embers', trono: 'void', camaras: 'void',
     secreto: 'spores', alba: 'sand', templo: 'dust',
     fuego: 'heat', agua: 'bubbles', tierra: 'sand', aire: 'wind',
-    pesadilla: 'void', aurora: 'fog'
+    pesadilla: 'void', aurora: 'fog', senisa: 'spores', aldea: 'leaves'
   };
 
   var ELEMENT_COLORS = {
@@ -4008,7 +4377,9 @@ body.touch.keyboard #touch { display: none; }
     agua: { grade: '#0b2430', ray: '#8fdbe8', motes: '#58c7d6', rays: 1, grain: 0.018 },
     tierra: { grade: '#241d12', ray: '#c8b389', motes: '#a7c08b', rays: 1, grain: 0.028 },
     aire: { grade: '#1a2c3b', ray: '#cfe6ff', motes: '#a7c0d0', rays: 1, grain: 0.016 },
-    pesadilla: { grade: '#1a102a', ray: '#c8a6ff', motes: '#b48cff', rays: 0, grain: 0.040 }
+    pesadilla: { grade: '#1a102a', ray: '#c8a6ff', motes: '#b48cff', rays: 0, grain: 0.040 },
+    senisa: { grade: '#2a1a3a', ray: '#ffe9a8', motes: '#f0b8d8', rays: 1, grain: 0.030 },
+    aldea: { grade: '#2a1c16', ray: '#ffcf7a', motes: '#ffe0a0', rays: 1, grain: 0.022 }
   };
 
   var ZONE_NAMES = {
@@ -4016,7 +4387,7 @@ body.touch.keyboard #touch { display: none; }
     niebla: 'VELO', cripta: 'OSARIO', minas: 'GALERÍA', cima: 'PUENTE',
     archivo: 'ARCHIVO', fortaleza: 'MURALLAS', trono: 'TRONO', camaras: 'CÁMARAS',
     secreto: 'SECRETO', alba: 'ALBA', aurora: 'AURORA ROTA', fuego: 'CALDERA',
-    agua: 'MAREA', tierra: 'RAÍZ', aire: 'VIENTO', pesadilla: 'PESADILLA'
+    agua: 'MAREA', tierra: 'RAÍZ', aire: 'VIENTO', pesadilla: 'PESADILLA', senisa: 'SUEÑO DE SENISA', aldea: 'ALDEA'
   };
 
   function look(zone) { return ZONE_LOOK[zone] || ZONE_LOOK.santuario; }
@@ -4811,6 +5182,9 @@ body.touch.keyboard #touch { display: none; }
     tormenta: { scale: [123.47, 164.81, 196, 246.94, 329.63], tempo: 0.36, wave: 'triangle', pad: 'sine', bass: 'sawtooth', lead: 'triangle', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [4, 2, 3, 1], amb: 'storm', perc: 'drum' }
   };
 
+  MUSIC.senisa = Object.assign({}, MUSIC.aurora, { tempo: 0.5, wave: 'sine' });
+  MUSIC.aldea = Object.assign({}, MUSIC.verde, { tempo: 0.46 });
+
   SC.Audio = AUDIO;
 })(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
 
@@ -4901,13 +5275,18 @@ body.touch.keyboard #touch { display: none; }
       };
     });
     room.pickups = (cfg.pickups || []).map(function (p) {
-      return { type: p.type, x: p.x * T, y: p.y * T, amount: p.amount || 0 };
+      var pk = { type: p.type, x: p.x * T, y: p.y * T, amount: p.amount || 0 };
+      if (p.mask) pk.mask = p.mask;
+      if (p.note) pk.note = p.note;
+      return pk;
     });
     room.signs = (cfg.signs || []).map(function (s) {
       return { x: s.x * T, y: s.y * T, text: s.text };
     });
     room.npcs = (cfg.npcs || []).map(function (n) {
-      return { type: n.type, x: n.x * T, y: n.y * T };
+      var np = { type: n.type, x: n.x * T, y: n.y * T };
+      for (var nk in n) if (nk !== 'x' && nk !== 'y' && nk !== 'type') np[nk] = n[nk];
+      return np;
     });
     room.bosses = (cfg.bosses || []).map(function (b) {
       return { type: b.type, x: b.x * T, y: b.y * T };
@@ -6792,7 +7171,9 @@ body.touch.keyboard #touch { display: none; }
   SC.ENEMY_SIZE = {
     spitter: [24, 22], wisp: [24, 22], sentinel: [30, 28],
     knight: [36, 40], siren: [30, 30], thorn: [36, 36],
-    brasa: [26, 22], arquero: [22, 32], murcielago: [24, 20], escarabajo: [34, 24]
+    brasa: [26, 22], arquero: [22, 32], murcielago: [24, 20], escarabajo: [34, 24],
+    cuervo: [26, 22], polilla: [24, 20], babosa: [26, 20], topillo: [26, 20], escorpion: [30, 20], cangrejo: [28, 20],
+    medusa_m: [26, 22], salamandra_m: [32, 20], nube: [32, 22], sombra_m: [24, 32]
   };
 
   // Zonas con vegetación propia: la capa verde de naturaleza no les corresponde.
@@ -7863,6 +8244,191 @@ body.touch.keyboard #touch { display: none; }
           this.windup = 0.55; this.specialCd = SC.rand(2.4, 3.4);
         }
         break;
+      case 'cuervo':
+      case 'polilla':
+        // Voladores erráticos: el cuervo pica en diagonal; la polilla suelta polvo que arde al caer.
+        if (this.windup > 0) {
+          this.windup -= dt; this.vx = 0; this.vy = 0;
+          if (this.windup <= 0) {
+            var cva = Math.atan2(dy, dx);
+            this.vx = Math.cos(cva) * 270; this.vy = Math.sin(cva) * 270;
+            this.specialT = 0.55; this.special = 'swoop';
+          }
+          break;
+        }
+        if (this.specialT > 0) { this.specialT -= dt; break; }
+        this.orbit += dt * (this.kind === 'polilla' ? 3.2 : 1.8);
+        this.vx = SC.approach(this.vx, SC.clamp((this.baseX - this.x) * 1.6, -100, 100) + Math.cos(this.orbit) * 40, 380 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((this.baseY - this.y) * 1.6, -100, 100) + Math.sin(this.orbit * 1.3) * 36, 380 * dt);
+        if (this.kind === 'polilla' && this.aggro > 0) {
+          this.shotTimer -= dt;
+          if (this.shotTimer <= 0 && Math.abs(dx) < 90 && dy > 20) {
+            this.shotTimer = SC.rand(1.4, 2.2);
+            for (var pd = -1; pd <= 1; pd++) {
+              game.spawnProjectile({ x: this.x + this.w / 2, y: this.y + this.h, vx: pd * 45, vy: 40, gravity: 260,
+                dmg: 1, type: 'void', owner: 'enemy', life: 1.6, w: 8, h: 8, color: '#f0d890' });
+            }
+          }
+        }
+        if (this.kind === 'cuervo' && this.specialCd <= 0 && dist < 260) {
+          this.windup = 0.45; this.specialCd = SC.rand(2.4, 3.4); this.dir = SC.sign(dx) || this.dir;
+        }
+        break;
+      case 'babosa':
+        // Babosa de musgo: se arrastra y lanza glóbulos ácidos en arco.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        this.vx = this.dir * 22;
+        if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+        if (this.aggro > 0 && dist < 300) this.shotTimer -= dt;
+        this.windup = this.shotTimer < 0.4 && this.aggro > 0 ? Math.max(0, this.shotTimer) : 0;
+        if (this.shotTimer <= 0) {
+          this.shotTimer = SC.rand(2.4, 3.2);
+          this.dir = SC.sign(dx) || this.dir;
+          game.spawnProjectile({ x: this.x + this.w / 2, y: this.y, vx: SC.clamp(dx * 0.9, -170, 170), vy: -240, gravity: 520,
+            dmg: 1, type: 'acid', owner: 'enemy', life: 2.2, w: 10, h: 10, color: '#8fe08a' });
+        }
+        break;
+      case 'topillo':
+        // Topillo: corre a ráfagas y salpica tierra cuando frena.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.specialT > 0) {
+          this.specialT -= dt; this.vx = this.dir * 190;
+          if (this.onWall || !Physics.groundAhead(this, room, this.dir)) this.specialT = 0;
+          if (this.specialT <= 0) {
+            this.vx = 0;
+            game.burst(this.x + this.w / 2, this.y + this.h, '#8a6a46', 8, 90);
+            game.spawnProjectile({ x: this.x + this.w / 2, y: this.y, vx: this.dir * 100, vy: -200, gravity: 520,
+              dmg: 1, type: 'shock', owner: 'enemy', life: 1.2, w: 9, h: 9, color: '#8a6a46' });
+          }
+          break;
+        }
+        this.vx = SC.approach(this.vx, 0, 700 * dt);
+        if (this.windup > 0) { this.windup -= dt; if (this.windup <= 0) { this.specialT = 0.55; } break; }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 340) {
+          this.dir = SC.sign(dx) || this.dir; this.windup = 0.4; this.specialCd = SC.rand(1.6, 2.4);
+        } else if (this.aggro <= 0) { this.vx = this.dir * 20; if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1; }
+        break;
+      case 'escorpion':
+        // Escorpión: avanza lento y dispara dos aguijones en arco tras alzar la cola.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        this.dir = this.aggro > 0 ? (SC.sign(dx) || this.dir) : this.dir;
+        this.vx = this.aggro > 0 && dist > 150 ? this.dir * 48 : 0;
+        if (this.aggro <= 0) { this.vx = this.dir * 22; if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1; }
+        if (this.windup > 0) {
+          this.windup -= dt; this.vx = 0;
+          if (this.windup <= 0) {
+            for (var sc2 = 0; sc2 < 2; sc2++) {
+              game.spawnProjectile({ x: this.x + this.w / 2, y: this.y, vx: this.dir * (150 + sc2 * 70), vy: -250 - sc2 * 40, gravity: 480,
+                dmg: 1, type: 'nail', owner: 'enemy', life: 2.2, w: 10, h: 7, color: '#d8a060' });
+            }
+            game.audio.play('swing');
+          }
+          break;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 360) { this.windup = 0.55; this.specialCd = SC.rand(2.2, 3); }
+        break;
+      case 'cangrejo':
+        // Cangrejo: camina de lado, protege el frente y lanza una tenaza rápida de cerca.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.windup > 0) {
+          this.windup -= dt; this.vx = 0;
+          if (this.windup <= 0) { this.specialT = 0.28; }
+          break;
+        }
+        if (this.specialT > 0) { this.specialT -= dt; this.vx = this.dir * 280; break; }
+        this.vx = this.dir * 36;
+        if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+        if (this.aggro > 0 && Math.abs(dx) < 90 && Math.abs(dy) < 36 && this.specialCd <= 0) {
+          this.dir = SC.sign(dx) || this.dir; this.windup = 0.38; this.specialCd = SC.rand(1.6, 2.4);
+        }
+        break;
+      case 'medusa_m':
+        // Medusa menor: flota y suelta un anillo de burbujas venenosas.
+        this.vx = SC.approach(this.vx, SC.clamp((this.baseX - this.x) * 1.2, -60, 60), 260 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((this.baseY + Math.sin(this.anim * 0.4) * 18 - this.y) * 1.6, -60, 60), 260 * dt);
+        if (this.windup > 0) {
+          this.windup -= dt;
+          if (this.windup <= 0) {
+            for (var mk = 0; mk < 8; mk++) {
+              var mka = mk * Math.PI / 4 + this.anim * 0.1;
+              game.spawnProjectile({ x: this.x + this.w / 2, y: this.y + this.h / 2, vx: Math.cos(mka) * 110, vy: Math.sin(mka) * 110,
+                dmg: 1, type: 'void', owner: 'enemy', life: 2.4, w: 9, h: 9, color: '#9ad8ff' });
+            }
+            game.audio.play('spell');
+          }
+          break;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 330) { this.windup = 0.6; this.specialCd = SC.rand(3, 4); }
+        break;
+      case 'salamandra_m':
+        // Salamandra menor: embiste dejando un rastro de fuego.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.windup > 0) { this.windup -= dt; this.vx = 0; if (this.windup <= 0) this.specialT = 0.8; break; }
+        if (this.specialT > 0) {
+          this.specialT -= dt; this.vx = this.dir * 235;
+          this.shotTimer -= dt;
+          if (this.shotTimer <= 0) {
+            this.shotTimer = 0.14;
+            game.spawnProjectile({ x: this.x + this.w / 2, y: this.y + this.h - 10, vx: 0, vy: 0, gravity: 0,
+              dmg: 1, type: 'fire', owner: 'enemy', life: 0.7, w: 12, h: 12 });
+          }
+          if (this.onWall || !Physics.groundAhead(this, room, this.dir)) { this.specialT = 0; this.vx = 0; this.stun = 0.5; }
+          break;
+        }
+        this.vx = this.dir * 30;
+        if (!Physics.groundAhead(this, room, this.dir) || this.onWall) this.dir *= -1;
+        if (this.specialCd <= 0 && this.aggro > 0 && Math.abs(dy) < 40 && dist < 320) {
+          this.dir = SC.sign(dx) || this.dir; this.windup = 0.5; this.specialCd = SC.rand(2.6, 3.6);
+        }
+        break;
+      case 'nube':
+        // Nube de tormenta: se coloca sobre ti y descarga un rayo vertical tras avisar.
+        this.vx = SC.approach(this.vx, this.aggro > 0 ? SC.clamp(dx, -90, 90) : SC.clamp((this.baseX - this.x), -40, 40), 220 * dt);
+        this.vy = SC.approach(this.vy, SC.clamp((Math.min(this.baseY, p.y - 130) - this.y) * 1.4, -70, 70), 240 * dt);
+        if (this.windup > 0) {
+          this.windup -= dt; this.vx *= 0.9;
+          if (this.windup <= 0) {
+            for (var nb = 0; nb < 3; nb++) {
+              game.spawnProjectile({ x: this.x + this.w / 2 - 5 + (nb - 1) * 14, y: this.y + this.h, vx: 0, vy: 380, gravity: 0,
+                dmg: 1, type: 'shock', owner: 'enemy', life: 1.4, w: 8, h: 22, color: '#fff6a0' });
+            }
+            game.shake(2); game.audio.play('thunder');
+          }
+          break;
+        }
+        if (this.specialCd <= 0 && this.aggro > 0 && Math.abs(dx) < 80) { this.windup = 0.7; this.specialCd = SC.rand(2.6, 3.4); }
+        break;
+      case 'sombra_m':
+        // Sombra menor: se desvanece, reaparece a tu lado y corta en arco.
+        this.vy = Math.min(this.vy + 900 * dt, 460);
+        if (this.special === 'fade') {
+          this.specialT -= dt; this.vx = 0;
+          if (this.specialT <= 0) {
+            this.special = 'strike';
+            this.x = SC.clamp(p.x + (SC.sign(p.vx || this.dir) * -1 || 1) * 70, 40, room.w * SC.TILE - 80);
+            this.y = p.y - 6; this.vy = 0;
+            this.dir = SC.sign(p.x - this.x) || this.dir;
+            this.specialT = 0.34;
+            game.burst(this.x + this.w / 2, this.y + this.h / 2, '#b6a0ff', 12, 130);
+          }
+          break;
+        }
+        if (this.special === 'strike') {
+          this.specialT -= dt; this.vx = 0;
+          if (this.specialT <= 0.16 && !this.struck) {
+            this.struck = true;
+            for (var ss = 0; ss < 3; ss++) {
+              game.spawnProjectile({ x: this.x + this.w / 2, y: this.y + 6 + ss * 8, vx: this.dir * (230 + ss * 30), vy: 0, gravity: 0,
+                dmg: 1, type: 'shock', owner: 'enemy', life: 0.5, w: 18, h: 8, color: '#c8b6ff' });
+            }
+            game.audio.play('swing');
+          }
+          if (this.specialT <= 0) { this.special = ''; this.struck = false; this.specialCd = SC.rand(2.2, 3); }
+          break;
+        }
+        this.vx = this.aggro > 0 && dist > 90 ? (SC.sign(dx) || 1) * 44 : 0;
+        if (this.specialCd <= 0 && this.aggro > 0 && dist < 380) { this.special = 'fade'; this.specialT = 0.5; }
+        break;
       case 'knight':
         // Duelista blindado. Fase 1: guardia, embestida y escudo arrojadizo.
         // Fase 2 (coraza rota): combos de dos embestidas y salto con onda sísmica.
@@ -8513,6 +9079,13 @@ body.touch.keyboard #touch { display: none; }
     this.deathT = 0;
     this.shieldT = 0;
     this.hidden = false;
+    // IA que aprende: mide cómo juegas y prepara respuestas.
+    this.learn = { air: 0, close: 0, far: 0, dash: 0, swing: 0, heal: 0, jump: 0 };
+    this.counterCd = 3;
+    this.reactT = 0;
+    this.reactWhat = null;
+    this.learnToast = 0;
+    this._pg = true; this._pd = 0; this._ps = 0;
   }
   Boss.prototype = Object.create(Enemy.prototype);
   Boss.prototype.constructor = Boss;
@@ -8523,8 +9096,64 @@ body.touch.keyboard #touch { display: none; }
     return Actor.prototype.hurt.call(this, dmg, dir, kb);
   };
 
+  // Observa al jugador: cuánto salta, esprinta, ataca de cerca o de lejos y se cura.
+  Boss.prototype.observe = function (dt, game) {
+    var p = game.player, L = this.learn;
+    var k = Math.min(1, dt / 7);
+    var d = Math.abs((p.x + p.w / 2) - (this.x + this.w / 2));
+    L.air += ((p.onGround ? 0 : 1) - L.air) * k;
+    L.close += ((d < 120 ? 1 : 0) - L.close) * k;
+    L.far += ((d > 280 ? 1 : 0) - L.far) * k;
+    L.heal += ((p.healT > 0 ? 1 : 0) - L.heal) * k;
+    var decay = Math.exp(-dt / 7);
+    L.dash *= decay; L.swing *= decay; L.jump *= decay;
+    if (p.dashT > 0 && !(this._pd > 0)) L.dash += 1;
+    if (p.attackT > 0 && !(this._ps > 0)) L.swing += 1;
+    if (this._pg && !p.onGround && p.vy < 0) L.jump += 1;
+    this._pd = p.dashT; this._ps = p.attackT; this._pg = p.onGround;
+    this.counterCd -= dt;
+    this.learnToast += dt;
+  };
+
+  // Elige el ataque que mejor responde a tu forma de pelear.
+  Boss.prototype.adaptiveChoice = function (game) {
+    var L = this.learn, base = this.def.patterns.slice(), pool = base.slice(), i;
+    function add(list, n) { for (var a = 0; a < list.length; a++) for (var b = 0; b < n; b++) pool.push(list[a]); }
+    if (L.air > 0.42 || L.jump > 3.5) add(['slam', 'shock', 'rain', 'leap'], 2);
+    if (L.close > 0.5 || L.swing > 4) add(['nova', 'ring', 'spin', 'slam'], 2);
+    if (L.far > 0.45) add(['charge', 'dive', 'seeker', 'burrow', 'teleport'], 2);
+    if (L.dash > 2.4) add(['seeker', 'tears', 'web', 'rain'], 2);
+    if (L.heal > 0.04) add(['dive', 'fan', 'comet'], 3);
+    var pick = SC.choice(pool);
+    // No repite el mismo ataque dos veces seguidas.
+    for (i = 0; i < 4 && pick === this.lastAtk; i++) pick = SC.choice(pool);
+    this.lastAtk = pick;
+    return pick;
+  };
+
+  // Reacciones inmediatas: castiga el esprint, el cuerpo a cuerpo repetido y las curaciones.
+  Boss.prototype.react = function (dt, game) {
+    var p = game.player, L = this.learn;
+    if (this.attack || this.counterCd > 0) return;
+    var d = Math.abs((p.x + p.w / 2) - (this.x + this.w / 2));
+    var what = null;
+    if (p.healT > 0.15 && d < 340) what = 'dive';
+    else if (p.dashT > 0 && d < 230) what = L.dash > 2.5 ? 'seeker' : 'shock';
+    else if (p.attackT > 0 && d < 100 && L.swing > 3) what = this.phase >= 2 ? 'nova' : 'ring';
+    else if (!p.onGround && L.air > 0.5 && d < 200 && this.phase >= 2) what = 'rain';
+    if (!what) return;
+    this.counterCd = this.phase >= 3 ? 2.2 : this.phase === 2 ? 3 : 4;
+    this.startAttack(what, game);
+    game.burst(this.x + this.w / 2, this.y + 8, this.def.eye || '#ffffff', 10, 120);
+    if (this.learnToast > 9) {
+      this.learnToast = 0;
+      game.toastMessage('Te ha leído: ' + (what === 'dive' ? 'castiga curarte' : what === 'nova' || what === 'ring' ? 'castiga el cuerpo a cuerpo' : 'responde a tu esprint'), 2.4);
+    }
+  };
+
   Boss.prototype.pickAttack = function (game) {
     var opts;
+    if (this.def && this.def.adaptive) return this.adaptiveChoice(game);
     if (this.def) {
       opts = this.def.patterns.slice();
       if (this.phase === 1 && opts.length > 2) opts = opts.slice(0, 2);
@@ -8553,7 +9182,8 @@ body.touch.keyboard #touch { display: none; }
       }
       game.audio.play('spell');
     } else if (name === 'fan') {
-      var base = Math.atan2(p.y + 14 - this.y, p.x + 10 - this.x);
+      var lead = this.def && this.def.adaptive ? 0.4 : 0;
+      var base = Math.atan2(p.y + 14 + (p.vy || 0) * lead * 0.5 - this.y, p.x + 10 + (p.vx || 0) * lead - this.x);
       var n = this.phase >= 3 ? 7 : 5;
       for (var j = 0; j < n; j++) {
         var a = base + (j - (n - 1) / 2) * 0.22;
@@ -8781,6 +9411,7 @@ body.touch.keyboard #touch { display: none; }
       this.phase = 3; game.shake(14); game.audio.play('roar');
     }
     if (this.shieldT > 0) this.shieldT -= dt;
+    if (this.def && this.def.adaptive) { this.observe(dt, game); this.react(dt, game); }
     if (this.stun > 0) { Physics.move(this, room, dt); return; }
     this.anim += dt;
     var dx = p.x - this.x;
@@ -8800,6 +9431,7 @@ body.touch.keyboard #touch { display: none; }
       if (this.nextAttack <= 0) {
         this.startAttack(this.pickAttack(game), game);
         this.nextAttack = (this.phase === 1 ? 1.8 : 1.25) + SC.rand(0, 0.5);
+        if (this.def && this.def.adaptive) this.nextAttack *= this.phase >= 3 ? 0.62 : 0.78;
       }
     } else {
       this.attackT += dt;
@@ -9565,9 +10197,9 @@ body.touch.keyboard #touch { display: none; }
         this.jumps = 1;
         this.buffer = 0;
         SC.Audio.play('double');
-      } else if (this.abilities.doublejump && this.jumps < 2) {
+      } else if ((this.abilities.doublejump || (SC.Masks && SC.Masks.extraJumps(this))) && this.jumps < 2 + (SC.Masks ? SC.Masks.extraJumps(this) : 0)) {
         this.vy = P.JUMP2;
-        this.jumps = 2;
+        this.jumps = Math.max(2, this.jumps + 1);
         this.buffer = 0;
         SC.Audio.play('double');
         game.burst(this.x + 11, this.y + this.h / 2, SC.PAL.pale, 9, 90);
@@ -10329,6 +10961,152 @@ body.touch.keyboard #touch { display: none; }
   };
 
 
+
+  // ---------- Fauna del Acto V y de las zonas básicas ----------
+  ENEMY_DRAW.cuervo = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, tense = e.windup > 0;
+    var flap = tense ? 0.9 : Math.sin(t * 13);
+    if (tense) ctx.translate(Math.sin(t * 70) * 1.4, 0);
+    for (var s = -1; s <= 1; s += 2) {
+      G.poly(ctx, [s * 3, -2, s * 13, -11 - flap * 8, s * 26, -4 - flap * 9, s * 20, 0 - flap * 5, s * 14, 4 - flap * 4, s * 8, 3], c || '#1c1a26');
+      G.line(ctx, [s * 3, -2, s * 13, -11 - flap * 8, s * 26, -4 - flap * 9], c || '#55506e', 1.3);
+    }
+    G.ellipse(ctx, 0, 1, 8, 8, c || '#232030');
+    G.circle(ctx, 5, -6, 5, c || '#2a2638');
+    G.poly(ctx, [9, -7, 16, -5, 9, -3], c || '#c8a84a');
+    eye(ctx, 6, -7, 1.6, 1.6, tense ? '#ff6a5a' : '#ffe08a');
+    G.poly(ctx, [-6, 6, -12, 12, -3, 8], c || '#1c1a26');
+  };
+  ENEMY_DRAW.polilla = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, tense = e.windup > 0;
+    var flap = Math.sin(t * 18);
+    G.glow(ctx, 0, 0, 24, '#f0e0a0', 0.25);
+    for (var s = -1; s <= 1; s += 2) {
+      G.poly(ctx, [s * 2, -1, s * 14, -12 - flap * 6, s * 24, -3 - flap * 5, s * 17, 6 - flap * 3, s * 6, 4], c || '#cdbb90');
+      G.poly(ctx, [s * 5, 0, s * 13, -6 - flap * 4, s * 17, 0, s * 11, 4], c || '#7a5a3a');
+      G.circle(ctx, s * 14, -2 - flap * 3, 2.4, '#1a1410'); G.circle(ctx, s * 14, -2 - flap * 3, 1, '#ffe9a0');
+    }
+    G.ellipse(ctx, 0, 1, 4, 9, c || '#5a4630');
+    G.line(ctx, [-1, -7, -5, -15, -9, -14], '#3a2c1c', 1.2); G.line(ctx, [1, -7, 5, -15, 9, -14], '#3a2c1c', 1.2);
+    eye(ctx, -1, -5, 1.4, 1.4, tense ? '#ff6a5a' : '#fff0b0');
+  };
+  ENEMY_DRAW.babosa = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, sq = e.windup > 0 ? 1 - e.windup / 0.4 : 0;
+    shadow(ctx, 13, 11);
+    var wob = Math.sin(t * 3) * 1.2;
+    ctx.translate(0, 11); ctx.scale(1 - sq * 0.18, 1 + sq * 0.5); ctx.translate(0, -11);
+    ctx.fillStyle = c || '#5a8a4a';
+    ctx.beginPath(); ctx.moveTo(-13, 11); ctx.quadraticCurveTo(-11, -4 + wob, 2, -3); ctx.quadraticCurveTo(14, -3, 13, 11); ctx.closePath(); ctx.fill();
+    G.ellipse(ctx, 0, 8, 10, 3, c || '#7fb060');
+    G.line(ctx, [8, -2, 11, -11, 14, -13], c || '#6a9a50', 1.8); G.line(ctx, [4, -3, 5, -11, 8, -14], c || '#6a9a50', 1.8);
+    G.circle(ctx, 14, -13, 1.8, '#f0ffd0'); G.circle(ctx, 8, -14, 1.8, '#f0ffd0');
+    G.circle(ctx, -6, 3, 2, '#a8d880'); G.circle(ctx, -1, 5, 1.4, '#a8d880');
+    if (sq > 0) G.glow(ctx, 10, -2, 10 * sq, '#a0f08a', 0.7);
+  };
+  ENEMY_DRAW.topillo = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, run = e.specialT > 0, tense = e.windup > 0;
+    shadow(ctx, 14, 11);
+    if (tense) ctx.translate(Math.sin(t * 70) * 1.3, 0);
+    var st = run ? Math.sin(t * 22) * 3 : 0;
+    G.line(ctx, [-5, 6, -6 + st, 11], '#2a1c12', 3); G.line(ctx, [5, 6, 6 - st, 11], '#2a1c12', 3);
+    G.ellipse(ctx, -2, 2, 12, 9, c || '#6a4e34');
+    G.ellipse(ctx, -3, 5, 8, 5, c || '#8a6a48');
+    G.circle(ctx, 9, 1, 6, c || '#7a5a3c');
+    G.poly(ctx, [13, 1, 21, 3, 13, 6], c || '#d8a8a0');
+    G.circle(ctx, 20.5, 3, 1.6, '#3a1c1c');
+    G.poly(ctx, [6, -4, 4, -9, 9, -5], c || '#5a4028');
+    G.line(ctx, [10, 7, 15, 11, 18, 10], '#e8d8b8', 2.4);
+    eye(ctx, 10, -1, 1.4, 1.4, run ? '#ff6a5a' : '#fff0c8');
+    G.line(ctx, [-13, 3, -19, -2], c || '#8a6a48', 2);
+  };
+  ENEMY_DRAW.escorpion = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, raise = e.windup > 0 ? 1 - e.windup / 0.55 : 0, i;
+    shadow(ctx, 16, 11);
+    for (i = -1; i <= 1; i++) {
+      var st = Math.sin(t * 9 + i * 2) * 2;
+      G.line(ctx, [i * 6, 5, i * 9 + st, 8, i * 11 + st, 12], '#4a2a14', 2);
+    }
+    G.ellipse(ctx, 0, 3, 12, 7, c || '#a8683a');
+    G.line(ctx, [-4, -3, -4, 9], '#7a4624', 1.2); G.line(ctx, [3, -3, 3, 9], '#7a4624', 1.2);
+    for (var s = -1; s <= 1; s += 2) {
+      G.line(ctx, [11, 1 + s * 3, 17, 0 + s * 5, 20, 3 + s * 6], c || '#8a5230', 2.4);
+      G.circle(ctx, 20, 3 + s * 6, 2.4, c || '#c8844a');
+    }
+    G.circle(ctx, 13, 0, 4, c || '#8a5230');
+    ctx.strokeStyle = c || '#a8683a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-10, 2); ctx.quadraticCurveTo(-20, -2 - raise * 10, -14, -13 - raise * 6); ctx.quadraticCurveTo(-8, -17 - raise * 5, -3, -11 - raise * 4); ctx.stroke();
+    G.poly(ctx, [-4, -13 - raise * 4, 1, -9 - raise * 4, -4, -8 - raise * 4], raise > 0.3 ? '#ffd070' : '#e8d8a8');
+    if (raise > 0.3) G.glow(ctx, -2, -11 - raise * 4, 10, '#ffb04a', 0.7);
+    eye(ctx, 14, -1, 1.2, 1.2, '#ffe9a0');
+  };
+  ENEMY_DRAW.cangrejo = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, snap = e.windup > 0 ? 1 - e.windup / 0.38 : (e.specialT > 0 ? 1 : 0), i;
+    shadow(ctx, 15, 11);
+    for (i = -1; i <= 1; i += 1) {
+      var st = Math.sin(t * 10 + i * 2) * 2.4;
+      G.line(ctx, [i * 7, 4, i * 11 + st, 8, i * 13 + st, 12], '#5a2a2a', 2.2);
+    }
+    ctx.fillStyle = c || '#c04a3a';
+    ctx.beginPath(); ctx.ellipse(0, 3, 13, 9, 0, Math.PI, 0); ctx.fill();
+    G.ellipse(ctx, 0, 5, 12, 4, c || '#e0765a');
+    for (i = 0; i < 4; i++) G.circle(ctx, -7 + i * 5, -1 + (i % 2) * 2, 1.4, '#f0a080');
+    G.line(ctx, [-3, -5, -3, -10], '#8a3a2a', 1.4); G.line(ctx, [3, -5, 3, -10], '#8a3a2a', 1.4);
+    G.circle(ctx, -3, -11, 1.8, '#fff0d0'); G.circle(ctx, 3, -11, 1.8, '#fff0d0');
+    for (var s = -1; s <= 1; s += 2) {
+      var op = s > 0 ? snap * 0.7 : 0.2;
+      G.line(ctx, [s * 11, 2, s * 17, -3], c || '#c04a3a', 3);
+      G.poly(ctx, [s * 15, -3, s * 24, -4 - op * 8, s * 22, 0, s * 24, 2 + op * 6, s * 15, 1], c || '#d85a44');
+    }
+  };
+  ENEMY_DRAW.medusa_m = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, pulse = e.windup > 0 ? 1 - e.windup / 0.6 : 0, i;
+    G.glow(ctx, 0, -2, 26 + pulse * 10, '#7ad8f0', 0.35 + pulse * 0.3);
+    for (i = -2; i <= 2; i++) {
+      var sw = Math.sin(t * 4 + i) * 3;
+      G.line(ctx, [i * 4, 4, i * 4 + sw, 11, i * 5 - sw, 18], c || 'rgba(160,220,255,0.8)', 1.6);
+    }
+    ctx.fillStyle = c || 'rgba(120,190,240,0.85)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 13 + pulse * 3, 10 - pulse * 2, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    G.ellipse(ctx, 0, 1, 13, 3.4, c || '#9ad8ff');
+    G.circle(ctx, -4, -3, 1.6, '#e8fbff'); G.circle(ctx, 4, -4, 1.3, '#e8fbff');
+    eye(ctx, 0, -1, 1.4, 1.4, pulse > 0 ? '#ffffff' : '#d0f4ff');
+  };
+  ENEMY_DRAW.salamandra_m = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, run = e.specialT > 0, tense = e.windup > 0;
+    shadow(ctx, 16, 11);
+    if (tense) ctx.translate(Math.sin(t * 70) * 1.3, 0);
+    var st = run ? Math.sin(t * 20) * 4 : Math.sin(t * 6) * 1.5;
+    G.line(ctx, [-8, 5, -10 + st, 10], '#4a1a10', 3); G.line(ctx, [8, 5, 10 - st, 10], '#4a1a10', 3);
+    G.line(ctx, [-12, 1, -22, 4 + Math.sin(t * 6) * 3, -26, -2], c || '#8a2a18', 4);
+    G.ellipse(ctx, 0, 2, 14, 7, c || '#b8381e');
+    for (var i = -2; i <= 2; i++) G.poly(ctx, [i * 5 - 2, -3, i * 5, -8 - Math.abs(Math.sin(t * 8 + i)) * 3, i * 5 + 2, -3], '#ff9a3a');
+    G.ellipse(ctx, 14, 0, 7, 5, c || '#d84a28');
+    eye(ctx, 15, -2, 1.6, 1.6, run ? '#ffffff' : '#ffe08a');
+    if (run) G.glow(ctx, -14, 4, 14, '#ff7a30', 0.7);
+  };
+  ENEMY_DRAW.nube = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, charge = e.windup > 0 ? 1 - e.windup / 0.7 : 0;
+    G.glow(ctx, 0, 0, 30, charge > 0 ? '#fff6a0' : '#c0d0e8', 0.25 + charge * 0.4);
+    var col = c || (charge > 0 ? '#8a8ca8' : '#aab4c8');
+    G.circle(ctx, -10, 2, 8, col); G.circle(ctx, 2, -3, 11, col); G.circle(ctx, 12, 2, 8, col); G.ellipse(ctx, 1, 5, 17, 6, col);
+    G.ellipse(ctx, 1, 8, 15, 3, c || '#6a748c');
+    if (charge > 0) { G.line(ctx, [-2, 8, 2, 14, -1, 18], '#fff6a0', 2); G.line(ctx, [8, 8, 4, 13], '#fff6a0', 1.6); }
+    eye(ctx, -3, 0, 1.6, 2, charge > 0 ? '#ffffff' : '#2a3040'); eye(ctx, 6, 0, 1.6, 2, charge > 0 ? '#ffffff' : '#2a3040');
+  };
+  ENEMY_DRAW.sombra_m = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null;
+    var fade = e.special === 'fade' ? 1 - e.specialT / 0.5 : 0;
+    var strike = e.special === 'strike';
+    ctx.globalAlpha *= SC.clamp(1 - fade * 0.9, 0.1, 1);
+    shadow(ctx, 12, 16);
+    G.glow(ctx, 0, 0, 26, '#8a6af0', 0.28);
+    G.poly(ctx, [-9, -8, -12, 12 + Math.sin(t * 5) * 2, -5, 8, 0, 14, 5, 8, 12, 12 + Math.cos(t * 5) * 2, 9, -8, 0, -14], c || '#1a1430');
+    G.poly(ctx, [-5, -6, 0, -11, 5, -6, 4, 4, -4, 4], c || '#2c2250');
+    G.line(ctx, [-5, -10, -8, -18], c || '#4a3a80', 2); G.line(ctx, [5, -10, 8, -18], c || '#4a3a80', 2);
+    eye(ctx, -3, -4, 2, 1.4, '#e0d0ff'); eye(ctx, 3, -4, 2, 1.4, '#e0d0ff');
+    if (strike) { G.ring(ctx, 14, 0, 16, '#c8b6ff', 3, -1.1, 1.1); }
+  };
+
   // ---------- Los tres enemigos con fases: caballero hueco, sirena y zarza ----------
 
   ENEMY_DRAW.knight = function (ctx, e, t) {
@@ -10983,6 +11761,94 @@ body.touch.keyboard #touch { display: none; }
     G.line(ctx, [-w * 0.18, -h * 0.5, w * 0.18, -h * 0.5], '#d9b46a', 3);
   };
 
+
+  // ---------- Cuerpos del Acto V ----------
+  BODY.golem = function (ctx, b, w, h, k) {
+    var step = Math.sin(k.t * 5) * Math.min(1, Math.abs(b.vx) / 50) * 4;
+    G.poly(ctx, [-w * 0.34, h * 0.5, -w * 0.38, h * 0.18, -w * 0.18, h * 0.18, -w * 0.14 + step, h * 0.5], k.dark);
+    G.poly(ctx, [w * 0.34, h * 0.5, w * 0.38, h * 0.18, w * 0.18, h * 0.18, w * 0.14 - step, h * 0.5], k.dark);
+    G.poly(ctx, [-w * 0.42, h * 0.22, -w * 0.5, -h * 0.2, -w * 0.28, -h * 0.34, w * 0.28, -h * 0.34, w * 0.5, -h * 0.2, w * 0.42, h * 0.22], k.main);
+    G.poly(ctx, [-w * 0.28, -h * 0.34, -w * 0.2, -h * 0.58, w * 0.2, -h * 0.58, w * 0.28, -h * 0.34], k.light);
+    var arm = b.attack === 'slam' || b.attack === 'charge' ? -1.2 : 0.3 + Math.sin(k.t * 2) * 0.1;
+    for (var s2 = -1; s2 <= 1; s2 += 2) {
+      ctx.save(); ctx.translate(s2 * w * 0.5, -h * 0.2); ctx.rotate(s2 * arm);
+      G.poly(ctx, [-8, 0, -11, h * 0.3, 0, h * 0.42, 11, h * 0.3, 8, 0], k.light);
+      G.line(ctx, [-6, 6, 6, 10], k.dark, 1.5);
+      ctx.restore();
+    }
+    G.line(ctx, [-w * 0.3, -h * 0.08, -w * 0.1, h * 0.1, w * 0.12, -h * 0.02, w * 0.3, h * 0.12], k.dark, 1.4);
+    for (var m = 0; m < 4; m++) G.poly(ctx, [-w * 0.24 + m * w * 0.15, -h * 0.34, -w * 0.2 + m * w * 0.15, -h * 0.42, -w * 0.16 + m * w * 0.15, -h * 0.34], '#5a8a4a');
+    G.glow(ctx, 0, -h * 0.04, 20, k.eye, 0.35 + Math.sin(k.t * 3) * 0.12);
+    G.circle(ctx, 0, -h * 0.04, 5, k.eye);
+    eye(ctx, -w * 0.09, -h * 0.46, 3, 2, k.eye); eye(ctx, w * 0.09, -h * 0.46, 3, 2, k.eye);
+  };
+  BODY.medusa = function (ctx, b, w, h, k) {
+    var i, pulse = Math.sin(k.t * 2.4);
+    for (i = -3; i <= 3; i++) {
+      var sw = Math.sin(k.t * 3 + i) * 6;
+      G.line(ctx, [i * w * 0.1, h * 0.05, i * w * 0.1 + sw, h * 0.3, i * w * 0.13 - sw, h * 0.52], 'rgba(150,200,255,0.75)', 2.6 - Math.abs(i) * 0.3);
+    }
+    ctx.fillStyle = k.main;
+    ctx.beginPath(); ctx.ellipse(0, -h * 0.05, w * 0.46, h * (0.34 + pulse * 0.03), 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    G.ellipse(ctx, 0, -h * 0.03, w * 0.46, h * 0.07, k.light);
+    for (i = 0; i < 6; i++) G.circle(ctx, -w * 0.3 + i * w * 0.12, -h * 0.18 + Math.sin(i + k.t) * 3, 2.2, 'rgba(240,250,255,0.7)');
+    G.glow(ctx, 0, -h * 0.12, w * 0.5, k.eye, 0.28);
+    eye(ctx, -w * 0.1, -h * 0.1, 3, 3.4, k.eye); eye(ctx, w * 0.1, -h * 0.1, 3, 3.4, k.eye);
+    G.ring(ctx, 0, -h * 0.05, w * 0.58 + pulse * 3, 'rgba(160,220,255,0.3)', 1.4);
+  };
+  BODY.salamandra = function (ctx, b, w, h, k) {
+    var run = b.attack === 'charge' || b.attack === 'leap';
+    var st = Math.sin(k.t * (run ? 18 : 6)) * 4;
+    G.line(ctx, [-w * 0.22, h * 0.2, -w * 0.28 + st, h * 0.5], k.dark, 7); G.line(ctx, [w * 0.22, h * 0.2, w * 0.28 - st, h * 0.5], k.dark, 7);
+    G.line(ctx, [-w * 0.4, 0, -w * 0.62, h * 0.12 + Math.sin(k.t * 4) * 4, -w * 0.78, -h * 0.1], k.main, 9);
+    G.poly(ctx, [-w * 0.42, h * 0.26, -w * 0.4, -h * 0.12, w * 0.3, -h * 0.16, w * 0.4, h * 0.24, 0, h * 0.32], k.main);
+    for (var i = -3; i <= 3; i++) G.poly(ctx, [i * w * 0.1 - 4, -h * 0.14, i * w * 0.1, -h * 0.34 - Math.abs(Math.sin(k.t * 6 + i)) * 7, i * w * 0.1 + 4, -h * 0.14], '#ff9a3a');
+    G.ellipse(ctx, w * 0.44, -h * 0.04, w * 0.2, h * 0.2, k.light);
+    G.poly(ctx, [w * 0.52, h * 0.02, w * 0.66, h * 0.08, w * 0.5, h * 0.14], k.dark);
+    eye(ctx, w * 0.46, -h * 0.1, 3, 2.4, k.eye);
+    G.glow(ctx, -w * 0.5, h * 0.05, 22, '#ff7a30', run ? 0.6 : 0.3);
+  };
+  BODY.harpia = function (ctx, b, w, h, k) {
+    var flap = Math.sin(k.t * 8);
+    for (var s2 = -1; s2 <= 1; s2 += 2) {
+      G.poly(ctx, [s2 * w * 0.12, -h * 0.1, s2 * w * 0.5, -h * 0.6 - flap * 10, s2 * w * 0.95, -h * 0.2 - flap * 14, s2 * w * 0.75, h * 0.02 - flap * 8, s2 * w * 0.6, h * 0.14, s2 * w * 0.34, h * 0.06], k.main);
+      G.line(ctx, [s2 * w * 0.12, -h * 0.1, s2 * w * 0.5, -h * 0.6 - flap * 10, s2 * w * 0.95, -h * 0.2 - flap * 14], k.light, 2);
+      for (var f = 0; f < 4; f++) G.line(ctx, [s2 * w * (0.3 + f * 0.13), -h * 0.12 - flap * (3 + f * 3), s2 * w * (0.42 + f * 0.13), h * 0.08 - flap * f], k.dark, 1.2);
+    }
+    G.poly(ctx, [-w * 0.18, -h * 0.1, 0, h * 0.5, w * 0.18, -h * 0.1, 0, -h * 0.3], k.dark);
+    G.poly(ctx, [-w * 0.12, 0, -w * 0.18, h * 0.4, -w * 0.06, h * 0.3], k.light); G.poly(ctx, [w * 0.12, 0, w * 0.18, h * 0.4, w * 0.06, h * 0.3], k.light);
+    G.circle(ctx, 0, -h * 0.32, w * 0.15, k.light);
+    G.poly(ctx, [-w * 0.1, -h * 0.4, -w * 0.3, -h * 0.62, w * 0.0, -h * 0.5], k.main); G.poly(ctx, [w * 0.1, -h * 0.4, w * 0.3, -h * 0.62, 0, -h * 0.5], k.main);
+    G.poly(ctx, [0, -h * 0.3, w * 0.14, -h * 0.24, 0, -h * 0.2], '#e0b661');
+    eye(ctx, -w * 0.05, -h * 0.34, 2.6, 2.4, k.eye); eye(ctx, w * 0.07, -h * 0.34, 2.6, 2.4, k.eye);
+    G.glow(ctx, 0, -h * 0.1, w * 0.6, k.eye, 0.15);
+  };
+  BODY.senisa = function (ctx, b, w, h, k) {
+    var i, sway = Math.sin(k.t * 1.6) * 3, ph = b.phase || 1;
+    // Hilos de ensueño alrededor: cuantas más fases, más hilos sueltos.
+    for (i = 0; i < 6 + ph * 3; i++) {
+      var a = i * TAU / (6 + ph * 3) + k.t * 0.6;
+      G.line(ctx, [Math.cos(a) * w * 0.3, Math.sin(a) * h * 0.2, Math.cos(a) * w * 0.9, Math.sin(a) * h * 0.55 + Math.sin(k.t * 2 + i) * 6], 'rgba(255,233,168,' + (0.3 + ph * 0.1) + ')', 1.2);
+    }
+    G.glow(ctx, 0, -h * 0.1, w * 1.1, ph >= 3 ? '#ffffff' : k.eye, 0.22 + ph * 0.06);
+    G.poly(ctx, [-w * 0.34, h * 0.5 + Math.sin(k.t * 3) * 2, -w * 0.2, -h * 0.08, w * 0.2, -h * 0.08, w * 0.34, h * 0.5 + Math.cos(k.t * 3) * 2, 0, h * 0.4], ph >= 3 ? '#f4efe4' : k.main);
+    G.poly(ctx, [-w * 0.22, h * 0.46, -w * 0.12, h * 0.02, w * 0.12, h * 0.02, w * 0.22, h * 0.46], k.dark);
+    G.line(ctx, [0, -h * 0.04, 0, h * 0.44], k.eye, 1.4);
+    G.circle(ctx, sway * 0.4, -h * 0.28, w * 0.17, '#f0e2cc');
+    ctx.fillStyle = ph >= 2 ? '#5a3a6a' : '#3a2a4a';
+    ctx.beginPath(); ctx.ellipse(sway * 0.4, -h * 0.33, w * 0.19, h * 0.12, 0, Math.PI, 0); ctx.fill();
+    G.poly(ctx, [-w * 0.18, -h * 0.34, -w * 0.3, -h * 0.1 + sway, -w * 0.14, -h * 0.2], '#3a2a4a');
+    G.poly(ctx, [w * 0.18, -h * 0.34, w * 0.3, -h * 0.1 - sway, w * 0.14, -h * 0.2], '#3a2a4a');
+    eye(ctx, -w * 0.06 + sway * 0.4, -h * 0.28, 2.2, 2.6, ph >= 3 ? '#ffffff' : k.eye); eye(ctx, w * 0.07 + sway * 0.4, -h * 0.28, 2.2, 2.6, ph >= 3 ? '#ffffff' : k.eye);
+    // La aguja de hueso.
+    ctx.save(); ctx.translate(w * 0.3, -h * 0.02); ctx.rotate(-0.9 + Math.sin(k.t * 2) * 0.15 + (b.attack ? 0.7 : 0));
+    G.line(ctx, [0, 0, w * 0.55, 0], '#f4ead0', 2.6); G.circle(ctx, 0, 0, 2.4, '#ffe9a8');
+    G.line(ctx, [w * 0.55, 0, w * 0.7, 0], '#fffbe8', 1);
+    ctx.restore();
+    if (ph >= 2) G.ring(ctx, 0, -h * 0.1, w * 0.62 + Math.sin(k.t * 3) * 3, 'rgba(255,233,168,0.4)', 1.6);
+    if (ph >= 3) { G.ring(ctx, 0, -h * 0.1, w * 0.85 + Math.sin(k.t * 4) * 4, 'rgba(255,255,255,0.5)', 1.6); }
+  };
+
   // Detalles propios para los jefes que comparten silueta.
   var EXTRA = {
     carcelero: function (ctx, b, w, h, k) {
@@ -11039,7 +11905,7 @@ body.touch.keyboard #touch { display: none; }
       main: flash ? '#ffffff' : style.color,
       light: flash ? '#ffffff' : SC.mix(style.color, '#ffffff', 0.26),
       dark: flash ? '#e8e4da' : SC.mix(style.color, '#000000', 0.42),
-      eye: this.phase >= 2 ? '#ff7a70' : style.eye
+      eye: this.phase >= 2 && this.kind !== 'senisa' ? '#ff7a70' : style.eye
     };
     var look = LOOK[this.kind] || 'knight';
     var intro = SC.clamp(1 - this.intro / 1.1, 0, 1);
@@ -12092,6 +12958,11 @@ body.touch.keyboard #touch { display: none; }
 
     storyUnlocked: function (game, req) {
       if (!req) return true;
+      if (req.indexOf('bosses:') === 0) {
+        var need = req.slice(7).split(',');
+        for (var q = 0; q < need.length; q++) if (!game.save.defeated[need[q]]) return false;
+        return true;
+      }
       if (req.indexOf('boss') === 0) return !!game.save.defeated[req.slice(4).toLowerCase()];
       return !!game.player.abilities[req];
     },
@@ -12332,8 +13203,8 @@ body.touch.keyboard #touch { display: none; }
     drawShop: function (ctx, game) {
       ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, SC.VIEW_W, SC.VIEW_H);
       UI.panel(ctx, 150, 70, 660, 400, 0.95, SC.PAL.gold);
-      UI.text(ctx, 'MORA, LA RECOLECTORA', SC.VIEW_W / 2, 108, 22, SC.PAL.gold, 'center', true);
-      UI.text(ctx, '"Todo tiene un precio, hasta el descanso."', SC.VIEW_W / 2, 138, 13, SC.PAL.ash, 'center');
+      UI.text(ctx, game.shopTitle || 'MORA, LA RECOLECTORA', SC.VIEW_W / 2, 108, 22, SC.PAL.gold, 'center', true);
+      UI.text(ctx, game.shopQuote || '"Todo tiene un precio, hasta el descanso."', SC.VIEW_W / 2, 138, 13, SC.PAL.ash, 'center');
       var items = game.shopVisible();
       for (var i = 0; i < items.length; i++) {
         var it = items[i];
@@ -12374,12 +13245,12 @@ body.touch.keyboard #touch { display: none; }
         '',
         'ENTER — volver al título'
       ] : game.endingDawn ? [
-        'El sol prestado se apaga.',
-        'No era un amanecer: era todo lo que recordabas brillando a la vez.',
-        'La semilla gris florece en nombres que ya no duelen.',
-        'Despiertas con las manos llenas de ceniza y algo parecido a luz.',
+        'Senisa suelta la aguja. El hilo se deshace sin ruido.',
+        'Cada nombre cosido se vuelve luz y sale del sueño, uno a uno.',
+        'El reino duerme por fin, sin miedo. Ella sonríe: recuerda su nombre.',
+        'Tú llevas todos los nombres. Con ellos, empieza otro camino.',
         '',
-        'SUEÑO DE CENIZA · EL ALBA QUE SE QUEDA',
+        'SUEÑO DE CENIZA · DESPERTAR CON TODOS',
         'Tiempo: ' + SC.formatTime(game.save.playTime) + '   ·   Geo: ' + game.player.geo,
         'Gracias por cargar con todo.',
         '',
@@ -13495,18 +14366,19 @@ body.touch.keyboard #touch { display: none; }
     var arch = b.def || SC.BOSS_ARCHETYPES[b.kind];
     if (arch && arch.lore && this.save.loreFound) this.save.loreFound[arch.lore] = true;
     var reward = arch && arch.reward;
+    if (arch && arch.geo) { this.player.geo += arch.geo; }
     var gotWeapon = reward && this.player.ownWeapon(reward);
     var gotSpell = arch && arch.spell && this.player.ownSpell(arch.spell);
-    if (b.kind === 'vacio' || b.kind === 'nihil' || b.kind === 'alba6' || b.kind === 'durmiente') {
+    if (b.kind === 'vacio' || b.kind === 'nihil' || b.kind === 'senisa' || b.kind === 'durmiente') {
       this.mode = 'ending';
       this.endingT = 0;
-      this.endingFinal = b.kind === 'nihil' || b.kind === 'alba6';
-      this.endingDawn = b.kind === 'alba6';
+      this.endingFinal = b.kind === 'nihil' || b.kind === 'senisa';
+      this.endingDawn = b.kind === 'senisa';
       this.endingNightmare = b.kind === 'durmiente';
       this.audio.stopMusic();
       this.audio.play('victory');
     } else {
-      var msg = b.kind === 'guardian' ? 'El guardián ha caído. El paso está abierto.' :
+      var msg = b.kind === 'alba6' ? 'El sol mentiroso se rompe. Una grieta se abre hacia las Tierras de Senisa.' : b.kind === 'guardian' ? 'El guardián ha caído. El paso está abierto.' :
         b.kind === 'warden' ? 'El velador ha caído. El trono se abre.' :
         arch ? arch.name + ' ha caído.' : 'El jefe ha caído.';
       if (gotWeapon) msg += ' Arma obtenida: ' + SC.weaponById[reward].name + '.';
@@ -13533,7 +14405,7 @@ body.touch.keyboard #touch { display: none; }
       p.maxHealth += 1; p.health = p.healthCap();
       this.save.maxHealth = p.maxHealth;
       this.audio.play('chime');
-      var newMask = SC.Masks ? SC.Masks.unlockNext(this, this.room.zone) : null;
+      var newMask = SC.Masks ? SC.Masks.unlockNext(this, this.room.zone, pk.mask) : null;
       if (newMask) {
         this.audio.play('unlock');
         this.burst(p.x + 11, p.y + 10, newMask.accent, 24, 170);
@@ -13580,6 +14452,11 @@ body.touch.keyboard #touch { display: none; }
 
   Game.prototype.canPass = function (exit) {
     if (!exit.requires) return true;
+    if (exit.requires.indexOf('bosses:') === 0) {
+      var need = exit.requires.slice(7).split(',');
+      for (var q = 0; q < need.length; q++) if (!this.save.defeated[need[q]]) return false;
+      return true;
+    }
     if (exit.requires.indexOf('boss:') === 0) return !!this.save.defeated[exit.requires.slice(5)];
     if (exit.requires.indexOf('boss') === 0) return !!this.save.defeated[exit.requires.slice(4).toLowerCase()];
     return !!this.player.abilities[exit.requires];
@@ -13704,7 +14581,8 @@ body.touch.keyboard #touch { display: none; }
     }
     for (i = 0; i < this.room.secrets.length; i++) {
       var sec = this.room.secrets[i];
-      if (SC.dist(p.x + 11, p.y + 18, sec.x + 8, sec.y + 8) < 74) {
+      if (SC.dist(p.x + 11, p.y + 18, sec.x + 8, sec.y + 8) < (SC.Masks ? SC.Masks.secretRange(p) : 74)) {
+        if (sec.requires && !this.canPass(sec)) { this.prompt = sec.lock || 'Aún no puedes pasar.'; return; }
         this.prompt = 'E — ' + sec.text;
         this.promptAction = { type: 'secret', index: i };
         return;
@@ -13721,7 +14599,7 @@ body.touch.keyboard #touch { display: none; }
     for (i = 0; i < this.room.npcs.length; i++) {
       var n = this.room.npcs[i];
       if (SC.dist(p.x + 11, p.y + 18, n.x + 12, n.y + 6) < 68) {
-        this.prompt = 'E — hablar con Mora';
+        this.prompt = 'E — hablar con ' + (n.name || 'Mora');
         this.promptAction = { type: 'shop', index: i };
         return;
       }
@@ -13751,14 +14629,30 @@ body.touch.keyboard #touch { display: none; }
       this.toastMessage('Un pasaje se abre.', 2);
       this.enterRoom(sec.to, sec.spawn, false);
     } else if (a.type === 'shop') {
-      this.buildShop();
+      var npc = this.room.npcs[a.index];
+      if (npc.type === 'charla') {
+        var lines = npc.lines || ['...'];
+        npc.lineIdx = ((npc.lineIdx || 0) + 1) % lines.length;
+        this.dialog = { text: npc.name + ': «' + lines[npc.lineIdx] + '»', t: 0 };
+        this.player.inDialog = true;
+        if (npc.lore && this.save.loreFound && SC.LORE[npc.lore] && !this.save.loreFound[npc.lore]) {
+          this.save.loreFound[npc.lore] = true;
+          this.toastMessage('Nuevo recuerdo en el códice: ' + SC.LORE[npc.lore].title, 3);
+        }
+        return;
+      }
+      this.buildShop(npc);
       this.mode = 'shop';
       this.ui.shopIndex = 0;
     }
   };
 
-  Game.prototype.buildShop = function () {
+  Game.prototype.buildShop = function (npc) {
     var p = this.player;
+    var SETS = { a: { base: ['mask', 'longnail', 'swift'], mod: 0 }, b: { base: ['nail', 'soul', 'heart'], mod: 1 }, c: { base: ['mask', 'soul', 'heart', 'nail'], mod: 2 } };
+    var cat = npc && SETS[npc.shop];
+    this.shopTitle = npc && npc.name ? npc.name.toUpperCase() + (npc.title ? ', ' + npc.title.toUpperCase() : '') : null;
+    this.shopQuote = npc && npc.quote ? '"' + npc.quote + '"' : null;
     var items = [
       { id: 'mask', name: 'Máscara de repuesto', price: 150, desc: 'Aumenta tu salud máxima en una máscara.' },
       { id: 'nail', name: 'Piedra de afilar', price: 200, desc: 'Aumenta el daño de tu uña.' },
@@ -13769,7 +14663,7 @@ body.touch.keyboard #touch { display: none; }
     ];
     for (var wi = 0; wi < SC.WEAPONS.length; wi++) {
       var wp = SC.WEAPONS[wi];
-      if (wp.price > 0 && p.ownedWeapons.indexOf(wp.id) < 0) {
+      if (wp.price > 0 && p.ownedWeapons.indexOf(wp.id) < 0 && (!cat || wi % 3 === cat.mod)) {
         items.push({ id: 'weapon:' + wp.id, name: wp.name, price: wp.price, desc: wp.desc, cls: wp.cls });
       }
     }
@@ -13779,10 +14673,11 @@ body.touch.keyboard #touch { display: none; }
     };
     for (var spi = 0; spi < SC.SPELLS.length; spi++) {
       var sp = SC.SPELLS[spi];
-      if (spellPrices[sp.id] && p.ownedSpells.indexOf(sp.id) < 0) {
+      if (spellPrices[sp.id] && p.ownedSpells.indexOf(sp.id) < 0 && (!cat || spi % 3 === cat.mod)) {
         items.push({ id: 'spell:' + sp.id, name: sp.name, price: spellPrices[sp.id], desc: sp.desc, cls: sp.cls });
       }
     }
+    if (cat) items = items.filter(function (it) { return it.id.indexOf(':') >= 0 || cat.base.indexOf(it.id) >= 0; });
     this.shopItems = items.filter(function (it) { return !this.save.shopBought[it.id]; }, this);
     if (!this.shopItems.length) this.shopItems = [{ id: 'none', name: 'Nada más en el estante', price: 0, desc: 'Mora se encoge de hombros.' }];
     this.shopPage = 0;
@@ -14706,7 +15601,19 @@ body.touch.keyboard #touch { display: none; }
     { id: 'carmesi', name: 'Máscara Carmesí', theme: 'Sangre y colmillos', kind: 'ATAQUE', color: '#a02034', accent: '#ff6a78', eye: '#ffd0d4',
       ability: 'Furia herida', desc: 'Con 2 máscaras de vida o menos haces +1 de daño y ganas más alma.' },
     { id: 'vela', name: 'Máscara de la Última Vela', theme: 'Cera y lágrimas', kind: 'AVANCE', color: '#f1e6c8', accent: '#ffb347', eye: '#fff0c0',
-      ability: 'Una segunda llama', desc: 'Una vez por sala sobrevives a un golpe mortal y la luz aturde a los enemigos.' }
+      ability: 'Una segunda llama', desc: 'Una vez por sala sobrevives a un golpe mortal y la luz aturde a los enemigos.' },
+    { id: 'cantera', name: 'Máscara de la Cantera', theme: 'Roca y musgo', kind: 'ATAQUE', color: '#8a7a5a', accent: '#c8b070', eye: '#ffe8a0',
+      ability: 'Temblor', desc: 'Cada cuarto golpe parte el suelo: dos ondas de roca avanzan a ras de tierra y atraviesan a los enemigos.' },
+    { id: 'nube', name: 'Máscara de Nube', theme: 'Cielo y tormenta suave', kind: 'AVANCE', color: '#e8f0ff', accent: '#9ac8f0', eye: '#ffffff',
+      ability: 'Salto de nube', desc: 'Un tercer salto en el aire. Llega a las plataformas que el doble salto deja a medias.' },
+    { id: 'perla', name: 'Máscara de Perla', theme: 'Mar y nácar', kind: 'AVANCE', color: '#3a7aa8', accent: '#f0e8ff', eye: '#e8ffff',
+      ability: 'Imán de perlas', desc: 'Atrae el geo cercano y repone alma poco a poco. Nada se te escapa.' },
+    { id: 'magma', name: 'Máscara de Magma', theme: 'Lava y fragua', kind: 'AVANCE', color: '#5a2018', accent: '#ff6a2a', eye: '#ffe080',
+      ability: 'Pie de lava', desc: 'Caminas sobre pinchos y fuego sin dañarte, y tu esprint deja un rastro de llamas que quema.' },
+    { id: 'cartografo', name: 'Máscara del Cartógrafo', theme: 'Mapa y brújula', kind: 'AVANCE', color: '#c8a468', accent: '#6ad0c0', eye: '#ffffff',
+      ability: 'Ojo de brújula', desc: 'Los pasajes ocultos brillan a lo lejos y puedes abrirlos desde más lejos. Nada se te esconde.' },
+    { id: 'senisa', name: 'Máscara de Senisa', theme: 'Hilo y aguja', kind: 'ATAQUE', color: '#f4ecd8', accent: '#ffe9a8', eye: '#ffffff',
+      ability: 'Nombres cosidos', desc: '+1 de daño, esprint y parry más rápidos, y cada doce enemigos derrotados te devuelven una máscara de vida.' }
   ];
   var BY_ID = {};
   MASKS.forEach(function (m) { BY_ID[m.id] = m; });
@@ -14832,6 +15739,53 @@ body.touch.keyboard #touch { display: none; }
         G.glow(ctx, 3.6, -8.4, 7 + fl, a, 0.85);
         pts(ctx, [2.8, -7, 3.6, -10.4 - fl, 4.4, -7], a); pts(ctx, [3.2, -7, 3.6, -9, 4, -7], '#fff6d0');
         break;
+      case 'cantera':
+        pts(ctx, [0.2, -4, -1, -9, 2.6, -5.4], '#7a6a4a'); pts(ctx, [3.6, -4.8, 4.6, -10.4, 6.2, -4.6], '#9a8a62'); pts(ctx, [6.4, -4, 9.6, -8, 8.4, -2.8], '#7a6a4a');
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#3a3020', 0.7);
+        G.line(ctx, [1, -3.4, 3, -1, 2.4, 1.8], '#3a3020', 0.6); G.line(ctx, [6.2, -3, 5.6, -0.2], '#3a3020', 0.6);
+        pts(ctx, [0.4, -3, 2.6, -3.6, 3.6, -2.4, 1, -2], '#5a8a4a'); pts(ctx, [5.6, 2.8, 7.4, 2.2, 7, 3.6], '#5a8a4a');
+        pts(ctx, [1, 0.4, 3.2, 0, 3.2, 1.6, 1.2, 1.8], e); pts(ctx, [4.8, 0, 7.2, 0.4, 6.8, 1.8, 5, 1.8], e);
+        G.glow(ctx, 3.8, 0.8, 6, a, 0.35);
+        break;
+      case 'nube':
+        G.circle(ctx, -0.6, -4, 2.8, '#ffffff'); G.circle(ctx, 2.6, -6.4, 3.4, '#ffffff'); G.circle(ctx, 6.4, -5.4, 3, '#f4f8ff'); G.circle(ctx, 9, -3, 2.2, '#ffffff');
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#8aa8cc', 0.7);
+        pts(ctx, [3.8, -3.4, 2.4, -0.4, 3.8, -0.4, 3, 2.8, 5.4, -1.2, 4.2, -1.2], '#fff6a0');
+        pts(ctx, [1, 0.8, 3, 0.4, 3, 1.8, 1.2, 2], e); pts(ctx, [5.2, 0.4, 7.2, 0.6, 6.8, 1.8, 5.4, 1.9], e);
+        G.glow(ctx, 4, -1, 7, a, 0.4 + fl * 0.05);
+        break;
+      case 'perla':
+        pts(ctx, [-1, -3, -6, -7, -3, -2, -7.4, 0, -1.6, 0.4], '#9ad8e8');
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#1c4a6a', 0.7);
+        for (i = 0; i < 5; i++) { G.circle(ctx, 0.8 + i * 1.8, -3.8 + Math.abs(i - 2) * 0.5, 0.9, '#ffffff'); G.circle(ctx, 0.6 + i * 1.8, -4, 0.3, a); }
+        G.ring(ctx, 4, 2.4, 2.4, 'rgba(255,255,255,0.6)', 0.5, 3.5, 6);
+        pts(ctx, [1, 0.4, 3.2, 0, 3.2, 1.6, 1.2, 1.8], e); pts(ctx, [4.8, 0, 7, 0.2, 6.8, 1.6, 5, 1.7], e);
+        G.glow(ctx, 3.8, 0.8, 6, '#bff4ff', 0.5);
+        break;
+      case 'magma':
+        for (i = 0; i < 4; i++) pts(ctx, [i * 2.4 - 0.4, -4, i * 2.4 + 0.6, -7.4 - Math.abs(Math.sin(t * 7 + i)) * 2.4, i * 2.4 + 1.6, -4], i % 2 ? '#ffb347' : a);
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#240808', 0.7);
+        G.line(ctx, [0.4, -2.6, 2.6, -0.6, 4.2, -3, 7.2, -1], a, 0.7); G.line(ctx, [2.6, 3, 4.4, 1.6, 6.8, 2.8], a, 0.6);
+        pts(ctx, [1, 0.6, 3.2, 0, 3.2, 1.6, 1.2, 1.8], e); pts(ctx, [4.8, 0, 7.2, 0.4, 6.8, 1.8, 5, 1.8], e);
+        G.glow(ctx, 3.8, 0.4, 8, a, 0.55 + fl * 0.1);
+        break;
+      case 'cartografo':
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#6a5428', 0.7);
+        G.line(ctx, [0.6, -2.4, 7.6, -2.4], '#8a6a38', 0.4); G.line(ctx, [0.8, 2.4, 7, 2.4], '#8a6a38', 0.4);
+        G.ring(ctx, 3.8, -2.4, 2.6, '#6a5428', 0.5);
+        pts(ctx, [3.8, -5.6, 4.4, -2.4, 3.8, 0.8, 3.2, -2.4], a); pts(ctx, [1.2, -2.4, 3.8, -3, 6.4, -2.4, 3.8, -1.8], '#f0e8c8');
+        G.circle(ctx, 3.8, -2.4, 0.7, e);
+        pts(ctx, [1, 1.2, 3, 0.8, 3, 2, 1.2, 2.2], e); pts(ctx, [5, 0.8, 7, 1, 6.8, 2.2, 5, 2.2], e);
+        G.glow(ctx, 3.8, -2.4, 6, a, 0.5 + fl * 0.08);
+        break;
+      case 'senisa':
+        G.ring(ctx, 3.6, -6.6, 5.6, 'rgba(255,233,168,0.6)', 0.6, 3.6, 5.8);
+        pts(ctx, SHELL, c); outline(ctx, SHELL, '#b8a06a', 0.7);
+        G.line(ctx, [-0.6, -3.6, 8.2, 2.8], '#fffbe8', 0.9); G.circle(ctx, -0.6, -3.6, 0.8, a);
+        for (i = 0; i < 4; i++) G.line(ctx, [8.2 - i * 0.2, 2.8, 9 + i * 0.6, 5 + i * 1.6 + Math.sin(t * 3 + i) * 0.5], a, 0.4);
+        pts(ctx, [1, 0.6, 3, 0.2, 3, 1.6, 1.2, 1.8], e); pts(ctx, [4.8, 0.2, 7, 0.4, 6.8, 1.8, 5, 1.8], e);
+        G.glow(ctx, 3.8, 0, 8, '#fff6d0', 0.5 + fl * 0.1);
+        break;
     }
     ctx.restore();
   }
@@ -14881,8 +15835,8 @@ body.touch.keyboard #touch { display: none; }
     aura: aura,
 
     // Qué máscara toca al recoger una: la temática de la zona, o la primera que falte.
-    unlockNext: function (game, zone) {
-      var p = game.player, i, id = ZONE_MASK[zone];
+    unlockNext: function (game, zone, forced) {
+      var p = game.player, i, id = forced && BY_ID[forced] ? forced : ZONE_MASK[zone];
       if (!id || p.ownedMasks.indexOf(id) >= 0) {
         id = null;
         for (i = 0; i < MASKS.length; i++) if (p.ownedMasks.indexOf(MASKS[i].id) < 0) { id = MASKS[i].id; break; }
@@ -14912,6 +15866,18 @@ body.touch.keyboard #touch { display: none; }
 
     // ---------- Habilidades ----------
     onSwing: function (p, game) {
+      if (has(p, 'cantera') && p.attackKind === 'side') {
+        p.maskCount = (p.maskCount || 0) + 1;
+        if (p.maskCount % 4 === 0) {
+          for (var q = -1; q <= 1; q += 2) {
+            game.spawnProjectile({ x: p.x + p.w / 2 + q * 14 - 11, y: p.y + p.h - 22, vx: q * 330, vy: 0, dmg: 2 + p.nail - 1, type: 'shock',
+              owner: 'player', life: 0.7, w: 22, h: 22, pierce: 5, color: '#c8b070', gravity: 0 });
+          }
+          game.burst(p.x + p.w / 2, p.y + p.h, '#c8b070', 14, 140);
+          game.shake(3);
+          SC.Audio.play('hit');
+        }
+      }
       if (has(p, 'alba') && p.attackKind === 'side') {
         p.maskCount = (p.maskCount || 0) + 1;
         if (p.maskCount % 3 === 0) {
@@ -14925,6 +15891,15 @@ body.touch.keyboard #touch { display: none; }
       }
     },
     onKill: function (game, e, p) {
+      if (has(p, 'senisa')) {
+        p.maskCount = (p.maskCount || 0) + 1;
+        if (p.maskCount % 12 === 0 && p.health < p.healthCap()) {
+          p.heal(1);
+          game.burst(p.x + p.w / 2, p.y + 10, '#ffe9a8', 16, 120);
+          game.toastMessage('Un nombre cosido te devuelve una máscara', 1.8);
+          SC.Audio.play('chime');
+        }
+      }
       if (has(p, 'ascua') && !e.maskBlast) {
         game.burst(e.x + e.w / 2, e.y + e.h / 2, '#ff9a4a', 22, 190);
         game.burst(e.x + e.w / 2, e.y + e.h / 2, '#ffd070', 10, 110);
@@ -14939,6 +15914,13 @@ body.touch.keyboard #touch { display: none; }
       }
     },
     onDash: function (p, game) {
+      if (has(p, 'magma')) {
+        for (var mq = 0; mq < 5; mq++) {
+          game.spawnProjectile({ x: p.x + p.w / 2 - p.dashDir * mq * 14 - 7, y: p.y + p.h - 14, vx: 0, vy: 0, gravity: 0, dmg: 2,
+            type: 'fire', owner: 'player', life: 0.9 - mq * 0.05, w: 14, h: 14, pierce: 9 });
+        }
+        game.burst(p.x + p.w / 2, p.y + p.h, '#ff6a2a', 12, 150);
+      }
       if (has(p, 'escarcha')) {
         var cx = p.x + p.w / 2, cy = p.y + p.h / 2, hit = 0;
         for (var i = 0; i < game.enemies.length; i++) {
@@ -14953,9 +15935,9 @@ body.touch.keyboard #touch { display: none; }
       }
     },
     swingMult: function (p) { return has(p, 'tormenta') ? 0.72 : 1; },
-    dashCdMult: function (p) { return has(p, 'marea') ? 0.4 : 1; },
+    dashCdMult: function (p) { return has(p, 'marea') ? 0.4 : has(p, 'senisa') ? 0.7 : 1; },
     dashInvuln: function (p) { return has(p, 'sombra') ? 0.5 : 0; },
-    parryCdMult: function (p) { return has(p, 'hierro') ? 0.4 : 1; },
+    parryCdMult: function (p) { return has(p, 'hierro') ? 0.4 : has(p, 'senisa') ? 0.7 : 1; },
     parryExtra: function (p) { return has(p, 'hierro') ? 0.12 : 0; },
     soulMult: function (p) {
       var m = 1;
@@ -14964,8 +15946,10 @@ body.touch.keyboard #touch { display: none; }
       return m;
     },
     spellCost: function (p, cost) { return has(p, 'eco') ? Math.max(1, Math.round(cost * 0.6)) : cost; },
-    dmgBonus: function (p) { return has(p, 'carmesi') && p.health <= 2 ? 1 : 0; },
-    ignoresHazard: function (p, room) { return has(p, 'raiz') && !room.element; },
+    dmgBonus: function (p) { return (has(p, 'carmesi') && p.health <= 2 ? 1 : 0) + (has(p, 'senisa') ? 1 : 0); },
+    extraJumps: function (p) { return has(p, 'nube') ? 1 : 0; },
+    secretRange: function (p) { return has(p, 'cartografo') ? 170 : 74; },
+    ignoresHazard: function (p, room) { return has(p, 'magma') || (has(p, 'raiz') && !room.element); },
     gliding: function (p, input) {
       return has(p, 'viento') && !p.onGround && p.vy > 40 && !p.wallSlide && input.isDown('jump') && p.dashT <= 0;
     },
@@ -14990,6 +15974,22 @@ body.touch.keyboard #touch { display: none; }
       if (p.maskCandleT > 0) p.maskCandleT -= dt;
       if (p.maskFrostT > 0) p.maskFrostT -= dt;
       p.maskGlide = Masks.gliding(p, input);
+      if (has(p, 'perla')) {
+        p.soul = Math.min(p.maxSoul, p.soul + dt * 1.4);
+        for (var pi = 0; pi < game.pickups.length; pi++) {
+          var pk = game.pickups[pi];
+          if (pk.dead || pk.type !== 'geo') continue;
+          var pdx = p.x + p.w / 2 - pk.x, pdy = p.y + p.h / 2 - pk.y, pd = Math.hypot(pdx, pdy);
+          if (pd < 240 && pd > 4) { pk.x += pdx / pd * 260 * dt; pk.y += pdy / pd * 260 * dt; }
+        }
+      }
+      if (has(p, 'cartografo') && game.room.secrets.length && Math.random() < dt * 6) {
+        var sc = game.room.secrets[0];
+        for (var si = 0; si < game.room.secrets.length; si++) {
+          sc = game.room.secrets[si];
+          if (SC.dist(p.x, p.y, sc.x, sc.y) < 420) game.burst(sc.x + 8 + SC.rand(-10, 10), sc.y + SC.rand(-8, 20), '#6ad0c0', 1, 30);
+        }
+      }
       if (p.maskGlide && Math.random() < dt * 10) game.burst(p.x + p.w / 2, p.y - 4, '#dff5ea', 1, 40);
     },
 
@@ -15017,10 +16017,10 @@ body.touch.keyboard #touch { display: none; }
       for (var i = 0; i < rows; i++) {
         var m = i === 0 ? null : MASKS[i - 1];
         var owned = !m || p.ownedMasks.indexOf(m.id) >= 0;
-        var yy = cy + 44 + i * 22;
+        var yy = cy + 44 + i * (MASKS.length > 14 ? 17 : 22);
         var worn = m ? p.mask === m.id : !p.mask;
-        if (i === sel) { ctx.fillStyle = SC.shade(m ? m.accent : SC.PAL.pale, 0.16); ctx.fillRect(cx - 8, yy - 11, 330, 21); }
-        if (m && owned) drawMask(ctx, m.id, cx + 10, yy, t, 1.4);
+        if (i === sel) { ctx.fillStyle = SC.shade(m ? m.accent : SC.PAL.pale, 0.16); ctx.fillRect(cx - 8, yy - 9, 330, MASKS.length > 14 ? 17 : 21); }
+        if (m && owned) drawMask(ctx, m.id, cx + 10, yy, t, MASKS.length > 14 ? 1.15 : 1.4);
         else if (m) G.circle(ctx, cx + 10, yy, 4, '#2a2f38');
         UI.text(ctx, (worn ? '◆ ' : '') + (m ? (owned ? m.name : '???') : 'Sin máscara'), cx + 32, yy + 4, 12,
           i === sel ? (m ? m.accent : SC.PAL.pale) : worn ? SC.PAL.pale : owned ? SC.PAL.bone : '#565c66', 'left', i === sel || worn);
@@ -15056,6 +16056,735 @@ body.touch.keyboard #touch { display: none; }
 
   SC.Masks = Masks;
   SC.MASKS = MASKS;
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
+
+</script>
+<script>
+// Lore unificado. Todo el reino es el sueño de Senisa, la Reina Costurera.
+// Este archivo reescribe los textos antiguos para que cuenten una sola historia y añade los del Acto V.
+(function (SC) {
+  'use strict';
+
+  // --- Texto de los fragmentos ya existentes (se conserva el título y el capítulo). ---
+  var REWRITE = {
+    origen: 'Antes del gris, una niña llamada Senisa soñó un reino entero para que su pueblo no tuviera miedo. Los insectos levantaron los templos; ella cosió el resto con una aguja de hueso.',
+    santuario: 'El primer banco lo cosió Senisa para que los suyos descansaran dentro del sueño. Aún huele a su manta, y por eso nadie ha dejado de volver a él.',
+    sendero: 'Senisa recordaba cada árbol de su aldea y los plantó todos aquí. Crecen hacia arriba porque buscan un hogar que ya no existe.',
+    fuente: 'El agua es el llanto de Senisa el día que el gris tocó su aldea. Quien se mira en ella paga con un recuerdo: el sueño se alimenta de lo que le das.',
+    cruce: 'Aquí se juntaron los caminos de los desterrados. Senisa los cosió en un nudo para que nadie caminara solo hacia el olvido.',
+    niebla: 'El Guardián es el primer pedazo de Senisa: su miedo a que alguien entrara a despertarla. No protegía nada; la protegía a ella.',
+    cripta: 'Los nombres de los muertos se grabaron aquí y las lágrimas de Senisa los borraron. Las paredes los repiten en voz baja, por ella.',
+    minas: 'Los mineros extraían luz de la piedra: esquirlas del último día antes del gris. Senisa las llama geo y con ellas paga el sueño.',
+    cima: 'El viento sopla desde abajo porque el reino está del revés: Senisa duerme en lo más hondo y todo lo demás cuelga de ella.',
+    archivo: 'El escriba anotaba cada muerte para que Senisa no olvidara a nadie. Cuando se le acabó la tinta, siguió escribiendo con lo que quedaba de él.',
+    fortaleza: 'El Velador esperaba al rey, el padre de Senisa, que nunca volvió. Su promesa sostenía el sueño; su esperanza lo pudría.',
+    trono: 'El rey se fue y dejó un hueco. Senisa no pudo llenarlo ni borrarlo: lo vistió de silencio y puso guardia en la puerta.',
+    camaras: 'Quince puertas, quince recuerdos que Senisa no supo soltar. Cada eco guarda a alguien que amó: un carcelero, una tejedora, un rey.',
+    nihil: 'Nihil es lo que quedó de Senisa cuando soñó demasiado: el recuerdo completo, con lo bello y lo feo. Pidió que alguien lo cargara fuera del sueño.',
+    despertar: 'Despertar no es salir del sueño: es ver quién lo sostiene. Detrás de cada guardián estaba la misma niña cansada.',
+    espadas: 'Cada arma fue hecha para una forma de morir. Senisa las forjó para que su pueblo no estuviera indefenso dentro del sueño.',
+    sombras: 'Al morir el cuerpo se olvida, pero la sombra recuerda. Es la manera que tiene el sueño de no perder a nadie.',
+    monedas: 'Esquirlas de luz antigua: cada una es un minuto que alguien vivió. Mora las cambia por todo lo que no se puede robar.',
+    secretos: 'Hay grietas que no son grietas: son costuras mal cerradas. Senisa dejó algunas abiertas por si alguien quería escapar.',
+    jefes1: 'Los guardianes no eran malvados. Cada uno es un pedazo de Senisa con una sola misión: que nadie se acerque a la niña que duerme.',
+    jefes2: 'El Velador sostenía una promesa imposible: que el rey volvería. Senisa la repetía en voz baja hasta creérsela.',
+    jefes3: 'Los ecos repiten lo que oyeron una vez. Algunos lo recuerdan mejor que quien lo dijo: ese es el don y la condena de Senisa.',
+    armas5: 'Aprender a matar a distancia fue el primer pecado del reino. Senisa lo permitió porque tenía miedo de perder a quien se acercara.',
+    armas6: 'Toda alma gastada deja un hueco. Los bastones lo llenan con luz prestada: la de Senisa, que se agota.',
+    armas7: 'Se forjó para proteger al rey. Acabó protegiendo a quienes huían de él, y Senisa los dejó pasar.',
+    camara1: 'Tenía las llaves de las celdas donde Senisa encerró sus peores días. No abrió ninguna: esas celdas la protegían a ella.',
+    camara2: 'Tejía hilos entre los ecos. Fue la primera aguja de Senisa: la que le enseñó que coser también es atar.',
+    camara3: 'Molía los restos de los sueños fallidos y los convertía en viento. Senisa nunca tiró nada, ni siquiera lo roto.',
+    camara4: 'Predicaba luz con los ojos vacíos. Era el confesor de Senisa; le prometió que el sueño la perdonaría. El perdón nunca llegó.',
+    camara5: 'Corría contra las paredes desde antes de que existieran. Es la rabia de Senisa antes de aprender a callarla.',
+    camara6: 'Cazaba recuerdos en el aire y los guardaba en el pecho. Senisa lo puso de vigía: que nada se perdiera... y nada pudiera irse.',
+    camara7: 'Cada fragmento cree ser la Senisa verdadera. Ninguno lo es: se rompió en tantos pedazos que ya no se reconoce.',
+    camara8: 'Vivía bajo la historia y se comía las palabras olvidadas. Senisa lo dejó crecer para no notar lo que ya no recordaba.',
+    camara9: 'Sonaba cada vez que alguien mentía. Llegó a sonar sin parar el día que Senisa dijo en voz alta: «Todo está bien».',
+    camara10: 'Unía los ecos con hilos de alma. Si cortabas uno, otro ocupaba su lugar: así cosió Senisa un reino que no podía deshacerse.',
+    camara11: 'Brillaba tanto que nadie vio el óxido. Era la fachada de Senisa: fingir estar entera para que su pueblo lo creyera.',
+    camara12: 'Lloró tanto que el suelo se volvió resbaladizo. Lloraba por el reino y por la niña que lo soñaba.',
+    camara13: 'Se puso la corona del padre ausente y descubrió que pesaba más que el sueño entero. Es lo que Senisa temió ser.',
+    camara14: 'Escupía el polvo de los libros quemados el día del gris. Quería quemarlo todo para que nada volviera a doler.',
+    camara15: 'El último eco no quería gobernar. Quería que alguien recordara el sueño entero y lo sacara de aquí. Bajo él había una semilla.',
+    alba1: 'Bajo el último eco había una semilla: la primera esperanza de Senisa, la que susurró «quizá alguien despierte».',
+    alba2: 'Plantas con nombres en vez de hojas. Senisa sembraba aquí a quienes no tuvieron tumba; al leer sus nombres, respondían.',
+    alba3: 'Calentaba los recuerdos hasta volverlos dóciles. Senisa aprendió aquí a doblar la verdad hasta que dejara de doler.',
+    alba4: 'Cantaban con la boca cerrada para no despertarla: la nana que Senisa se cantaba a sí misma.',
+    alba5: 'Los libros caminan de noche buscando una página en blanco. Es la que Senisa aún no se atreve a escribir: el final.',
+    alba6: 'Prometió un amanecer y mintió: era el reflejo de la última esperanza de Senisa. Al romperse dejó entrar la luz verdadera: las Tierras que soñó primero.',
+    magia1: 'El alma no se gasta: se presta. Cada bastón recuerda a quién perteneció, y todos pertenecieron a Senisa.',
+    magia2: 'Cada hechizo deja un hueco más pequeño. Con suficientes huecos, uno se vuelve ventana hacia la niña que sueña.',
+    magia3: 'Los ecos no repiten palabras: repiten intenciones. Por eso a veces mienten sin querer, igual que ella.',
+    magia4: 'Las últimas armas obedecen al recuerdo de quien las empuñó. Cuando las empuñas tú, obedecen a Senisa.',
+    mora: 'Mora fue la nodriza de Senisa. Compraba recuerdos pequeños y vendía herramientas grandes: sin ella, el sueño habría muerto de hambre.',
+    semilla: 'No era una semilla de planta: era una semilla de frase. «Todavía hay algo que contar», pensó Senisa, y por eso no se detuvo.',
+    invernadero: 'Cada maceta guardaba un nombre que nadie pronunció. Senisa los regaba de madrugada, sin que nadie la viera.',
+    forja2: 'Allí no se templaba metal: se templaba la paciencia. Lo que salía rajado era lo único sincero que hizo Senisa.',
+    coro: 'Cantaban para no olvidar la melodía. Con el tiempo, la melodía los olvidó a ellos, igual que a su reina.',
+    biblioteca: 'Los estantes se movían cuando nadie miraba. Los libros buscaban una página en blanco donde Senisa pudiera empezar de nuevo.',
+    sol: 'No era un sol: era el último reflejo en una cuchara. Aun así dio sombra a quienes la necesitaban, y Senisa se aferró a él.',
+    despertar2: 'La primera vez abres los ojos. La segunda decides qué hacer con lo que viste: sacar a los muertos del sueño o seguir cosiéndolos.',
+    ecos2: 'Algunos ecos se quedan porque nadie les dijo que ya podían irse. Senisa tampoco se lo dijo.',
+    pesadilla1: 'Detrás del trono hay una puerta que lleva a lo que Senisa soñó mientras su reino moría: su culpa.',
+    pesadilla2: 'Cada espejo devuelve una Senisa que no cosió: la que huyó, la que lloró, la que no se atrevió. Algunas aún sostienen la aguja.',
+    pesadilla3: 'Los nombres caen aquí cuando nadie los dice. Senisa los oye y los recoge de uno en uno, de noche, para que no se ahoguen.',
+    pesadilla4: 'Flores que crecieron hacia dentro: la culpa de Senisa por haber regado el sueño con los recuerdos de otros.',
+    pesadilla5: 'No late: cuenta. Cada golpe es una promesa que Senisa no pudo cumplir con su pueblo.',
+    pesadilla6: 'El Durmiente es el cuerpo real de Senisa, dormido bajo todo. Si lo despiertas, el sueño se deshace; si no, ella nunca vuelve.',
+    vigia: 'Mira hacia dentro, a la niña que fue. Ve las intenciones antes que los cuerpos porque Senisa siempre supo por qué lo hacía.',
+    devorador: 'Come nombres. Es el hambre del sueño: para mantenerse necesita un recuerdo nuevo cada día, y Senisa se lo da sin mirar.',
+    reina: 'Reina de ecos sin boca: es la voz de Senisa cuando manda y nadie responde. Aún exige una respuesta.',
+    titan: 'Se formó con todo lo que el fuego no quiso quemar: la dureza que Senisa se obligó a tener para no caerse.',
+    durmiente: 'El primer sueño y la última pesadilla. No quiere despertar; quiere que alguien ocupe su lugar para poder descansar.',
+    abismo: 'El abismo no está vacío: está lleno de todo lo que Senisa decidió no mirar.',
+    vigilia: 'Los ojos del Vigía no duermen. Si los miras demasiado, empiezas a ver lo que Senisa ve.',
+    aurora1: 'El reloj se detuvo cuando Senisa dijo «un día más». Desde entonces no ha dejado de decirlo.',
+    aurora2: 'Flores de vidrio con una gota de luz dentro: los minutos que Senisa se guardó para no gastarlos.',
+    aurora3: 'El coro roto: los cantos de su pueblo cuando entendió que el sueño era una jaula amable.',
+    aurora4: 'El corazón del alba late al revés: primero amanece, luego oscurece. Cada día que Senisa suma le quita una noche a alguien.',
+    aurora_reina: 'La primera luz del reino y la última en apagarse. Senisa la guardó en un frasco y todavía espera a quien la deje salir.',
+    fuego: 'Bajo las minas late una caldera: Ignis, la ira de Senisa. Ardió para no sentir el frío y de ella salió la aguja.',
+    agua: 'La marea sube cuando alguien recuerda y baja cuando olvida. Es el duelo de Senisa: no sabe parar.',
+    tierra: 'La montaña es Coloso y Coloso es el deber. Carga el mundo porque alguien tiene que hacerlo: es el peso de ser reina.',
+    aire: 'Serafín es la huida: la parte de Senisa que quiso volar lejos y no pudo. El viento lo adoptó como hijo.',
+    elementos: 'Fuego, agua, tierra y aire: las cuatro heridas de Senisa. Cuando las cuatro se cierren, las Tierras que soñó primero se abrirán.',
+    ignis: 'Ignis fue el primer guardián: la ira de Senisa vuelta forja. Quemó el frío para no recordar a quién perdió.',
+    marea2: 'Marea es el duelo: cada ola es una frase que Senisa no terminó. Si escuchas mucho, aprendes a contestar.',
+    coloso2: 'Coloso es el deber. No defiende la montaña: es la montaña, y cada paso suyo es un temblor pequeño y necesario.',
+    serafin2: 'Serafín es la huida. Nadie supo si era un ángel o un pájaro que olvidó posarse; el viento lo adoptó como hijo.',
+    vigia_: '',
+    ascuas1: 'Plantaron brasas esperando flores: Senisa sembró aquí su ira por ver si algo crecía. Algunas brotaron.',
+    ascuas2: 'El Fénix murió tantas veces que olvidó cómo quedarse en cenizas. Así vivió Senisa durante siglos: renaciendo sin aprender.',
+    glaciar1: 'Bajo la escarcha duermen las cartas que Senisa escribió a su padre y nunca envió.',
+    glaciar2: 'El Invierno que anda es la soledad de Senisa. No quería hacer daño: solo buscaba algo tibio que abrazar.',
+    abismo1: 'Donde no llega el sol, cada criatura aprendió a ser su propia lámpara. Así sobrevivió Senisa bajo su propio sueño.',
+    abismo2: 'La Linterna es la curiosidad de Senisa: bajó tanto que olvidó cómo era la superficie. Quien siguió su luz no volvió a preguntar la hora.',
+    reloj1: 'Dieron cuerda al reino entero para atrasar el final: el miedo de Senisa a que alguien despertara.',
+    reloj2: 'El Relojero sigue contando porque nadie le dijo que ya podía parar. A Senisa tampoco.',
+    oculto1: 'La bóveda: el oro que Senisa no pudo gastar con quienes ya no estaban. No quedó nadie a quien pagar.',
+    oculto2: 'El primer sueño de Senisa, antes del gris. Alguien sonreía y ella lo recordaba con una ternura que hoy duele.'
+  };
+  delete REWRITE.vigia_;
+  Object.keys(REWRITE).forEach(function (id) {
+    if (SC.LORE[id]) SC.LORE[id].text = REWRITE[id];
+  });
+
+  // --- Fragmentos nuevos (Acto V). ---
+  function add(id, title, text) {
+    SC.LORE[id] = { title: title, chapter: 5, text: text };
+  }
+
+  add('aldea1', 'Raíz Quieta', 'Aquí viven los primeros que dejaron de soñar. No recuerdan por qué se detuvieron; solo que fue un alivio. Mora les manda cartas que nadie contesta.');
+  add('aldea2', 'Pueblo Cantera', 'Los mineros de las Minas de Ceniza fundaron este pueblo con la luz que sacaban de la piedra. Venden geo a quien tiene prisa y recuerdos a quien tiene tiempo.');
+  add('brote', 'Aldea Brote', 'La única aldea que sabe que es un recuerdo. Sus vecinos sobrevivieron al Alba porque aceptaron lo que eran: algo que Senisa no quiso soltar y por eso sigue vivo.');
+
+  add('tierra1', 'XXXII. Umbral de Raíces', 'Todo camino de las Tierras empieza por una raíz. Aquí crecieron los árboles de la aldea de Senisa, mucho antes del reino.');
+  add('tierra2', 'XXXIII. Cantera Dormida', 'Con esta piedra se levantaron los primeros muros del sueño. El Cantero tallaba sin parar porque cada bloque era un nombre.');
+  add('tierra3', 'XXXIV. Galerías del Topo', 'Los muertos de la aldea descansan bajo estas galerías. El Topo los cuida desde que Senisa le pidió que no dejara entrar al gris.');
+  add('tierra4', 'XXXV. Plaza del Obelisco', 'Un monolito levantado el día del gris. Allí están grabados los nombres de todos los que Senisa soñó primero.');
+  add('tierra_b1', 'La Madre Raíz', 'Fue la primera árbol-madre de la aldea. Senisa le dijo: «Aguanta» y ella aguanta todavía, sin saber que ya nadie vive arriba.');
+  add('tierra_b2', 'El Cantero mudo', 'Hizo un voto de silencio al ver caer la primera casa. Talla con las manos lo que no puede decir con la voz.');
+  add('tierra_b3', 'El Topo de las Criptas', 'Guarda a los muertos de la aldea. Atacó a todo el que se acercaba porque no sabía que alguien venía a recordarlos.');
+  add('tierra_b4', 'El Obelisco paciente', 'Lleva los nombres de todos. Solo cae si alguien los lee en voz alta, y casi nadie lo hizo. Es el Deber que Coloso no pudo cargar solo.');
+
+  add('agua1', 'XXXVI. Orilla de Lágrimas', 'La orilla del Mar Dormido, donde llegaron las lágrimas de Senisa. El agua sabe a sal y a nombre.');
+  add('agua2', 'XXXVII. Jardín de Medusas', 'Flotan quietas, como luto. Si las tocas, recuerdas a alguien que no sabías que habías perdido.');
+  add('agua3', 'XXXVIII. Cala del Abrazo', 'Aquí el mar abraza hasta ahogar. Es el cariño de una niña que no sabe soltar.');
+  add('agua4', 'XXXIX. El Faro Hundido', 'Un faro que guía hacia nadie. Senisa lo encendió para que sus muertos encontraran el camino de vuelta.');
+  add('agua_b1', 'La Reina Coral', 'Gobernó un arrecife de voces. Cuando el gris tocó el mar, cantó tan fuerte que sus súbditos se hicieron piedra.');
+  add('agua_b2', 'La Medusa del Luto', 'Su veneno es la tristeza. Senisa la dejó flotar porque llorar le parecía mejor que olvidar.');
+  add('agua_b3', 'El Abrazo Profundo', 'Nunca quiso ahogar a nadie. Abraza porque conoce el frío del fondo y no soporta que otro lo sienta.');
+  add('agua_b4', 'El Faro Ahogado', 'Su luz atrae a los perdidos y los deja ante Senisa. Tiene el duelo en el centro de la lámpara: Marea es su sombra.');
+
+  add('fuego1', 'XL. Cráter del Alba', 'Aquí empezó todo: la primera chispa de la ira de Senisa, y de ella el primer amanecer del reino.');
+  add('fuego2', 'XLI. Yunque Eterno', 'En este yunque se forjó la aguja. Los golpes del martillo aún resuenan, aunque el martillo ya no está.');
+  add('fuego3', 'XLII. Venas de Lava', 'La lava corre como pulso. Cada latido es una palabra que Senisa se tragó.');
+  add('fuego4', 'XLIII. Trono de Ceniza Viva', 'Ceniza que aún arde. El Cenizo se sentó aquí cuando entendió que lo único que podía hacer con la ira era guardarla.');
+  add('fuego_b1', 'Salamandra Ardiente', 'Nació de una brasa de la primera forja. Ataca porque cree que todo lo frío es amenaza.');
+  add('fuego_b2', 'El Forjador sin Martillo', 'Forjó la aguja de Senisa y luego el martillo desapareció. Golpea con los puños para no olvidar su oficio.');
+  add('fuego_b3', 'Corazón de Volcán', 'Late despacio, para no despertar al resto. Si se detiene, la forja entera se apaga.');
+  add('fuego_b4', 'El Cenizo', 'Lo que queda cuando Ignis acabó de arder. No odia a nadie; solo no sabe cómo dejar de arder.');
+
+  add('aire1', 'XLIV. Archipiélago de Nubes', 'Islas que flotan porque Senisa quiso que alguien pudiera irse. Nadie se atrevió.');
+  add('aire2', 'XLV. Coro de Tormenta', 'Los truenos cantan en coro. Es la nana de la tormenta que Senisa aprendió de pequeña.');
+  add('aire3', 'XLVI. Cola del Cometa', 'Un cometa pasó una vez por el cielo del sueño y Senisa pidió un deseo. El deseo sigue aquí, colgando.');
+  add('aire4', 'XLVII. Mapa de los Vientos', 'Todas las rutas del cielo dibujadas en el aire. Una de ellas lleva fuera del sueño.');
+  add('aire_b1', 'La Harpía de Tormenta', 'Vigilaba el cielo del sueño para que nadie escapara por él. Es la parte de Senisa que no soporta quedarse sola.');
+  add('aire_b2', 'El Nimbo Cantor', 'Una nube que canta para que Senisa no oiga el silencio. Llora lluvia cuando ya no sabe qué letra sigue.');
+  add('aire_b3', 'El Cazador de Cometas', 'Persigue los deseos que caen del cielo para que nadie los pida. Teme lo que pasaría si se cumplieran.');
+  add('aire_b4', 'El Cartógrafo del Viento', 'Dibujó la ruta de salida y luego la ocultó. Es Serafín el que, de tanto huir, aprendió a quedarse.');
+
+  add('senisa1', 'XLVIII. Espejo del Revés', 'La Antesala del Sueño. Todo está invertido: el techo es suelo, el miedo es valor, y tú eres lo que dejaste atrás.');
+  add('senisa2', 'XLIX. Coro de la Aguja', 'Una voz canta cada puntada. Es la nana con la que Senisa cose, y cada nota es un nombre que no se pierde.');
+  add('senisa3', 'L. Umbral de Hilo', 'La última puerta antes de Senisa. Está hecha de hilo y de la niña que fue: la que juró no dejar entrar a nadie.');
+  add('senisa4', 'LI. El Sueño de Senisa', 'No es un lugar: es una habitación pequeña con una niña sentada en el centro, cosiendo. Siempre estuvo aquí.');
+  add('senisa_b1', 'El Eco Inverso', 'Es lo que tú harías si estuvieras en su lugar. Te estudia porque todos los ecos, antes que tú, se aprendieron de memoria.');
+  add('senisa_b2', 'La Última Cantora', 'La voz de Senisa cuando era niña. Canta para que el hilo no se rompa y aprende tu ritmo para no desafinar.');
+  add('senisa_b3', 'La Guardiana del Umbral', 'La niña que juró proteger el sueño. Aprendió a luchar mirándote a ti. No quiere hacerte daño: quiere que no la dejes sola.');
+  add('senisa_b4', 'SENISA', 'La Reina Costurera. Soñó el reino para que su pueblo no muriera y hoy no recuerda ni su nombre. Quiere seguir cosiendo; tú vienes a enseñarle que se puede soltar.');
+
+  add('oculto_t', 'Madriguera de Oro Viejo', 'El Topo guardaba aquí lo que sus vecinos le dejaron: monedas, anillos y un cuaderno que nadie leyó.');
+  add('oculto_a', 'Nido de Cumulonimbo', 'Un nido de nubes donde dormía la Harpía antes de tener que vigilar. Aún huele a lluvia nueva.');
+  add('oculto_w', 'Perlera Sumergida', 'Cada perla es una lágrima que alguien guardó en vez de llorar. Hay muchas.');
+  add('oculto_f', 'Forja Prohibida', 'Aquí se forjó la aguja de Senisa antes de la oficial. Esta salió mal: por eso corta el hilo.');
+  add('oculto_j', 'Jaula Falsa', 'Una jaula con oro. La puerta está abierta y esa es la trampa: Senisa quiso que quien llegara aquí no quisiera seguir.');
+  add('oculto_n', 'Cámara de los Nombres', 'Todos los nombres que Senisa pudo guardar, uno por uno. El tuyo está al final, escrito a mano.');
+
+  add('senisa_final', 'El Final de Senisa', 'Senisa soltó la aguja. Cada nombre cosido se convirtió en luz y salió del sueño. El reino durmió por fin, sin miedo. Tú llevas todos los nombres; con ellos, empieza otro camino.');
+
+  // --- La historia contada, capítulos de la vista de historia. ---
+  SC.STORY = SC.STORY || [];
+  SC.STORY.forEach(function (s) {
+    if (s.id === 'final2') {
+      s.title = 'Capítulo IX · La grieta';
+      s.text = 'El sol mentiroso se rompió. Detrás de él hay luz de verdad, y una grieta que lleva a las Tierras que Senisa soñó primero.';
+    }
+  });
+  SC.STORY.push(
+    { id: 'acto5a', title: 'Acto V · Las Tierras de Senisa', text: 'La aldea Brote lo sabe todo: el reino es el sueño de una niña que cosió a su pueblo muerto para que no se fuera. Las cuatro Tierras guardan las promesas que hizo.', req: 'bossAlba6' },
+    { id: 'acto5b', title: 'Acto V · Las cuatro promesas', text: 'Tierra, agua, fuego y aire: un deber, un duelo, una ira, una huida. Cierra las cuatro y la Antesala se abrirá.', req: 'bossObelisco' },
+    { id: 'acto5c', title: 'Acto V · La Antesala', text: 'Tres ecos aprenderán de ti. Son lo último que queda entre el sueño y la niña.', req: 'bosses:obelisco,faro,cenizo,cartografo' },
+    { id: 'acto5d', title: 'Final verdadero · Despertar con todos', text: 'Senisa no era un monstruo. Era el amor que no sabía soltar. Cortar el hilo es la única manera de que los muertos descansen.', req: 'bossSenisa' }
+  );
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
+
+</script>
+<script>
+// Acto V · Las Tierras de Senisa: cuatro biomas (tierra, agua, fuego, aire), veinte salas con jefe,
+// la Antesala final y SENISA. Las salas ocultas, las trampas y las máscaras escondidas viven aquí.
+(function (SC) {
+  'use strict';
+
+  var W = SC.World;
+  var T = SC.TILE;
+
+  SC.ENEMY_SIZE = SC.ENEMY_SIZE || {};
+
+  // ---------- Armas nuevas ----------
+  [
+    { id: 'maza_raiz', name: 'Maza de raíz', cls: 'Martillo', dmg: 5, reach: 36, speed: 0.48, kind: 'melee', kb: 420, color: '#9ab05a', desc: 'Arranca la tierra y la devuelve en cada golpe.', price: 0 },
+    { id: 'tridente_marea', name: 'Tridente de marea', cls: 'Lanza', dmg: 4, reach: 66, speed: 0.34, kind: 'melee', stun: 0.25, color: '#58d0d8', desc: 'Larga como una ola; deja a todos sin aire un instante.', price: 0 },
+    { id: 'lanza_cirro', name: 'Lanza de cirro', cls: 'Lanza', dmg: 4, reach: 72, speed: 0.28, kind: 'melee', color: '#e8f4ff', desc: 'Ligera como una nube. Siempre llega primero.', price: 0 },
+    { id: 'filo_cenizo', name: 'Filo del cenizo', cls: 'Espada', dmg: 6, reach: 44, speed: 0.36, kind: 'melee', lifesteal: 1, color: '#ff7a3a', desc: 'Forjado con la ira que no quiso apagarse.', price: 0 },
+    { id: 'aguja_senisa', name: 'Aguja de Senisa', cls: 'Espada', dmg: 8, reach: 50, speed: 0.22, kind: 'melee', lifesteal: 1, color: '#fff0c0', desc: 'La aguja con la que se cosió el sueño. Corta hilos, no carne.', price: 0 }
+  ].forEach(function (w) {
+    if (!SC.weaponById[w.id]) { SC.WEAPONS.push(w); SC.weaponById[w.id] = w; }
+  });
+
+  // ---------- Jefes ----------
+  // adaptive: la IA mide cómo juegas y contraataca. phases: 3 añade una tercera fase al 25 %.
+  var B = SC.BOSS_ARCHETYPES;
+  function boss(kind, d) { d.element = d.element || null; B[kind] = d; }
+
+  // TIERRA · Las Raíces Hondas
+  boss('raizmadre', { name: 'LA MADRE RAÍZ', hp: 74, speed: 40, patterns: ['stake', 'rain', 'shock'], color: '#4a3a22', eye: '#b8e070', w: 66, h: 60, reward: null, geo: 150, lore: 'tierra_b1', element: 'earth' });
+  boss('cantero', { name: 'EL CANTERO MUDO', hp: 80, speed: 48, patterns: ['charge', 'slam', 'shock'], color: '#6a6a5a', eye: '#ffd27a', w: 56, h: 58, reward: null, geo: 160, lore: 'tierra_b2', element: 'earth' });
+  boss('topo', { name: 'EL TOPO DE LAS CRIPTAS', hp: 84, speed: 54, patterns: ['burrow', 'shock', 'leap'], color: '#5a4838', eye: '#ffffff', w: 60, h: 44, reward: null, geo: 170, lore: 'tierra_b3', element: 'earth' });
+  boss('obelisco', { name: 'EL OBELISCO PACIENTE', hp: 96, speed: 40, patterns: ['laser', 'slam', 'nova'], color: '#7a7a68', eye: '#9affd0', w: 60, h: 68, reward: 'maza_raiz', geo: 260, lore: 'tierra_b4', element: 'earth', phases: 3 });
+  // AGUA · El Mar Dormido
+  boss('coral', { name: 'LA REINA CORAL', hp: 82, speed: 44, patterns: ['web', 'tears', 'shock'], color: '#a8506a', eye: '#ffe0f0', w: 60, h: 60, reward: null, geo: 170, lore: 'agua_b1', element: 'water' });
+  boss('medusa', { name: 'LA MEDUSA DEL LUTO', hp: 88, speed: 50, patterns: ['tears', 'whirl', 'nova'], color: '#4a6aa8', eye: '#c8f4ff', w: 62, h: 54, reward: null, geo: 180, lore: 'agua_b2', element: 'water' });
+  boss('kraken', { name: 'EL ABRAZO PROFUNDO', hp: 94, speed: 46, patterns: ['slam', 'whirl', 'burrow'], color: '#2a4a5a', eye: '#ff8a6a', w: 70, h: 52, reward: null, geo: 190, lore: 'agua_b3', element: 'water' });
+  boss('faro', { name: 'EL FARO AHOGADO', hp: 104, speed: 42, patterns: ['beam', 'ring', 'seeker', 'laser'], color: '#3a6a7a', eye: '#fff2a0', w: 56, h: 70, reward: 'tridente_marea', geo: 280, lore: 'agua_b4', element: 'water', phases: 3 });
+  // FUEGO · La Forja Viva
+  boss('salamandra', { name: 'SALAMANDRA ARDIENTE', hp: 92, speed: 66, patterns: ['charge', 'leap', 'meteor'], color: '#a8381e', eye: '#ffd070', w: 62, h: 40, reward: null, geo: 200, lore: 'fuego_b1', element: 'fire' });
+  boss('forjador', { name: 'EL FORJADOR SIN MARTILLO', hp: 98, speed: 52, patterns: ['slam', 'shock', 'spin'], color: '#5a3a30', eye: '#ff9a4a', w: 58, h: 62, reward: null, geo: 210, lore: 'fuego_b2', element: 'fire' });
+  boss('volcan', { name: 'CORAZÓN DE VOLCÁN', hp: 106, speed: 40, patterns: ['meteor', 'nova', 'rain'], color: '#7a2a18', eye: '#ffcf5a', w: 72, h: 64, reward: null, geo: 220, lore: 'fuego_b3', element: 'fire' });
+  boss('cenizo', { name: 'EL CENIZO', hp: 116, speed: 62, patterns: ['dive', 'meteor', 'fan', 'comet'], color: '#3a2a2a', eye: '#ff6a3a', w: 64, h: 60, reward: 'filo_cenizo', geo: 300, lore: 'fuego_b4', element: 'fire', phases: 3 });
+  // AIRE · Los Cielos Sin Suelo
+  boss('harpia', { name: 'LA HARPÍA DE TORMENTA', hp: 86, speed: 70, patterns: ['dive', 'fan', 'teleport'], color: '#5a6a8a', eye: '#fff6a0', w: 62, h: 50, reward: null, geo: 190, lore: 'aire_b1', element: 'air' });
+  boss('nimbo', { name: 'EL NIMBO CANTOR', hp: 92, speed: 54, patterns: ['rain', 'beam', 'spiral'], color: '#8a9ab8', eye: '#ffffff', w: 66, h: 56, reward: null, geo: 200, lore: 'aire_b2', element: 'air' });
+  boss('cometa', { name: 'EL CAZADOR DE COMETAS', hp: 100, speed: 72, patterns: ['comet', 'dive', 'seeker'], color: '#b8a86a', eye: '#fff0a0', w: 60, h: 54, reward: null, geo: 210, lore: 'aire_b3', element: 'air' });
+  boss('cartografo', { name: 'EL CARTÓGRAFO DEL VIENTO', hp: 112, speed: 58, patterns: ['teleport', 'clone', 'fan', 'laser'], color: '#6a8aa8', eye: '#e8fbff', w: 56, h: 64, reward: 'lanza_cirro', geo: 290, lore: 'aire_b4', element: 'air', phases: 3 });
+  // ANTESALA · tres jefes que aprenden de ti y Senisa
+  boss('ecoinverso', { name: 'EL ECO INVERSO', hp: 130, speed: 64, patterns: ['clone', 'teleport', 'spiral', 'laser'], color: '#2a2a44', eye: '#ffffff', w: 52, h: 62, reward: null, geo: 400, lore: 'senisa_b1', element: 'void', adaptive: true });
+  boss('cantora', { name: 'LA ÚLTIMA CANTORA', hp: 140, speed: 58, patterns: ['spiral', 'ring', 'beam', 'seeker', 'nova'], color: '#6a4a7a', eye: '#ffd8f0', w: 60, h: 66, reward: null, geo: 420, lore: 'senisa_b2', element: 'void', adaptive: true });
+  boss('guardiana', { name: 'LA GUARDIANA DEL UMBRAL', hp: 156, speed: 70, patterns: ['charge', 'slam', 'leap', 'spin', 'comet', 'nova'], color: '#8a8aa4', eye: '#ffe29a', w: 58, h: 64, reward: null, geo: 480, lore: 'senisa_b3', element: 'void', adaptive: true });
+  boss('senisa', { name: 'SENISA', hp: 260, speed: 66, patterns: ['spiral', 'teleport', 'laser', 'comet', 'seeker', 'nova', 'clone', 'rain', 'ring'], color: '#e8dcc0', eye: '#ffe9a8', w: 52, h: 66, reward: 'aguja_senisa', geo: 1000, lore: 'senisa_b4', element: 'void', phases: 3, adaptive: true });
+
+  // ---------- Plantillas de sala (72 x 24 casillas) ----------
+  var LAYOUT = {
+    terrazas: { solids: [[10, 19, 7, 1], [22, 16, 7, 1], [35, 13, 8, 1], [48, 16, 7, 1], [58, 19, 7, 1]], oneway: [[24, 10, 6, 1], [44, 10, 6, 1]], prize: [38, 11] },
+    pilares: { solids: [[14, 19, 3, 3], [34, 19, 4, 3], [54, 19, 3, 3]], oneway: [[8, 16, 5, 1], [18, 16, 4, 1], [22, 13, 6, 1], [39, 16, 4, 1], [44, 13, 6, 1], [58, 16, 5, 1]], prize: [24, 11] },
+    fosa: {
+      floors: [[0, 22, 22, 2], [22, 23, 6, 1], [28, 22, 16, 2], [44, 23, 6, 1], [50, 22, 22, 2]],
+      hazards: [[22, 22, 6, 1], [44, 22, 6, 1]], solids: [[23, 19, 4, 1], [45, 19, 4, 1]], oneway: [[34, 16, 6, 1]], prize: [36, 14]
+    },
+    escalera: { solids: [[6, 19, 6, 1], [14, 16, 6, 1], [22, 13, 6, 1], [30, 10, 8, 1], [42, 13, 6, 1], [50, 16, 6, 1], [58, 19, 6, 1]], oneway: [], prize: [33, 8] },
+    islas: { solids: [[8, 19, 5, 1], [16, 16, 4, 1], [23, 13, 4, 1], [30, 10, 5, 1], [37, 13, 4, 1], [44, 16, 4, 1], [51, 19, 4, 1], [58, 19, 5, 1]], oneway: [], prize: [31, 8] },
+    arena: { solids: [[6, 19, 7, 1], [59, 19, 7, 1]], oneway: [[16, 16, 8, 1], [48, 16, 8, 1], [30, 13, 12, 1]], prize: [36, 11] },
+    caverna: { solids: [[12, 1, 6, 7], [30, 1, 8, 9], [52, 1, 6, 7], [8, 19, 6, 1], [28, 19, 8, 1], [56, 19, 6, 1]], oneway: [[19, 16, 5, 1], [46, 16, 5, 1]], prize: [31, 17] },
+    torre: { solids: [[6, 19, 5, 1], [13, 16, 5, 1], [6, 13, 5, 1], [13, 10, 6, 1], [22, 8, 5, 1], [30, 8, 12, 1], [54, 10, 6, 1], [61, 13, 5, 1], [54, 16, 5, 1], [61, 19, 5, 1]], oneway: [[40, 16, 8, 1], [47, 12, 6, 1]], prize: [35, 6] }
+  };
+
+  function foe(type, x, y, hp) {
+    return { type: type, x: x, y: y, hp: hp || 3, soul: 2, geo: 10 + (hp || 3) * 5 };
+  }
+
+  // Enemigos propios de cada bioma (los tipos nuevos los define entities.js).
+  var BIOME_FOES = {
+    tierra: [['topillo', 22, 20, 3], ['escorpion', 50, 20, 4], ['arquero', 36, 12, 3]],
+    agua: [['cangrejo', 20, 20, 4], ['medusa_m', 40, 7, 3], ['wisp', 56, 9, 3]],
+    fuego: [['salamandra_m', 24, 20, 4], ['brasa', 46, 20, 4], ['murcielago', 36, 6, 3]],
+    aire: [['polilla', 24, 8, 3], ['nube', 44, 7, 4], ['arquero', 36, 12, 3]],
+    senisa: [['sombra_m', 24, 20, 5], ['nube', 44, 8, 4], ['sombra_m', 52, 20, 5]]
+  };
+
+  var BIOMES = {
+    tierra: {
+      zone: 'tierra', climate: ['earth', 'sand'], title: 'Raíces Hondas',
+      rooms: [
+        ['Umbral de Raíces', 'pilares', 'raizmadre'], ['Cantera Dormida', 'terrazas', 'cantero'],
+        ['Galerías del Topo', 'caverna', 'topo'], ['Plaza del Obelisco', 'arena', 'obelisco']
+      ]
+    },
+    agua: {
+      zone: 'agua', climate: ['water', 'bubbles'], title: 'Mar Dormido',
+      rooms: [
+        ['Orilla de Lágrimas', 'fosa', 'coral'], ['Jardín de Medusas', 'caverna', 'medusa'],
+        ['Cala del Abrazo', 'pilares', 'kraken'], ['El Faro Hundido', 'torre', 'faro']
+      ]
+    },
+    fuego: {
+      zone: 'fuego', climate: ['fire', 'heat'], title: 'Forja Viva',
+      rooms: [
+        ['Cráter del Alba', 'fosa', 'salamandra'], ['Yunque Eterno', 'terrazas', 'forjador'],
+        ['Venas de Lava', 'escalera', 'volcan'], ['Trono de Ceniza Viva', 'torre', 'cenizo']
+      ]
+    },
+    aire: {
+      zone: 'aire', climate: ['air', 'wind'], title: 'Cielos Sin Suelo',
+      rooms: [
+        ['Archipiélago de Nubes', 'islas', 'harpia'], ['Coro de Tormenta', 'torre', 'nimbo'],
+        ['Cola del Cometa', 'escalera', 'cometa'], ['Mapa de los Vientos', 'arena', 'cartografo']
+      ]
+    },
+    senisa: {
+      zone: 'senisa', climate: ['void', 'spores'], title: 'Antesala del Sueño',
+      rooms: [
+        ['Espejo del Revés', 'arena', 'ecoinverso'], ['Coro de la Aguja', 'torre', 'cantora'],
+        ['Umbral de Hilo', 'pilares', 'guardiana'], ['El Sueño de Senisa', 'arena', 'senisa']
+      ]
+    }
+  };
+
+  var ROOM_W = 72;
+
+  function sideExit(side, to, requires, lock) {
+    var left = side === 'left';
+    return {
+      side: side, to: to, pos: 18, span: 4,
+      spawn: { x: left ? 68 : 3, y: 20 },
+      requires: requires || null, lock: lock || 'Aún no puedes pasar.'
+    };
+  }
+
+  function build(id, name, zone, mapX, mapY, layoutName, extra) {
+    var lay = LAYOUT[layoutName];
+    var cfg = {
+      id: id, name: name, zone: zone, mapX: mapX, mapY: mapY, w: ROOM_W,
+      solids: lay.solids, oneway: lay.oneway, floors: lay.floors, hazards: lay.hazards
+    };
+    for (var k in extra) cfg[k] = extra[k];
+    var room = W.makeRoom(cfg);
+    // Las plantillas con suelo propio sustituyen al suelo por defecto.
+    W.add(room);
+    return room;
+  }
+
+  function addTrap(room, type, x, y, w, h, opt) {
+    opt = opt || {};
+    room.traps.push({
+      type: type, x: x * T, y: y * T, w: w * T, h: h * T,
+      period: opt.period || 2.6, phase: opt.phase || 0, speed: opt.speed || 1,
+      timer: opt.delay || 1.2, dir: opt.dir || 'left', active: false, pulse: 0
+    });
+  }
+  function addMover(room, x, y, w, h, axis, travel, speed, phase) {
+    room.movers.push({
+      x: x * T, y: y * T, w: w * T, h: h * T, baseX: x * T, baseY: y * T, axis: axis || 'x',
+      travel: (travel || 6) * T, speed: speed || 0.8, phase: phase || 0,
+      prevX: x * T, prevY: y * T, dx: 0, dy: 0, t: phase || 0
+    });
+  }
+
+  // ---------- Cadenas de salas ----------
+  var created = [];
+  var BOSS_OF = {};
+
+  function chain(list, dir, startX, y) {
+    // list[0] es la sala anterior ya creada; las demás se crean aquí. dir: 'left' | 'right'
+    var back = dir === 'left' ? 'right' : 'left';
+    for (var i = 1; i < list.length; i++) {
+      var spec = list[i];
+      var step = dir === 'left' ? -(i - 1) : (i - 1);
+      var exits = [sideExit(back, list[i - 1].id)];
+      if (i < list.length - 1) exits.push(sideExit(dir, list[i + 1].id, 'boss:' + spec.boss, 'Algo grande te cierra el paso: ' + SC.BOSS_ARCHETYPES[spec.boss].name + '.'));
+      spec.mapX = startX + step; spec.mapY = y;
+      spec.exits = exits;
+    }
+  }
+
+  // Sala-aldea y sala de entrada.
+  var hub = {
+    id: 'brote', name: 'Aldea Brote', zone: 'aldea', mapX: 8, mapY: 12, w: ROOM_W,
+    solids: [[8, 19, 6, 1], [58, 19, 6, 1]],
+    oneway: [[28, 16, 5, 1], [44, 16, 5, 1], [36, 12, 6, 1]],
+    exits: [
+      sideExit('left', 'tierra1'), sideExit('right', 'fuego1')
+    ],
+    benches: [{ x: 36, y: 22 }],
+    lore: ['brote'],
+    signs: [{ x: 30, y: 20, text: 'Aldea Brote. Aquí vive quien sabe que es un recuerdo y aun así quiere seguir. Las cuatro tierras se abren a izquierda y derecha; la Antesala, abajo, espera a las cuatro.' }]
+  };
+
+  function make(def, extra) {
+    var room = W.makeRoom(def);
+    W.add(room);
+    return room;
+  }
+
+  var hubRoom = make(hub);
+  hubRoom.element = 'earth'; hubRoom.climate = 'leaves';
+
+  var leftSeq = [{ id: 'brote' }], rightSeq = [{ id: 'brote' }];
+  var specs = {};
+
+  function spec(biomeKey, idx) {
+    var b = BIOMES[biomeKey], r = b.rooms[idx];
+    var id = (biomeKey === 'senisa' ? 'senisa' : biomeKey) + (idx + 1);
+    var s = { id: id, name: r[0], layout: r[1], boss: r[2], biome: biomeKey, idx: idx };
+    specs[id] = s;
+    return s;
+  }
+  ['tierra', 'agua'].forEach(function (k) { for (var i = 0; i < 4; i++) leftSeq.push(spec(k, i)); });
+  ['fuego', 'aire'].forEach(function (k) { for (var i = 0; i < 4; i++) rightSeq.push(spec(k, i)); });
+  var finalSeq = [{ id: 'brote' }];
+  for (var fi = 0; fi < 4; fi++) finalSeq.push(spec('senisa', fi));
+
+  chain(leftSeq, 'left', 7, 12);
+  chain(rightSeq, 'right', 9, 12);
+  // La cadena final va por abajo, de izquierda a derecha, y entra por el techo.
+  finalSeq.forEach(function (s, i) {
+    if (!i) return;
+    s.mapX = 8 + (i - 1); s.mapY = 13;
+    s.exits = [];
+    if (i > 1) s.exits.push(sideExit('left', finalSeq[i - 1].id));
+    if (i < 4) s.exits.push(sideExit('right', finalSeq[i + 1].id, 'boss:' + s.boss, 'Un eco se interpone: ' + SC.BOSS_ARCHETYPES[s.boss].name + '.'));
+  });
+  // La primera sala de las dos cadenas se enlaza con el pueblo por el lado contrario.
+  [leftSeq, rightSeq].forEach(function (seq, n) {
+    var dir = n === 0 ? 'left' : 'right';
+    seq[1].exits[0] = sideExit(dir === 'left' ? 'right' : 'left', 'brote');
+  });
+  // En la cadena izquierda los pasos hacia el pueblo van a la derecha; en la derecha, a la izquierda.
+
+  var PRIZES = {
+    tierra: [{ i: 1, type: 'geo', amount: 160 }, { i: 2, type: 'mask', mask: 'cantera' }, { i: 3, type: 'soul' }],
+    agua: [{ i: 1, type: 'geo', amount: 200 }, { i: 2, type: 'mask', mask: 'perla' }, { i: 3, type: 'nail' }],
+    fuego: [{ i: 1, type: 'geo', amount: 220 }, { i: 2, type: 'mask', mask: 'magma' }, { i: 3, type: 'soul' }],
+    aire: [{ i: 1, type: 'geo', amount: 240 }, { i: 2, type: 'mask', mask: 'nube' }, { i: 3, type: 'soul' }],
+    senisa: [{ i: 1, type: 'geo', amount: 300 }, { i: 2, type: 'geo', amount: 350 }]
+  };
+
+  var SIGN_TEXT = {
+    tierra: 'Las raíces recuerdan a quienes se enterraron aquí. No pises sin pedir permiso.',
+    agua: 'La marea sube cuando alguien recuerda. Respira hondo y no mires la luz.',
+    fuego: 'El suelo late. Lo que arde aquí no es leña: es lo que no se dijo.',
+    aire: 'Aquí no hay suelo, solo corrientes. Salta, y confía en el siguiente salto.',
+    senisa: 'Ya no queda nadie más que tú y lo que queda de ella.'
+  };
+
+  var allSpecs = [];
+  leftSeq.concat(rightSeq).concat(finalSeq).forEach(function (s) { if (s.biome) allSpecs.push(s); });
+
+  allSpecs.forEach(function (s) {
+    var b = BIOMES[s.biome];
+    var foes = BIOME_FOES[s.biome].slice(0, s.idx === 3 ? 0 : 2 + (s.idx > 0 ? 1 : 0)).map(function (f) { return foe(f[0], f[1], f[2], f[3] + s.idx); });
+    var pickups = [];
+    PRIZES[s.biome].forEach(function (p) {
+      if (p.i !== s.idx) return;
+      var px = LAYOUT[s.layout].prize[0], py = LAYOUT[s.layout].prize[1];
+      var pk = { type: p.type, amount: p.amount || 0, x: px, y: py };
+      if (p.mask) pk.mask = p.mask;
+      pickups.push(pk);
+    });
+    if (s.idx === 0) pickups.push({ type: 'geo', amount: 80, x: 30, y: 20 });
+    var room = build(s.id, s.name, b.zone, s.mapX, s.mapY, s.layout, {
+      exits: s.exits, enemies: foes, pickups: pickups,
+      bosses: [{ type: s.boss, x: 46, y: 9 }],
+      benches: s.idx === 0 ? [{ x: s.biome === 'senisa' ? 36 : (s.exits[0].side === 'left' ? 66 : 5), y: 22 }] : [],
+      lore: [s.id],
+      signs: s.idx === 0 ? [{ x: s.exits[0].side === 'left' ? 62 : 8, y: 20, text: b.title + '. ' + SIGN_TEXT[s.biome] }] : []
+    });
+    room.element = b.climate[0]; room.climate = b.climate[1];
+    BOSS_OF[s.id] = s.boss;
+    created.push(room);
+  });
+
+  // Pasajes por interacción (E): del pueblo a la Antesala (cerrado hasta vencer a las cuatro tierras) y de vuelta.
+  W.get('brote').secrets.push({ id: 'brote_antesala', x: 46 * T, y: 20 * T, to: 'senisa1', spawn: { x: 6 * T, y: 20 * T },
+    text: 'Descender a la Antesala del Sueño', requires: 'bosses:obelisco,faro,cenizo,cartografo',
+    lock: 'Una escalera de hilo baja a la Antesala, pero las cuatro tierras aún no han hablado: Obelisco, Faro, Cenizo y Cartógrafo.' });
+  W.get('brote').secrets.push({ id: 'brote_alba', x: 14 * T, y: 20 * T, to: 'alba6', spawn: { x: 4 * T, y: 20 * T }, text: 'Volver a la grieta del Alba' });
+  W.get('senisa1').secrets.push({ id: 'antesala_arriba', x: 6 * T, y: 20 * T, to: 'brote', spawn: { x: 46 * T, y: 20 * T }, text: 'Subir a la Aldea Brote' });
+
+  // La cadena final tiene sus propios bancos de descanso antes de Senisa.
+  W.get('senisa3').benches.push({ x: 6 * T, y: 22 * T });
+  W.get('senisa4').benches.push({ x: 6 * T, y: 22 * T });
+
+  // Trampas y plataformas móviles de las salas principales.
+  addTrap(W.get('tierra3'), 'spikes', 40, 21, 5, 1, { period: 3 });
+  addTrap(W.get('agua2'), 'dart', 66, 18, 1, 1, { dir: 'left', period: 2.4 });
+  addTrap(W.get('fuego2'), 'spikes', 30, 21, 6, 1, { period: 2.6 });
+  addTrap(W.get('fuego3'), 'dart', 66, 18, 1, 1, { dir: 'left', period: 2 });
+  addMover(W.get('aire1'), 15, 12, 4, 1, 'y', 6, 0.9);
+  addMover(W.get('aire3'), 33, 18, 4, 1, 'x', 10, 0.8);
+  addTrap(W.get('senisa2'), 'dart', 3, 18, 1, 1, { dir: 'right', period: 2.2 });
+  addTrap(W.get('senisa3'), 'spikes', 33, 21, 6, 1, { period: 2.2 });
+
+  // ---------- Entrada desde el Alba ----------
+  // El alba no era el final: el sol mentiroso abre una grieta hacia las Tierras de Senisa.
+  (function () {
+    var room = W.get('alba6');
+    var from = 18 * T, until = 22 * T, out = [];
+    room.solids.forEach(function (s) {
+      if (s.x !== 0 || s.w !== T || s.y >= until || s.y + s.h <= from) { out.push(s); return; }
+      if (s.y < from) out.push({ x: s.x, y: s.y, w: s.w, h: from - s.y });
+      if (s.y + s.h > until) out.push({ x: s.x, y: until, w: s.w, h: s.y + s.h - until });
+    });
+    room.solids = out;
+    room.exits = room.exits.filter(function (e) { return e.side !== 'left' || e.to; });
+    room.exits.push({
+      side: 'left', to: 'brote', spawn: { x: 48 * T, y: 20 * T },
+      requires: 'boss:alba6', lock: 'El sol mentiroso aún brilla. Derrótalo para que la grieta se abra.',
+      rect: W.rect(0, 18, 0.5, 4), once: null, hidden: null
+    });
+  })();
+
+  // ---------- Salas ocultas ----------
+  // Cada una se abre con una grieta (E). Hay recompensas, máscaras y alguna trampa mortal.
+  var HID = [
+    { id: 'oculta8', name: 'Madriguera de Oro Viejo', zone: 'tesoro', layout: 'pilares', from: 'tierra2', at: 8, back: 8, hint: 'La roca suena hueca justo bajo las raíces.', lore: 'oculto_t',
+      foes: [], trap: 'spikes', loot: [['geo', 350, 24, 11], ['geo', 350, 46, 11], ['mask', 0, 35, 17, 'cartografo']] },
+    { id: 'oculta9', name: 'Nido de Cumulonimbo', zone: 'secreto', layout: 'islas', from: 'aire2', at: 36, back: 36, hint: 'Una corriente fría se cuela por una rendija del suelo.', lore: 'oculto_a',
+      foes: [foe('polilla', 30, 8, 3)], loot: [['soul', 0, 31, 8], ['geo', 300, 38, 11], ['geo', 200, 17, 14]] },
+    { id: 'oculta10', name: 'Perlera Sumergida', zone: 'tesoro', layout: 'fosa', from: 'agua3', at: 62, back: 62, hint: 'Hay un brillo que no refleja nada, detrás de la columna.', lore: 'oculto_w',
+      foes: [foe('medusa_m', 36, 8, 3)], loot: [['geo', 450, 36, 14], ['nail', 0, 60, 20]] },
+    { id: 'oculta11', name: 'Forja Prohibida', zone: 'fuego', layout: 'escalera', from: 'fuego3', at: 44, back: 44, hint: 'El muro está caliente solo en un punto.', lore: 'oculto_f',
+      foes: [], trap: 'both', loot: [['soul', 0, 33, 8], ['geo', 600, 44, 11]] },
+    { id: 'oculta12', name: 'Jaula Falsa', zone: 'camaras', layout: 'terrazas', from: 'brote', at: 62, back: 62, hint: 'Una puerta demasiado bonita para ser verdad.', lore: 'oculto_j',
+      foes: [], trap: 'cage', loot: [['geo', 800, 38, 11]] },
+    { id: 'oculta13', name: 'Cámara de los Nombres', zone: 'senisa', layout: 'arena', from: 'senisa1', at: 62, back: 62, hint: 'Alguien susurra tu nombre desde dentro de la pared.', lore: 'oculto_n',
+      foes: [], loot: [['mask', 0, 36, 11, 'senisa'], ['soul', 0, 19, 14], ['geo', 500, 50, 14]] }
+  ];
+
+  var doors = SC.SECRET_DOORS || [];
+  HID.forEach(function (h, n) {
+    var room = build(h.id, h.name, h.zone, n + 1, 14, h.layout, {
+      exits: [], enemies: h.foes, lore: [h.lore], benches: [],
+      pickups: h.loot.map(function (l) { var pk = { type: l[0], amount: l[1], x: l[2], y: l[3] }; if (l[4]) pk.mask = l[4]; return pk; }),
+      signs: [{ x: 6, y: 20, text: h.name + '. ' + (SC.LORE[h.lore] ? SC.LORE[h.lore].text : '') }]
+    });
+    var door = 'muro_' + h.id;
+    doors.push(door);
+    var from = W.get(h.from);
+    from.secrets.push({ id: door, x: h.at * T, y: 20 * T, to: h.id, spawn: { x: 3 * T, y: 19 * T }, text: h.hint });
+    room.secrets.push({ id: 'volver_' + h.id, x: 3 * T, y: 20 * T, to: h.from, spawn: { x: h.back * T, y: 19 * T }, text: 'Volver por la grieta' });
+    var air = { tesoro: ['earth', 'dust'], secreto: ['earth', 'spores'], fuego: ['fire', 'embers'], camaras: ['void', 'void'], senisa: ['void', 'spores'] }[h.zone];
+    room.element = air[0]; room.climate = air[1];
+    if (h.trap === 'spikes' || h.trap === 'both') {
+      addTrap(room, 'spikes', 18, 21, 6, 1, { period: 2.4 });
+      addTrap(room, 'spikes', 44, 21, 6, 1, { period: 2.4, phase: 0.5 });
+    }
+    if (h.trap === 'both') {
+      addTrap(room, 'dart', 66, 18, 1, 1, { dir: 'left', period: 1.8 });
+      addTrap(room, 'dart', 66, 12, 1, 1, { dir: 'left', period: 1.8, delay: 0.9 });
+    }
+    if (h.trap === 'cage') {
+      // La jaula falsa: la recompensa está rodeada de pinchos cíclicos y dardos cruzados.
+      addTrap(room, 'spikes', 14, 21, 10, 1, { period: 1.9 });
+      addTrap(room, 'spikes', 46, 21, 10, 1, { period: 1.9, phase: 0.5 });
+      addTrap(room, 'dart', 3, 18, 1, 1, { dir: 'right', period: 1.6 });
+      addTrap(room, 'dart', 68, 18, 1, 1, { dir: 'left', period: 1.6, delay: 0.8 });
+    }
+    SC.SECRETS.push({ id: h.id, name: h.name, from: h.from });
+  });
+  SC.SECRET_DOORS = doors;
+
+  // ---------- Datos para otras partes del juego ----------
+  SC.TIERRAS = { BIOMES: BIOMES, BOSS_OF: BOSS_OF, HIDDEN: HID, ROOMS: created, FINAL: ['ecoinverso', 'cantora', 'guardiana', 'senisa'] };
+
+  // Aspecto de los jefes nuevos (los cuerpos propios se dibujan en sprites.js).
+  var look = {
+    raizmadre: 'plant', cantero: 'golem', topo: 'worm', obelisco: 'golem',
+    coral: 'plant', medusa: 'medusa', kraken: 'worm', faro: 'bell',
+    salamandra: 'salamandra', forjador: 'knight', volcan: 'furnace', cenizo: 'phoenix',
+    harpia: 'harpia', nimbo: 'choir', cometa: 'phoenix', cartografo: 'mirror',
+    ecoinverso: 'mirror', cantora: 'choir', guardiana: 'knight', senisa: 'senisa'
+  };
+  if (SC.Sprites && SC.Sprites.bossLook) for (var lk in look) SC.Sprites.bossLook[lk] = look[lk];
+  SC.TIERRAS.LOOK = look;
+})(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
+
+</script>
+<script>
+// Tres aldeas de gente normal que vende cosas y cuenta la historia del reino:
+// Raíz Quieta (inicio), Pueblo Cantera (mitad) y Aldea Brote (las Tierras de Senisa).
+(function (SC) {
+  'use strict';
+
+  var W = SC.World;
+  var T = SC.TILE;
+  var GROUND = 22 * T;
+
+  function openSide(roomId, side, to, spawn, lock) {
+    var room = W.get(roomId);
+    var wallX = side === 'left' ? 0 : (room.w - 1) * T;
+    var from = 18 * T, until = 22 * T, out = [];
+    room.solids.forEach(function (s) {
+      if (s.x !== wallX || s.w !== T || s.y >= until || s.y + s.h <= from) { out.push(s); return; }
+      if (s.y < from) out.push({ x: s.x, y: s.y, w: s.w, h: from - s.y });
+      if (s.y + s.h > until) out.push({ x: s.x, y: until, w: s.w, h: s.y + s.h - until });
+    });
+    room.solids = out;
+    room.exits = room.exits.filter(function (e) { return e.side !== side || e.to; });
+    room.exits.push({
+      side: side, to: to, spawn: { x: spawn[0] * T, y: spawn[1] * T }, requires: null, lock: lock || 'Aún no.',
+      rect: W.rect(side === 'left' ? 0 : room.w - 0.5, 18, 0.5, 4), once: null, hidden: null
+    });
+  }
+
+  function npc(room, tileX, def) {
+    var n = { x: tileX * T, y: 20 * T };
+    for (var k in def) n[k] = def[k];
+    room.npcs.push(n);
+  }
+  function prop(room, kind, tileX, extra) {
+    var o = { kind: kind, x: tileX * T, y: GROUND, v: 0.4, w: 60, depth: 0 };
+    for (var k in extra || {}) o[k] = extra[k];
+    (room.manualProps = room.manualProps || []).push(o);
+  }
+
+  // ---------- Raíz Quieta (inicio, junto al Santuario) ----------
+  var rq = W.makeRoom({
+    id: 'raizquieta', name: 'Raíz Quieta', zone: 'aldea', mapX: -1, mapY: 2, w: 72,
+    oneway: [[18, 18, 4, 1], [50, 18, 4, 1]],
+    exits: [{ side: 'right', pos: 18, span: 4, to: 'santuario', spawn: { x: 3, y: 20 } }],
+    benches: [{ x: 36, y: 22 }], lore: ['aldea1'],
+    signs: [{ x: 8, y: 20, text: 'Raíz Quieta. Aquí viven los primeros que dejaron de soñar. No recuerdan por qué se detuvieron, solo que fue un alivio.' }]
+  });
+  W.add(rq);
+  prop(rq, 'cabin', 14, { v: 0.2, roof: '#8a3a2a' }); prop(rq, 'cabin', 30, { v: 0.7, roof: '#3a5a6a' }); prop(rq, 'cabin', 56, { v: 0.5, roof: '#6a4a2a' });
+  prop(rq, 'well', 42); prop(rq, 'tree', 4, { v: 0.9 }); prop(rq, 'tree', 66, { v: 0.5 }); prop(rq, 'fence', 22); prop(rq, 'lamp', 34); prop(rq, 'haystack', 48);
+  prop(rq, 'barrel', 24); prop(rq, 'bush', 64);
+  npc(rq, 26, { type: 'tienda', name: 'Tila', title: 'la mercera', look: 'v', shop: 'a', color: '#7a4a6a', hat: 'panuelo', awning: '#a84a3a',
+    quote: 'Poco, pero honrado. Lo que no vendo lo regalo.' });
+  npc(rq, 38, { type: 'charla', name: 'Abuelo Musgo', look: 'v', color: '#4a6a4a', hat: 'canoso', staff: true, lore: 'aldea1',
+    lines: ['Dicen que el reino es el sueño de una niña. Yo digo que es un buen sueño, y que a los buenos sueños no se les pregunta quién los sueña.',
+      'Mi nieta se fue hacia la Fuente y volvió sin recuerdos. Me quiso igual. Eso también cuenta.',
+      'Cuando el banco del Santuario se vuelve cálido, es que alguien aún se acuerda de ti.'] });
+  npc(rq, 46, { type: 'charla', name: 'Pipa', look: 'v', small: true, color: '#c8a050', hat: 'gorro',
+    lines: ['¡Una vez vi una sombra que tenía mi cara! Mamá dice que fue un sueño dentro del sueño.', '¿Eres tú quien rompe a los guardianes? Pues ten cuidado con la niebla.', 'Si ves una grieta en la pared, ¡toca! A veces hay tesoros.'] });
+  npc(rq, 60, { type: 'charla', name: 'Elda la sorda', look: 'v', color: '#5a5a7a', hat: 'capucha',
+    lines: ['No oigo, pero siento las puertas cuando se abren. Hoy se abrió una muy lejos, hacia abajo.', 'El Guardián de la niebla era el primero en cansarse. Ten compasión.', 'Mora vende lo que otros olvidaron. No preguntes de dónde lo saca.'] });
+
+  // ---------- Pueblo Cantera (mitad, junto a la Cripta) ----------
+  var cq = W.makeRoom({
+    id: 'cantera', name: 'Pueblo Cantera', zone: 'aldea', mapX: 4, mapY: 3, w: 72,
+    oneway: [[16, 18, 4, 1], [34, 15, 5, 1], [52, 18, 4, 1]],
+    exits: [{ side: 'left', pos: 18, span: 4, to: 'cripta', spawn: { x: 92, y: 20 } }],
+    benches: [{ x: 38, y: 22 }], lore: ['aldea2'],
+    signs: [{ x: 62, y: 20, text: 'Pueblo Cantera. Fundado por los mineros con la luz que sacaban de la piedra. Aquí se vende geo y se compra tiempo.' }]
+  });
+  W.add(cq);
+  prop(cq, 'cabin', 14, { v: 0.9, roof: '#3a4a5a' }); prop(cq, 'cabin', 30, { v: 0.3, roof: '#6a3a2a' }); prop(cq, 'cabin', 56, { v: 0.6, roof: '#4a3a5a' });
+  prop(cq, 'forge', 44); prop(cq, 'cart', 22); prop(cq, 'crates', 50); prop(cq, 'lamp', 36); prop(cq, 'lamp', 66); prop(cq, 'rock', 6, { v: 0.9 });
+  prop(cq, 'barrel', 52); prop(cq, 'crystal', 4);
+  npc(cq, 18, { type: 'tienda', name: 'Brann', title: 'el herrero', look: 'v', shop: 'b', color: '#6a4a3a', hat: 'casco', awning: '#4a6a8a',
+    quote: 'Una buena hoja es lo único que no miente en este reino.' });
+  npc(cq, 34, { type: 'charla', name: 'Veta', look: 'v', color: '#8a5a7a', hat: 'panuelo',
+    lines: ['Mi marido bajó a la mina con el Velador y no volvió. El Velador tampoco, creo.', 'La luz que sacamos no es piedra: son minutos de vida. Cada geo que llevas es alguien.', 'Si ves a la reina, dile que ya puede dormir. Nadie se enfadará.'] });
+  npc(cq, 48, { type: 'charla', name: 'Cobre', look: 'v', color: '#6a6a4a', hat: 'casco',
+    lines: ['En lo hondo hay una caldera que respira. Ignis. No es un monstruo: es una pena que se quedó caliente.', 'Los mineros hablamos con los ecos. Ellos nos cuentan los nombres que se olvidan.', 'Tras la Cripta hay una fosa. Yo no saltaría sin un doble salto.'] });
+  npc(cq, 58, { type: 'charla', name: 'Capataz Ceniza', look: 'v', color: '#4a4a5a', hat: 'gorro', staff: true, staffColor: '#ffd070', lore: 'aldea2',
+    lines: ['Senisa nos dejó este pueblo para que descansáramos. Y para que no la dejáramos sola.', 'Cuando el reino se acabe, nos iremos con él. Todos juntos. No tenemos miedo.', 'Las campanas del archivo suenan solas cuando alguien dice la verdad.'] });
+
+  // ---------- Aldea Brote (Tierras de Senisa) ----------
+  var br = W.get('brote');
+  prop(br, 'cabin', 10, { v: 0.4, roof: '#4a7a5a' }); prop(br, 'cabin', 22, { v: 0.8, roof: '#7a4a6a' }); prop(br, 'cabin', 52, { v: 0.2, roof: '#4a5a8a' });
+  prop(br, 'well', 40); prop(br, 'tree', 4, { v: 0.3 }); prop(br, 'tree', 68, { v: 0.8 }); prop(br, 'lamp', 31); prop(br, 'lamp', 44); prop(br, 'fence', 62);
+  prop(br, 'bush', 36, { v: 0.9 }); prop(br, 'haystack', 6); prop(br, 'flag', 64);
+  npc(br, 15, { type: 'tienda', name: 'Aranel', title: 'tejedora de nombres', look: 'v', shop: 'c', color: '#5a7a9a', hat: 'capucha', awning: '#5a8a6a',
+    quote: 'Cada cosa que vendo recuerda a quien la usó. Trátala bien.' });
+  npc(br, 27, { type: 'charla', name: 'Hilo', look: 'v', color: '#c8b89a', hat: 'canoso', staff: true, staffColor: '#ffe9a8', lore: 'brote',
+    lines: ['Aquí sabemos lo que somos: recuerdos. Senisa nos cosió para que no nos perdiéramos. No somos infelices.',
+      'Los cuatro guardianes de las tierras son las promesas que ella hizo a los muertos: deber, duelo, ira y huida.',
+      'La Antesala está abajo. Quien baja sin las cuatro promesas cumplidas no vuelve igual.'] });
+  npc(br, 34, { type: 'charla', name: 'Sal', look: 'v', color: '#4a7a8a', hat: 'sombrero',
+    lines: ['Pesco recuerdos en el mar dormido. A veces pican nombres que nadie pronuncia hace siglos.', 'El Faro Hundido no mira al mar: mira hacia dentro, hacia Senisa.', 'Respira hondo antes de bajar a la cala.'] });
+  npc(br, 48, { type: 'charla', name: 'Perla', look: 'v', color: '#8a6a9a', hat: 'panuelo', small: true,
+    lines: ['¿Sabías que la aguja de Senisa corta hilos, no carne? Me lo dijo mi madre.', 'Quiero ser cantora cuando crezca. Pero aquí nadie crece. ¿No es raro?', 'El Cartógrafo dibuja el camino de salida. Pero nadie quiere salir.'] });
+  npc(br, 56, { type: 'charla', name: 'Anciana Nube', look: 'v', color: '#7a8aaa', hat: 'canoso', staff: true,
+    lines: ['Cuando Senisa se rinda, no habrá final: habrá despertar. Para nosotros, descanso.', 'Si la vences, hazlo con ternura. Ella nos cuidó todo este tiempo.', 'Recuerda: llevas todos nuestros nombres. No los pierdas.'] });
+
+  // ---------- Conexiones con el resto del mundo ----------
+  openSide('santuario', 'left', 'raizquieta', [68, 20]);
+  openSide('cripta', 'right', 'cantera', [3, 20]);
+  W.get('raizquieta').exits[0].spawn = { x: 3 * T, y: 20 * T };
+  var cw = W.get('cripta').w;
+  W.get('raizquieta').exits[0].spawn = { x: 3 * T, y: 20 * T };
+  W.get('cantera').exits[0].spawn = { x: (cw - 4) * T, y: 20 * T };
+  W.get('raizquieta').element = 'earth'; W.get('raizquieta').climate = 'leaves';
+  W.get('cantera').element = 'earth'; W.get('cantera').climate = 'dust';
+
+
+  // ---------- Fauna nueva en las zonas básicas y en el resto del reino ----------
+  var FLY = { cuervo: 1, polilla: 1, medusa_m: 1, nube: 1 };
+  var EXTRA = {
+    santuario: [['babosa', 62, 20, 2], ['cuervo', 50, 6, 2]],
+    verde: [['babosa', 14, 20, 2], ['babosa', 60, 20, 2], ['cuervo', 46, 6, 2], ['topillo', 76, 20, 3]],
+    fuente: [['cangrejo', 24, 20, 3], ['polilla', 40, 8, 2]],
+    cruce: [['topillo', 30, 20, 3], ['polilla', 58, 8, 2], ['babosa', 72, 20, 2]],
+    niebla: [['cuervo', 40, 7, 3], ['babosa', 60, 20, 3]],
+    cripta: [['cuervo', 34, 6, 3]],
+    minas: [['topillo', 44, 20, 3], ['escorpion', 70, 20, 4], ['cuervo', 24, 6, 3]],
+    cima: [['nube', 40, 6, 3], ['cuervo', 70, 6, 3]],
+    archivo: [['polilla', 36, 8, 3], ['escorpion', 62, 20, 4]],
+    fortaleza: [['escorpion', 50, 20, 4], ['polilla', 70, 8, 3]],
+    ascuas1: [['salamandra_m', 30, 20, 3]], ascuas2: [['salamandra_m', 26, 20, 3]], ascuas3: [['salamandra_m', 20, 20, 3]],
+    glaciar2: [['nube', 24, 6, 3]], glaciar3: [['nube', 30, 6, 3]], glaciar4: [['nube', 20, 6, 3]],
+    abismo2: [['medusa_m', 24, 7, 3]], abismo3: [['medusa_m', 30, 7, 3], ['cangrejo', 14, 20, 3]], abismo4: [['cangrejo', 24, 20, 4]],
+    relojeria2: [['escorpion', 36, 20, 4]], relojeria3: [['escorpion', 14, 20, 4]],
+    camara2: [['sombra_m', 46, 20, 5]], camara5: [['sombra_m', 40, 20, 5]], camara8: [['sombra_m', 36, 20, 5]], camara11: [['sombra_m', 30, 20, 5]]
+  };
+  function supported(room, x, y) {
+    var px = x * T, py = y * T, i, s;
+    for (i = 0; i < room.solids.length; i++) {
+      s = room.solids[i];
+      if (px + 20 > s.x && px < s.x + s.w && py + 20 > s.y && py < s.y + s.h) return false;   // dentro de un sólido
+    }
+    for (i = 0; i < room.hazards.length; i++) {
+      s = room.hazards[i];
+      if (px + 30 > s.x && px < s.x + s.w + 10) return false;
+    }
+    for (i = 0; i < room.solids.length; i++) {
+      s = room.solids[i];
+      if (px + 10 > s.x && px + 10 < s.x + s.w && s.y >= py && s.y - py < 8 * T) return true;
+    }
+    return false;
+  }
+  Object.keys(EXTRA).forEach(function (id) {
+    var room = W.get(id);
+    if (!room) return;
+    EXTRA[id].forEach(function (e) {
+      if (!FLY[e[0]] && !supported(room, e[1], e[2])) return;
+      room.enemies.push({ type: e[0], x: e[1] * T, y: e[2] * T, dir: -1, hp: e[3], damage: 1, soul: 2, geo: 8 + e[3] * 5, elite: false });
+    });
+  });
+
+  SC.ALDEAS = ['raizquieta', 'cantera', 'brote'];
 })(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));
 
 </script>

@@ -342,6 +342,152 @@
   };
 
 
+
+  // ---------- Fauna del Acto V y de las zonas básicas ----------
+  ENEMY_DRAW.cuervo = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, tense = e.windup > 0;
+    var flap = tense ? 0.9 : Math.sin(t * 13);
+    if (tense) ctx.translate(Math.sin(t * 70) * 1.4, 0);
+    for (var s = -1; s <= 1; s += 2) {
+      G.poly(ctx, [s * 3, -2, s * 13, -11 - flap * 8, s * 26, -4 - flap * 9, s * 20, 0 - flap * 5, s * 14, 4 - flap * 4, s * 8, 3], c || '#1c1a26');
+      G.line(ctx, [s * 3, -2, s * 13, -11 - flap * 8, s * 26, -4 - flap * 9], c || '#55506e', 1.3);
+    }
+    G.ellipse(ctx, 0, 1, 8, 8, c || '#232030');
+    G.circle(ctx, 5, -6, 5, c || '#2a2638');
+    G.poly(ctx, [9, -7, 16, -5, 9, -3], c || '#c8a84a');
+    eye(ctx, 6, -7, 1.6, 1.6, tense ? '#ff6a5a' : '#ffe08a');
+    G.poly(ctx, [-6, 6, -12, 12, -3, 8], c || '#1c1a26');
+  };
+  ENEMY_DRAW.polilla = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, tense = e.windup > 0;
+    var flap = Math.sin(t * 18);
+    G.glow(ctx, 0, 0, 24, '#f0e0a0', 0.25);
+    for (var s = -1; s <= 1; s += 2) {
+      G.poly(ctx, [s * 2, -1, s * 14, -12 - flap * 6, s * 24, -3 - flap * 5, s * 17, 6 - flap * 3, s * 6, 4], c || '#cdbb90');
+      G.poly(ctx, [s * 5, 0, s * 13, -6 - flap * 4, s * 17, 0, s * 11, 4], c || '#7a5a3a');
+      G.circle(ctx, s * 14, -2 - flap * 3, 2.4, '#1a1410'); G.circle(ctx, s * 14, -2 - flap * 3, 1, '#ffe9a0');
+    }
+    G.ellipse(ctx, 0, 1, 4, 9, c || '#5a4630');
+    G.line(ctx, [-1, -7, -5, -15, -9, -14], '#3a2c1c', 1.2); G.line(ctx, [1, -7, 5, -15, 9, -14], '#3a2c1c', 1.2);
+    eye(ctx, -1, -5, 1.4, 1.4, tense ? '#ff6a5a' : '#fff0b0');
+  };
+  ENEMY_DRAW.babosa = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, sq = e.windup > 0 ? 1 - e.windup / 0.4 : 0;
+    shadow(ctx, 13, 11);
+    var wob = Math.sin(t * 3) * 1.2;
+    ctx.translate(0, 11); ctx.scale(1 - sq * 0.18, 1 + sq * 0.5); ctx.translate(0, -11);
+    ctx.fillStyle = c || '#5a8a4a';
+    ctx.beginPath(); ctx.moveTo(-13, 11); ctx.quadraticCurveTo(-11, -4 + wob, 2, -3); ctx.quadraticCurveTo(14, -3, 13, 11); ctx.closePath(); ctx.fill();
+    G.ellipse(ctx, 0, 8, 10, 3, c || '#7fb060');
+    G.line(ctx, [8, -2, 11, -11, 14, -13], c || '#6a9a50', 1.8); G.line(ctx, [4, -3, 5, -11, 8, -14], c || '#6a9a50', 1.8);
+    G.circle(ctx, 14, -13, 1.8, '#f0ffd0'); G.circle(ctx, 8, -14, 1.8, '#f0ffd0');
+    G.circle(ctx, -6, 3, 2, '#a8d880'); G.circle(ctx, -1, 5, 1.4, '#a8d880');
+    if (sq > 0) G.glow(ctx, 10, -2, 10 * sq, '#a0f08a', 0.7);
+  };
+  ENEMY_DRAW.topillo = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, run = e.specialT > 0, tense = e.windup > 0;
+    shadow(ctx, 14, 11);
+    if (tense) ctx.translate(Math.sin(t * 70) * 1.3, 0);
+    var st = run ? Math.sin(t * 22) * 3 : 0;
+    G.line(ctx, [-5, 6, -6 + st, 11], '#2a1c12', 3); G.line(ctx, [5, 6, 6 - st, 11], '#2a1c12', 3);
+    G.ellipse(ctx, -2, 2, 12, 9, c || '#6a4e34');
+    G.ellipse(ctx, -3, 5, 8, 5, c || '#8a6a48');
+    G.circle(ctx, 9, 1, 6, c || '#7a5a3c');
+    G.poly(ctx, [13, 1, 21, 3, 13, 6], c || '#d8a8a0');
+    G.circle(ctx, 20.5, 3, 1.6, '#3a1c1c');
+    G.poly(ctx, [6, -4, 4, -9, 9, -5], c || '#5a4028');
+    G.line(ctx, [10, 7, 15, 11, 18, 10], '#e8d8b8', 2.4);
+    eye(ctx, 10, -1, 1.4, 1.4, run ? '#ff6a5a' : '#fff0c8');
+    G.line(ctx, [-13, 3, -19, -2], c || '#8a6a48', 2);
+  };
+  ENEMY_DRAW.escorpion = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, raise = e.windup > 0 ? 1 - e.windup / 0.55 : 0, i;
+    shadow(ctx, 16, 11);
+    for (i = -1; i <= 1; i++) {
+      var st = Math.sin(t * 9 + i * 2) * 2;
+      G.line(ctx, [i * 6, 5, i * 9 + st, 8, i * 11 + st, 12], '#4a2a14', 2);
+    }
+    G.ellipse(ctx, 0, 3, 12, 7, c || '#a8683a');
+    G.line(ctx, [-4, -3, -4, 9], '#7a4624', 1.2); G.line(ctx, [3, -3, 3, 9], '#7a4624', 1.2);
+    for (var s = -1; s <= 1; s += 2) {
+      G.line(ctx, [11, 1 + s * 3, 17, 0 + s * 5, 20, 3 + s * 6], c || '#8a5230', 2.4);
+      G.circle(ctx, 20, 3 + s * 6, 2.4, c || '#c8844a');
+    }
+    G.circle(ctx, 13, 0, 4, c || '#8a5230');
+    ctx.strokeStyle = c || '#a8683a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-10, 2); ctx.quadraticCurveTo(-20, -2 - raise * 10, -14, -13 - raise * 6); ctx.quadraticCurveTo(-8, -17 - raise * 5, -3, -11 - raise * 4); ctx.stroke();
+    G.poly(ctx, [-4, -13 - raise * 4, 1, -9 - raise * 4, -4, -8 - raise * 4], raise > 0.3 ? '#ffd070' : '#e8d8a8');
+    if (raise > 0.3) G.glow(ctx, -2, -11 - raise * 4, 10, '#ffb04a', 0.7);
+    eye(ctx, 14, -1, 1.2, 1.2, '#ffe9a0');
+  };
+  ENEMY_DRAW.cangrejo = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, snap = e.windup > 0 ? 1 - e.windup / 0.38 : (e.specialT > 0 ? 1 : 0), i;
+    shadow(ctx, 15, 11);
+    for (i = -1; i <= 1; i += 1) {
+      var st = Math.sin(t * 10 + i * 2) * 2.4;
+      G.line(ctx, [i * 7, 4, i * 11 + st, 8, i * 13 + st, 12], '#5a2a2a', 2.2);
+    }
+    ctx.fillStyle = c || '#c04a3a';
+    ctx.beginPath(); ctx.ellipse(0, 3, 13, 9, 0, Math.PI, 0); ctx.fill();
+    G.ellipse(ctx, 0, 5, 12, 4, c || '#e0765a');
+    for (i = 0; i < 4; i++) G.circle(ctx, -7 + i * 5, -1 + (i % 2) * 2, 1.4, '#f0a080');
+    G.line(ctx, [-3, -5, -3, -10], '#8a3a2a', 1.4); G.line(ctx, [3, -5, 3, -10], '#8a3a2a', 1.4);
+    G.circle(ctx, -3, -11, 1.8, '#fff0d0'); G.circle(ctx, 3, -11, 1.8, '#fff0d0');
+    for (var s = -1; s <= 1; s += 2) {
+      var op = s > 0 ? snap * 0.7 : 0.2;
+      G.line(ctx, [s * 11, 2, s * 17, -3], c || '#c04a3a', 3);
+      G.poly(ctx, [s * 15, -3, s * 24, -4 - op * 8, s * 22, 0, s * 24, 2 + op * 6, s * 15, 1], c || '#d85a44');
+    }
+  };
+  ENEMY_DRAW.medusa_m = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, pulse = e.windup > 0 ? 1 - e.windup / 0.6 : 0, i;
+    G.glow(ctx, 0, -2, 26 + pulse * 10, '#7ad8f0', 0.35 + pulse * 0.3);
+    for (i = -2; i <= 2; i++) {
+      var sw = Math.sin(t * 4 + i) * 3;
+      G.line(ctx, [i * 4, 4, i * 4 + sw, 11, i * 5 - sw, 18], c || 'rgba(160,220,255,0.8)', 1.6);
+    }
+    ctx.fillStyle = c || 'rgba(120,190,240,0.85)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 13 + pulse * 3, 10 - pulse * 2, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    G.ellipse(ctx, 0, 1, 13, 3.4, c || '#9ad8ff');
+    G.circle(ctx, -4, -3, 1.6, '#e8fbff'); G.circle(ctx, 4, -4, 1.3, '#e8fbff');
+    eye(ctx, 0, -1, 1.4, 1.4, pulse > 0 ? '#ffffff' : '#d0f4ff');
+  };
+  ENEMY_DRAW.salamandra_m = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, run = e.specialT > 0, tense = e.windup > 0;
+    shadow(ctx, 16, 11);
+    if (tense) ctx.translate(Math.sin(t * 70) * 1.3, 0);
+    var st = run ? Math.sin(t * 20) * 4 : Math.sin(t * 6) * 1.5;
+    G.line(ctx, [-8, 5, -10 + st, 10], '#4a1a10', 3); G.line(ctx, [8, 5, 10 - st, 10], '#4a1a10', 3);
+    G.line(ctx, [-12, 1, -22, 4 + Math.sin(t * 6) * 3, -26, -2], c || '#8a2a18', 4);
+    G.ellipse(ctx, 0, 2, 14, 7, c || '#b8381e');
+    for (var i = -2; i <= 2; i++) G.poly(ctx, [i * 5 - 2, -3, i * 5, -8 - Math.abs(Math.sin(t * 8 + i)) * 3, i * 5 + 2, -3], '#ff9a3a');
+    G.ellipse(ctx, 14, 0, 7, 5, c || '#d84a28');
+    eye(ctx, 15, -2, 1.6, 1.6, run ? '#ffffff' : '#ffe08a');
+    if (run) G.glow(ctx, -14, 4, 14, '#ff7a30', 0.7);
+  };
+  ENEMY_DRAW.nube = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null, charge = e.windup > 0 ? 1 - e.windup / 0.7 : 0;
+    G.glow(ctx, 0, 0, 30, charge > 0 ? '#fff6a0' : '#c0d0e8', 0.25 + charge * 0.4);
+    var col = c || (charge > 0 ? '#8a8ca8' : '#aab4c8');
+    G.circle(ctx, -10, 2, 8, col); G.circle(ctx, 2, -3, 11, col); G.circle(ctx, 12, 2, 8, col); G.ellipse(ctx, 1, 5, 17, 6, col);
+    G.ellipse(ctx, 1, 8, 15, 3, c || '#6a748c');
+    if (charge > 0) { G.line(ctx, [-2, 8, 2, 14, -1, 18], '#fff6a0', 2); G.line(ctx, [8, 8, 4, 13], '#fff6a0', 1.6); }
+    eye(ctx, -3, 0, 1.6, 2, charge > 0 ? '#ffffff' : '#2a3040'); eye(ctx, 6, 0, 1.6, 2, charge > 0 ? '#ffffff' : '#2a3040');
+  };
+  ENEMY_DRAW.sombra_m = function (ctx, e, t) {
+    var c = e.flash > 0 ? '#ffffff' : null;
+    var fade = e.special === 'fade' ? 1 - e.specialT / 0.5 : 0;
+    var strike = e.special === 'strike';
+    ctx.globalAlpha *= SC.clamp(1 - fade * 0.9, 0.1, 1);
+    shadow(ctx, 12, 16);
+    G.glow(ctx, 0, 0, 26, '#8a6af0', 0.28);
+    G.poly(ctx, [-9, -8, -12, 12 + Math.sin(t * 5) * 2, -5, 8, 0, 14, 5, 8, 12, 12 + Math.cos(t * 5) * 2, 9, -8, 0, -14], c || '#1a1430');
+    G.poly(ctx, [-5, -6, 0, -11, 5, -6, 4, 4, -4, 4], c || '#2c2250');
+    G.line(ctx, [-5, -10, -8, -18], c || '#4a3a80', 2); G.line(ctx, [5, -10, 8, -18], c || '#4a3a80', 2);
+    eye(ctx, -3, -4, 2, 1.4, '#e0d0ff'); eye(ctx, 3, -4, 2, 1.4, '#e0d0ff');
+    if (strike) { G.ring(ctx, 14, 0, 16, '#c8b6ff', 3, -1.1, 1.1); }
+  };
+
   // ---------- Los tres enemigos con fases: caballero hueco, sirena y zarza ----------
 
   ENEMY_DRAW.knight = function (ctx, e, t) {
@@ -996,6 +1142,94 @@
     G.line(ctx, [-w * 0.18, -h * 0.5, w * 0.18, -h * 0.5], '#d9b46a', 3);
   };
 
+
+  // ---------- Cuerpos del Acto V ----------
+  BODY.golem = function (ctx, b, w, h, k) {
+    var step = Math.sin(k.t * 5) * Math.min(1, Math.abs(b.vx) / 50) * 4;
+    G.poly(ctx, [-w * 0.34, h * 0.5, -w * 0.38, h * 0.18, -w * 0.18, h * 0.18, -w * 0.14 + step, h * 0.5], k.dark);
+    G.poly(ctx, [w * 0.34, h * 0.5, w * 0.38, h * 0.18, w * 0.18, h * 0.18, w * 0.14 - step, h * 0.5], k.dark);
+    G.poly(ctx, [-w * 0.42, h * 0.22, -w * 0.5, -h * 0.2, -w * 0.28, -h * 0.34, w * 0.28, -h * 0.34, w * 0.5, -h * 0.2, w * 0.42, h * 0.22], k.main);
+    G.poly(ctx, [-w * 0.28, -h * 0.34, -w * 0.2, -h * 0.58, w * 0.2, -h * 0.58, w * 0.28, -h * 0.34], k.light);
+    var arm = b.attack === 'slam' || b.attack === 'charge' ? -1.2 : 0.3 + Math.sin(k.t * 2) * 0.1;
+    for (var s2 = -1; s2 <= 1; s2 += 2) {
+      ctx.save(); ctx.translate(s2 * w * 0.5, -h * 0.2); ctx.rotate(s2 * arm);
+      G.poly(ctx, [-8, 0, -11, h * 0.3, 0, h * 0.42, 11, h * 0.3, 8, 0], k.light);
+      G.line(ctx, [-6, 6, 6, 10], k.dark, 1.5);
+      ctx.restore();
+    }
+    G.line(ctx, [-w * 0.3, -h * 0.08, -w * 0.1, h * 0.1, w * 0.12, -h * 0.02, w * 0.3, h * 0.12], k.dark, 1.4);
+    for (var m = 0; m < 4; m++) G.poly(ctx, [-w * 0.24 + m * w * 0.15, -h * 0.34, -w * 0.2 + m * w * 0.15, -h * 0.42, -w * 0.16 + m * w * 0.15, -h * 0.34], '#5a8a4a');
+    G.glow(ctx, 0, -h * 0.04, 20, k.eye, 0.35 + Math.sin(k.t * 3) * 0.12);
+    G.circle(ctx, 0, -h * 0.04, 5, k.eye);
+    eye(ctx, -w * 0.09, -h * 0.46, 3, 2, k.eye); eye(ctx, w * 0.09, -h * 0.46, 3, 2, k.eye);
+  };
+  BODY.medusa = function (ctx, b, w, h, k) {
+    var i, pulse = Math.sin(k.t * 2.4);
+    for (i = -3; i <= 3; i++) {
+      var sw = Math.sin(k.t * 3 + i) * 6;
+      G.line(ctx, [i * w * 0.1, h * 0.05, i * w * 0.1 + sw, h * 0.3, i * w * 0.13 - sw, h * 0.52], 'rgba(150,200,255,0.75)', 2.6 - Math.abs(i) * 0.3);
+    }
+    ctx.fillStyle = k.main;
+    ctx.beginPath(); ctx.ellipse(0, -h * 0.05, w * 0.46, h * (0.34 + pulse * 0.03), 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    G.ellipse(ctx, 0, -h * 0.03, w * 0.46, h * 0.07, k.light);
+    for (i = 0; i < 6; i++) G.circle(ctx, -w * 0.3 + i * w * 0.12, -h * 0.18 + Math.sin(i + k.t) * 3, 2.2, 'rgba(240,250,255,0.7)');
+    G.glow(ctx, 0, -h * 0.12, w * 0.5, k.eye, 0.28);
+    eye(ctx, -w * 0.1, -h * 0.1, 3, 3.4, k.eye); eye(ctx, w * 0.1, -h * 0.1, 3, 3.4, k.eye);
+    G.ring(ctx, 0, -h * 0.05, w * 0.58 + pulse * 3, 'rgba(160,220,255,0.3)', 1.4);
+  };
+  BODY.salamandra = function (ctx, b, w, h, k) {
+    var run = b.attack === 'charge' || b.attack === 'leap';
+    var st = Math.sin(k.t * (run ? 18 : 6)) * 4;
+    G.line(ctx, [-w * 0.22, h * 0.2, -w * 0.28 + st, h * 0.5], k.dark, 7); G.line(ctx, [w * 0.22, h * 0.2, w * 0.28 - st, h * 0.5], k.dark, 7);
+    G.line(ctx, [-w * 0.4, 0, -w * 0.62, h * 0.12 + Math.sin(k.t * 4) * 4, -w * 0.78, -h * 0.1], k.main, 9);
+    G.poly(ctx, [-w * 0.42, h * 0.26, -w * 0.4, -h * 0.12, w * 0.3, -h * 0.16, w * 0.4, h * 0.24, 0, h * 0.32], k.main);
+    for (var i = -3; i <= 3; i++) G.poly(ctx, [i * w * 0.1 - 4, -h * 0.14, i * w * 0.1, -h * 0.34 - Math.abs(Math.sin(k.t * 6 + i)) * 7, i * w * 0.1 + 4, -h * 0.14], '#ff9a3a');
+    G.ellipse(ctx, w * 0.44, -h * 0.04, w * 0.2, h * 0.2, k.light);
+    G.poly(ctx, [w * 0.52, h * 0.02, w * 0.66, h * 0.08, w * 0.5, h * 0.14], k.dark);
+    eye(ctx, w * 0.46, -h * 0.1, 3, 2.4, k.eye);
+    G.glow(ctx, -w * 0.5, h * 0.05, 22, '#ff7a30', run ? 0.6 : 0.3);
+  };
+  BODY.harpia = function (ctx, b, w, h, k) {
+    var flap = Math.sin(k.t * 8);
+    for (var s2 = -1; s2 <= 1; s2 += 2) {
+      G.poly(ctx, [s2 * w * 0.12, -h * 0.1, s2 * w * 0.5, -h * 0.6 - flap * 10, s2 * w * 0.95, -h * 0.2 - flap * 14, s2 * w * 0.75, h * 0.02 - flap * 8, s2 * w * 0.6, h * 0.14, s2 * w * 0.34, h * 0.06], k.main);
+      G.line(ctx, [s2 * w * 0.12, -h * 0.1, s2 * w * 0.5, -h * 0.6 - flap * 10, s2 * w * 0.95, -h * 0.2 - flap * 14], k.light, 2);
+      for (var f = 0; f < 4; f++) G.line(ctx, [s2 * w * (0.3 + f * 0.13), -h * 0.12 - flap * (3 + f * 3), s2 * w * (0.42 + f * 0.13), h * 0.08 - flap * f], k.dark, 1.2);
+    }
+    G.poly(ctx, [-w * 0.18, -h * 0.1, 0, h * 0.5, w * 0.18, -h * 0.1, 0, -h * 0.3], k.dark);
+    G.poly(ctx, [-w * 0.12, 0, -w * 0.18, h * 0.4, -w * 0.06, h * 0.3], k.light); G.poly(ctx, [w * 0.12, 0, w * 0.18, h * 0.4, w * 0.06, h * 0.3], k.light);
+    G.circle(ctx, 0, -h * 0.32, w * 0.15, k.light);
+    G.poly(ctx, [-w * 0.1, -h * 0.4, -w * 0.3, -h * 0.62, w * 0.0, -h * 0.5], k.main); G.poly(ctx, [w * 0.1, -h * 0.4, w * 0.3, -h * 0.62, 0, -h * 0.5], k.main);
+    G.poly(ctx, [0, -h * 0.3, w * 0.14, -h * 0.24, 0, -h * 0.2], '#e0b661');
+    eye(ctx, -w * 0.05, -h * 0.34, 2.6, 2.4, k.eye); eye(ctx, w * 0.07, -h * 0.34, 2.6, 2.4, k.eye);
+    G.glow(ctx, 0, -h * 0.1, w * 0.6, k.eye, 0.15);
+  };
+  BODY.senisa = function (ctx, b, w, h, k) {
+    var i, sway = Math.sin(k.t * 1.6) * 3, ph = b.phase || 1;
+    // Hilos de ensueño alrededor: cuantas más fases, más hilos sueltos.
+    for (i = 0; i < 6 + ph * 3; i++) {
+      var a = i * TAU / (6 + ph * 3) + k.t * 0.6;
+      G.line(ctx, [Math.cos(a) * w * 0.3, Math.sin(a) * h * 0.2, Math.cos(a) * w * 0.9, Math.sin(a) * h * 0.55 + Math.sin(k.t * 2 + i) * 6], 'rgba(255,233,168,' + (0.3 + ph * 0.1) + ')', 1.2);
+    }
+    G.glow(ctx, 0, -h * 0.1, w * 1.1, ph >= 3 ? '#ffffff' : k.eye, 0.22 + ph * 0.06);
+    G.poly(ctx, [-w * 0.34, h * 0.5 + Math.sin(k.t * 3) * 2, -w * 0.2, -h * 0.08, w * 0.2, -h * 0.08, w * 0.34, h * 0.5 + Math.cos(k.t * 3) * 2, 0, h * 0.4], ph >= 3 ? '#f4efe4' : k.main);
+    G.poly(ctx, [-w * 0.22, h * 0.46, -w * 0.12, h * 0.02, w * 0.12, h * 0.02, w * 0.22, h * 0.46], k.dark);
+    G.line(ctx, [0, -h * 0.04, 0, h * 0.44], k.eye, 1.4);
+    G.circle(ctx, sway * 0.4, -h * 0.28, w * 0.17, '#f0e2cc');
+    ctx.fillStyle = ph >= 2 ? '#5a3a6a' : '#3a2a4a';
+    ctx.beginPath(); ctx.ellipse(sway * 0.4, -h * 0.33, w * 0.19, h * 0.12, 0, Math.PI, 0); ctx.fill();
+    G.poly(ctx, [-w * 0.18, -h * 0.34, -w * 0.3, -h * 0.1 + sway, -w * 0.14, -h * 0.2], '#3a2a4a');
+    G.poly(ctx, [w * 0.18, -h * 0.34, w * 0.3, -h * 0.1 - sway, w * 0.14, -h * 0.2], '#3a2a4a');
+    eye(ctx, -w * 0.06 + sway * 0.4, -h * 0.28, 2.2, 2.6, ph >= 3 ? '#ffffff' : k.eye); eye(ctx, w * 0.07 + sway * 0.4, -h * 0.28, 2.2, 2.6, ph >= 3 ? '#ffffff' : k.eye);
+    // La aguja de hueso.
+    ctx.save(); ctx.translate(w * 0.3, -h * 0.02); ctx.rotate(-0.9 + Math.sin(k.t * 2) * 0.15 + (b.attack ? 0.7 : 0));
+    G.line(ctx, [0, 0, w * 0.55, 0], '#f4ead0', 2.6); G.circle(ctx, 0, 0, 2.4, '#ffe9a8');
+    G.line(ctx, [w * 0.55, 0, w * 0.7, 0], '#fffbe8', 1);
+    ctx.restore();
+    if (ph >= 2) G.ring(ctx, 0, -h * 0.1, w * 0.62 + Math.sin(k.t * 3) * 3, 'rgba(255,233,168,0.4)', 1.6);
+    if (ph >= 3) { G.ring(ctx, 0, -h * 0.1, w * 0.85 + Math.sin(k.t * 4) * 4, 'rgba(255,255,255,0.5)', 1.6); }
+  };
+
   // Detalles propios para los jefes que comparten silueta.
   var EXTRA = {
     carcelero: function (ctx, b, w, h, k) {
@@ -1052,7 +1286,7 @@
       main: flash ? '#ffffff' : style.color,
       light: flash ? '#ffffff' : SC.mix(style.color, '#ffffff', 0.26),
       dark: flash ? '#e8e4da' : SC.mix(style.color, '#000000', 0.42),
-      eye: this.phase >= 2 ? '#ff7a70' : style.eye
+      eye: this.phase >= 2 && this.kind !== 'senisa' ? '#ff7a70' : style.eye
     };
     var look = LOOK[this.kind] || 'knight';
     var intro = SC.clamp(1 - this.intro / 1.1, 0, 1);

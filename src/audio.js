@@ -367,5 +367,8 @@
     tormenta: { scale: [123.47, 164.81, 196, 246.94, 329.63], tempo: 0.36, wave: 'triangle', pad: 'sine', bass: 'sawtooth', lead: 'triangle', chords: [[0, 2, 4], [1, 3, 0], [2, 4, 1], [3, 0, 2]], mel: [4, 2, 3, 1], amb: 'storm', perc: 'drum' }
   };
 
+  MUSIC.senisa = Object.assign({}, MUSIC.aurora, { tempo: 0.5, wave: 'sine' });
+  MUSIC.aldea = Object.assign({}, MUSIC.verde, { tempo: 0.46 });
+
   SC.Audio = AUDIO;
 })(typeof window !== 'undefined' ? (window.SC = window.SC || {}) : (global.SC = global.SC || {}));

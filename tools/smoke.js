@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'gfx', 'art', 'textures', 'nature', 'weather', 'fx', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'spellfx', 'masks'];
+const files = ['utils', 'gfx', 'art', 'props', 'textures', 'nature', 'weather', 'fx', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'spellfx', 'masks', 'lore', 'tierras', 'aldeas'];
 
 const noop = () => {};
 const ctxMethods = [
@@ -85,12 +85,12 @@ function check(label, cond) {
 }
 
 check('estado inicial = title', game.mode === 'title');
-check('versión 0.8', SC.VERSION === '0.8');
+check('versión 0.9', SC.VERSION === '0.9');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
-check('contenido amplio', SC.World.ids.length >= 86 && SC.WEAPONS.length === 44 &&
-  SC.SPELLS.length === 19 && Object.keys(SC.BOSS_ARCHETYPES).length === 35 &&
-  Object.keys(SC.LORE).length === 96 && SC.SECRETS.length === 21);
+check('contenido amplio', SC.World.ids.length >= 113 && SC.WEAPONS.length === 48 &&
+  SC.SPELLS.length === 19 && Object.keys(SC.BOSS_ARCHETYPES).length === 55 &&
+  Object.keys(SC.LORE).length === 146 && SC.SECRETS.length === 27);
 check('capa de efectos presente', !!SC.FX && typeof SC.FX.drawWorld === 'function' &&
   typeof SC.FX.drawScreen === 'function' && typeof SC.FX.drawRoomBanner === 'function');
 check('motor de audio con ambiente y mezcla', typeof SC.Audio.ambient === 'function' &&
@@ -383,9 +383,53 @@ game.enterRoom('alba6', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
 const sol = game.bosses[0];
 sol.hp = 0;
 game.bossDefeated(sol);
-check('final del alba desbloqueado', game.mode === 'ending' && game.endingDawn &&
-  game.player.ownedWeapons.includes('baston_amanecer') && game.player.ownedSpells.includes('aurora'));
+check('el sol mentiroso abre la grieta, no termina el juego', game.mode !== 'ending' &&
+  game.player.ownedWeapons.includes('baston_amanecer') && game.player.ownedSpells.includes('aurora') &&
+  game.canPass(SC.World.get('alba6').exits.find(e => e.to === 'brote')));
 game.mode = 'play';
+
+// ---- Acto V: Las Tierras de Senisa ----
+const T5 = SC.TIERRAS;
+check('20 salas con jefe en las tierras', T5.ROOMS.length === 20 && T5.ROOMS.every(r => r.bosses.length === 1 && SC.BOSS_ARCHETYPES[r.bosses[0].type]));
+check('los tres últimos jefes y Senisa aprenden del jugador', ['ecoinverso', 'cantora', 'guardiana', 'senisa'].every(k => SC.BOSS_ARCHETYPES[k].adaptive));
+check('Senisa tiene tres fases', SC.BOSS_ARCHETYPES.senisa.phases === 3);
+check('todas las salas nuevas con lore', T5.ROOMS.every(r => SC.LORE[r.id]) && T5.ROOMS.every(r => SC.LORE[SC.BOSS_ARCHETYPES[r.bosses[0].type].lore]));
+check('seis salas ocultas enlazadas', T5.HIDDEN.length === 6 && T5.HIDDEN.every(h => SC.World.get(h.from).secrets.some(s => s.to === h.id)));
+check('la antesala exige las cuatro tierras', !game.canPass(SC.World.get('brote').secrets.find(e => e.to === 'senisa1')));
+['obelisco', 'faro', 'cenizo', 'cartografo'].forEach(k => { game.save.defeated[k] = true; });
+check('la antesala se abre con las cuatro tierras', game.canPass(SC.World.get('brote').secrets.find(e => e.to === 'senisa1')));
+// IA que aprende: simulamos a un jugador que salta y esprinta mucho.
+game.enterRoom('senisa4', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
+const sen = game.bosses[0];
+sen.intro = 0;
+for (let i = 0; i < 400; i++) {
+  game.player.onGround = i % 40 < 8; game.player.vy = game.player.onGround ? 0 : -100;
+  game.player.dashT = i % 50 < 6 ? 0.1 : 0;
+  sen.update(0.016, game);
+}
+check('Senisa registra tu forma de jugar', sen.learn.air > 0.1 && sen.learn.dash > 0.1);
+check('Senisa vive tras la simulación', !sen.dead && isFinite(sen.x) && isFinite(sen.y));
+sen.hp = 0;
+game.bossDefeated(sen);
+check('derrotar a Senisa da el final verdadero', game.mode === 'ending' && game.endingDawn);
+game.mode = 'play';
+// Máscaras nuevas
+['cantera', 'nube', 'perla', 'magma', 'cartografo', 'senisa'].forEach(id => {
+  game.player.ownedMasks.push(id);
+  SC.Masks.equip(game.player, id);
+  game.enterRoom('brote', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
+  for (let i = 0; i < 30; i++) SC.Masks.tick(game.player, 0.016, game, game.input || { isDown: () => false });
+});
+check('máscaras nuevas funcionan sin errores', true);
+// Enemigos nuevos
+['cuervo', 'polilla', 'babosa', 'topillo', 'escorpion', 'cangrejo', 'medusa_m', 'salamandra_m', 'nube', 'sombra_m'].forEach(k => {
+  game.enterRoom('brote', { x: 4 * SC.TILE, y: 20 * SC.TILE }, true);
+  game.enemies.length = 0;
+  game.spawnEnemy({ kind: k, x: 12 * SC.TILE, y: 20 * SC.TILE, hp: 3 });
+  for (let i = 0; i < 300; i++) { game.player.x = 10 * SC.TILE + (i % 100); game.enemies.forEach(e => e.update(0.016, game)); }
+  const e = game.enemies[0];
+  check('enemigo nuevo estable: ' + k, e && isFinite(e.x) && isFinite(e.y));
+});
 
 check('muros secretos de la pesadilla', [['pesadilla1', 'secreto11'], ['pesadilla2', 'secreto12'],
   ['pesadilla4', 'secreto13'], ['pesadilla5', 'secreto14']].every(([from, to]) =>
@@ -458,8 +502,8 @@ check('códex con entradas', SC.UI.codexEntries(game).length === SC.STORY.length
 // ---- Máscaras de poder ----
 {
   const p = game.player;
-  check('12 máscaras con datos completos', SC.MASKS.length === 12 && SC.MASKS.every(m => m.id && m.name && m.color && m.accent && m.ability && m.desc && m.kind) &&
-    new Set(SC.MASKS.map(m => m.id)).size === 12 && new Set(SC.MASKS.map(m => m.ability)).size === 12);
+  check('18 máscaras con datos completos', SC.MASKS.length === 18 && SC.MASKS.every(m => m.id && m.name && m.color && m.accent && m.ability && m.desc && m.kind) &&
+    new Set(SC.MASKS.map(m => m.id)).size === 18 && new Set(SC.MASKS.map(m => m.ability)).size === 18);
   p.ownedMasks = []; p.mask = '';
   const first = SC.Masks.unlockNext(game, 'verde');
   check('la máscara del mapa desbloquea la temática de la zona', first && first.id === 'raiz' && p.mask === 'raiz');
@@ -492,7 +536,7 @@ check('códex con entradas', SC.UI.codexEntries(game).length === SC.STORY.length
   p.mask = 'alba'; p.maskCount = 2; p.attackKind = 'side'; const np = game.projectiles.length; SC.Masks.onSwing(p, game);
   check('Alba lanza rayo cada tercer golpe', game.projectiles.length === np + 1);
   p.mask = 'sombra'; check('Sombra da invulnerabilidad tras esprintar', SC.Masks.dashInvuln(p) > 0.3);
-  p.mask = 'raiz'; game.saveGame(); check('máscaras se guardan', game.save.ownedMasks.length === 12 && game.save.mask === 'raiz');
+  p.mask = 'raiz'; game.saveGame(); check('máscaras se guardan', game.save.ownedMasks.length >= 12 && game.save.mask === 'raiz');
   game.mode = 'pause'; game.ui.tab = 7; game.ui.maskIndex = 3; game.render();
   check('pestaña de máscaras dibuja', true);
   game.mode = 'play'; p.mask = '';
