@@ -210,8 +210,31 @@
 
   // ---------- Animación del jugador ----------
 
+  // Mezcla la pose objetivo con la pose actual para que no haya saltos de un estado a otro.
+  var BLEND_NUMS = ['lean', 'bob', 'breathe', 'angle', 'wind', 'headX', 'headY'];
+  var BLEND_DEFAULT = { lean: 0, bob: 0, breathe: 0, angle: 0.62, wind: 0, headX: 1, headY: 0 };
+  function blendPose(v, o, rate, dt) {
+    var k = 1 - Math.exp(-rate * dt), i, j;
+    var feet = o.feet || [[-4, 0], [4, 0]], hands = o.hands || [[-7, -15], [8, -16]];
+    if (!v.pose) {
+      v.pose = { feet: [feet[0].slice(), feet[1].slice()], hands: [hands[0].slice(), hands[1].slice()] };
+      for (i = 0; i < BLEND_NUMS.length; i++) v.pose[BLEND_NUMS[i]] = o[BLEND_NUMS[i]] === undefined ? BLEND_DEFAULT[BLEND_NUMS[i]] : o[BLEND_NUMS[i]];
+    } else {
+      for (i = 0; i < BLEND_NUMS.length; i++) {
+        var key = BLEND_NUMS[i], target = o[key] === undefined ? BLEND_DEFAULT[key] : o[key];
+        v.pose[key] += (target - v.pose[key]) * k;
+      }
+      for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) {
+        v.pose.feet[i][j] += (feet[i][j] - v.pose.feet[i][j]) * k;
+        v.pose.hands[i][j] += (hands[i][j] - v.pose.hands[i][j]) * k;
+      }
+    }
+    for (i = 0; i < BLEND_NUMS.length; i++) o[BLEND_NUMS[i]] = v.pose[BLEND_NUMS[i]];
+    o.feet = v.pose.feet; o.hands = v.pose.hands;
+  }
+
   function animState(p) {
-    if (!p.vis) p.vis = { t: p.age, scarf: [], ground: true, vy: 0, squash: 0, stretch: 0, run: 0, ghosts: [] };
+    if (!p.vis) p.vis = { t: p.age, scarf: [], ground: true, vy: 0, squash: 0, stretch: 0, run: 0, ghosts: [], dir: p.dir, turn: 0, pvx: 0, skid: 0, pose: null, sway: 0 };
     return p.vis;
   }
 
@@ -282,14 +305,19 @@
       else { o.feet = [[-5, -1], [6, -5]]; o.hands = [[-11, -30], [10, -27]]; o.angle = -0.3; }
     } else if (running) {
       var a = v.run, s1 = Math.cos(a), s2 = Math.cos(a + Math.PI);
-      o.feet = [[s1 * 9, -Math.max(0, -Math.sin(a)) * 7], [s2 * 9, -Math.max(0, -Math.sin(a + Math.PI)) * 7]];
-      o.bob = -Math.abs(Math.sin(a)) * 2 + 1;
-      o.lean = 3.2;
-      o.hands = [[s2 * 8 - 1, -17 - Math.max(0, s2) * 4], [s1 * 7 + 3, -17 - Math.max(0, s1) * 3]];
-      o.angle = 0.45 + s1 * 0.25;
+      var fast = Math.min(1, Math.abs(p.vx) / 190);
+      o.feet = [[s1 * (8 + fast * 3), -Math.max(0, -Math.sin(a)) * (7 + fast * 3)], [s2 * (8 + fast * 3), -Math.max(0, -Math.sin(a + Math.PI)) * (7 + fast * 3)]];
+      o.bob = -Math.abs(Math.sin(a)) * (2 + fast) + 1.2;
+      o.lean = 2.2 + fast * 2.6;
+      o.headY = Math.abs(Math.sin(a - 0.5)) * 0.9; o.headX = 1 + fast * 0.8;
+      o.hands = [[s2 * (7 + fast * 3) - 1, -17 - Math.max(0, s2) * 4], [s1 * (6 + fast * 3) + 3, -17 - Math.max(0, s1) * 3]];
+      o.angle = 0.45 + s1 * 0.3;
     } else {
-      o.breathe = Math.sin(p.age * 2.4) * 0.7;
-      o.hands = [[-7, -14 + o.breathe], [9, -16 + o.breathe]];
+      o.breathe = Math.sin(p.age * 2.4) * 0.9;
+      var shift = Math.sin(p.age * 0.9);
+      o.lean = shift * 0.7; o.headX = 1 + shift * 0.4; o.headY = Math.sin(p.age * 2.4 - 0.6) * 0.5;
+      o.feet = [[-4 - shift * 0.8, 0], [4 - shift * 0.8, 0]];
+      o.hands = [[-7 + shift * 0.5, -14 + o.breathe], [9 + shift * 0.3, -16 + o.breathe * 0.8 + Math.sin(p.age * 1.3) * 0.4]];
     }
     if (type === 'fist' || type === 'claw' || type === 'shield') o.angle = 0.1;
     if (type === 'spear' || type === 'staff') o.angle = o.angle * 0.35 - 0.65;
@@ -334,7 +362,8 @@
     function at(angle, len) { return [shoulder[0] + Math.cos(angle) * len, shoulder[1] + Math.sin(angle) * len]; }
     var angle, len = 11, fx;
     o.angry = true;
-    o.lean = base === 0 ? 2.5 + Math.sin(k * Math.PI) * 2 : 0;
+    var windUp = Math.max(0, 1 - k * 7);
+    o.lean = base === 0 ? 2.5 + Math.sin(k * Math.PI) * 2 - windUp * 3.2 : 0;
     if (p.onGround && base === 0) o.feet = [[-8, 0], [8, 0]];
 
     if (w.kind === 'projectile' || w.kind === 'magic') {
@@ -364,8 +393,10 @@
       o.whip = Math.max(14, reach * Math.sin(Math.min(1, k * 1.2) * Math.PI));
       fx = null;
     } else {
-      var from = -2.0, to = from + 3.1 * e;
-      angle = base + to * flip;
+      // Rebote al final del golpe (overshoot) y un breve tirón hacia atrás al empezar.
+      var back = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+      var from = -2.0, to = from + 3.1 * back;
+      angle = base + (to - windUp * 0.5) * flip;
       fx = function (ctx) {
         ctx.save();
         ctx.translate(shoulder[0], shoulder[1]); ctx.rotate(base); ctx.scale(1, flip);
@@ -409,6 +440,24 @@
     if (this.mask && SC.Masks) o.colors = SC.Masks.tintColors(NORMAL, this.mask);
     var attackFx = this.attackT > 0 ? attackPose(this, o) : null;
 
+    // Giro, frenada y aterrizaje: poses extra que se mezclan con la base.
+    if (this.dir !== v.dir) { v.dir = this.dir; v.turn = 1; }
+    v.turn = Math.max(0, v.turn - dt * 7);
+    var braking = this.onGround && this.dashT <= 0 && this.attackT <= 0 && Math.abs(this.vx) > 70 && Math.abs(this.vx) < Math.abs(v.pvx) - 1.2;
+    v.skid = braking ? Math.min(1, v.skid + dt * 12) : Math.max(0, v.skid - dt * 7);
+    v.pvx = this.vx;
+    if (v.skid > 0.15 && !attackFx) {
+      o.lean -= 3.2 * v.skid; o.feet = [[-9, 0], [7, 0]]; o.hands = [[-12, -19], [11, -18]]; o.wind = 0.5; o.bob = (o.bob || 0) + 1.2 * v.skid;
+    }
+    if (v.squash > 0.05 && this.onGround && !attackFx && this.dashT <= 0 && !this.sitting) {
+      o.bob = (o.bob || 0) + 4.5 * v.squash; o.lean = (o.lean || 0) + 1.6 * v.squash;
+      o.feet = [[-8, 0], [8, 0]]; o.hands = [[-9, -12], [10, -13]];
+    }
+    if (!this.onGround && Math.abs(this.vy) < 70 && !this.sitting && this.wallSlide <= 0 && this.dashT <= 0 && !attackFx) {
+      o.feet = [[-6, -5], [5, -7]]; o.hands = [[-10, -27], [10, -24]]; o.angle = 0.1; // pausa en el punto más alto
+    }
+    blendPose(v, o, attackFx ? 42 : (this.dashT > 0 || this.hurtT > 0 ? 34 : 17), dt);
+
     // Siluetas del esprint
     if (this.dashT > 0) v.ghosts.push({ x: this.x + this.w / 2, y: this.y + this.h, dir: this.dir, a: 0.5 });
     for (i = v.ghosts.length - 1; i >= 0; i--) {
@@ -435,8 +484,8 @@
     drawScarf(ctx, v, camera, this.flash > 0);
 
     ctx.translate(cx, feetY);
-    ctx.scale(this.dir * SCALE, SCALE);
-    ctx.scale(1 + v.squash * 0.22 - v.stretch * 0.1, 1 - v.squash * 0.2 + v.stretch * 0.12);
+    ctx.scale(this.dir * SCALE * (1 - 0.42 * v.turn), SCALE);
+    ctx.scale(1 + v.squash * 0.26 - v.stretch * 0.1, 1 - v.squash * 0.24 + v.stretch * 0.14);
     if (this.flash > 0) o.colors = FLASH;
     figure(ctx, o);
     if (attackFx) attackFx(ctx);

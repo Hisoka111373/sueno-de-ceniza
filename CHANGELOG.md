@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.10 — Animación más viva
+
+- **Héroe:** mezcla suave entre poses (sin saltos), respiración y cambio de peso en reposo, zancada según velocidad, giro con compresión, derrape al frenar, agachada al aterrizar, pose de apogeo en el salto, ataque con anticipación y rebote final.
+- **SENISA:** nueva animación procedural: flota, se agacha antes de atacar y se estira al soltar, ojos que siguen al jugador, parpadeo, vestido con dobladillo ondulante, cabello con retardo, brazo articulado con la aguja, hilo con holgura y detalles propios de cada fase (lágrima e hilos deshilachados en la fase 3).
+- Nota: el APK no se regenera en este entorno (sin SDK de Android); el WebView usa `android/app/src/main/assets/index.html`, ya actualizado.
+
 ## 0.9 — Acto V: Las Tierras de Senisa
 
 - **El Alba no era el final:** al vencer al Sol Mentiroso se abre una grieta hacia las **Tierras de Senisa** (Aldea Brote). El final del alba pasa a ser un capítulo; el final verdadero es vencer a Senisa.

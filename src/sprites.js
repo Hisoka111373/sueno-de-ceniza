@@ -1205,29 +1205,114 @@
     G.glow(ctx, 0, -h * 0.1, w * 0.6, k.eye, 0.15);
   };
   BODY.senisa = function (ctx, b, w, h, k) {
-    var i, sway = Math.sin(k.t * 1.6) * 3, ph = b.phase || 1;
-    // Hilos de ensueño alrededor: cuantas más fases, más hilos sueltos.
-    for (i = 0; i < 6 + ph * 3; i++) {
-      var a = i * TAU / (6 + ph * 3) + k.t * 0.6;
-      G.line(ctx, [Math.cos(a) * w * 0.3, Math.sin(a) * h * 0.2, Math.cos(a) * w * 0.9, Math.sin(a) * h * 0.55 + Math.sin(k.t * 2 + i) * 6], 'rgba(255,233,168,' + (0.3 + ph * 0.1) + ')', 1.2);
+    var i, ph = b.phase || 1, t = k.t, P3 = ph >= 3;
+    // Estado de animación propio: suaviza movimiento, anticipación y mirada.
+    var a = b._an || (b._an = { last: t, at: 0, atk: null, vx: 0, arm: -0.9, look: 0, lookY: 0, crouch: 0, kick: 0, blink: 0, nb: 2 });
+    var dt = Math.min(0.05, Math.max(0, t - a.last)); a.last = t;
+    var sm = function (cur, to, rate) { return cur + (to - cur) * Math.min(1, rate * dt); };
+    if (b.attack !== a.atk) { a.atk = b.attack; a.at = 0; if (b.attack) a.kick = 1; }
+    a.at += dt; a.kick = sm(a.kick, 0, 5);
+    a.vx = sm(a.vx, b.vx || 0, 6);
+    var run = SC.clamp(a.vx / 160, -1, 1);                       // avance (en espacio espejado)
+    var pl = window.game && window.game.player, dx = 0, dy = 0;
+    if (pl) { dx = ((pl.x + pl.w / 2) - (b.x + b.w / 2)) * (b.dir || 1); dy = (pl.y + pl.h / 2) - (b.y + b.h / 2); }
+    a.look = sm(a.look, SC.clamp(dx / 160, -1, 1), 8); a.lookY = sm(a.lookY, SC.clamp(dy / 120, -1, 1), 8);
+    // Anticipación: se agacha y se recoge (0..0.45s), se estira al soltar.
+    var atk = !!b.attack, wind = atk ? SC.clamp(1 - a.at / 0.45, 0, 1) : 0;
+    var rel = atk ? SC.clamp(1 - Math.abs(a.at - 0.45) / 0.3, 0, 1) * (a.at > 0.4 ? 1 : 0) : 0;
+    a.crouch = sm(a.crouch, wind, 14);
+    var sq = a.crouch * 0.12 - rel * 0.1, sx = 1 + sq * 0.9, sy = 1 - sq;
+    var hover = Math.sin(t * 2.1) * 3.2 + Math.sin(t * 0.9) * 1.5;
+    var lean = run * 0.14 + (atk ? 0.1 - wind * 0.2 : 0);
+    // Parpadeo.
+    a.nb -= dt; if (a.nb <= 0 && a.blink <= 0) { a.blink = 0.14; a.nb = 2 + Math.random() * 3.5; }
+    if (a.blink > 0) a.blink -= dt;
+    var lid = a.blink > 0 ? 1 - Math.abs(a.blink / 0.14 - 0.5) * 2 * 0 : 0;
+    lid = a.blink > 0 ? 1 : 0;
+    var eyeC = P3 ? '#ffffff' : k.eye, dress = P3 ? '#f4efe4' : k.main;
+
+    // Hilos de ensueño alrededor (más en fases altas).
+    var nT = 6 + ph * 3;
+    for (i = 0; i < nT; i++) {
+      var an = i * TAU / nT + t * 0.6;
+      G.line(ctx, [Math.cos(an) * w * 0.3, Math.sin(an) * h * 0.2 + hover, Math.cos(an) * w * 0.9, Math.sin(an) * h * 0.55 + Math.sin(t * 2 + i) * 6 + hover], 'rgba(255,233,168,' + (0.25 + ph * 0.1) + ')', 1.1);
     }
-    G.glow(ctx, 0, -h * 0.1, w * 1.1, ph >= 3 ? '#ffffff' : k.eye, 0.22 + ph * 0.06);
-    G.poly(ctx, [-w * 0.34, h * 0.5 + Math.sin(k.t * 3) * 2, -w * 0.2, -h * 0.08, w * 0.2, -h * 0.08, w * 0.34, h * 0.5 + Math.cos(k.t * 3) * 2, 0, h * 0.4], ph >= 3 ? '#f4efe4' : k.main);
-    G.poly(ctx, [-w * 0.22, h * 0.46, -w * 0.12, h * 0.02, w * 0.12, h * 0.02, w * 0.22, h * 0.46], k.dark);
-    G.line(ctx, [0, -h * 0.04, 0, h * 0.44], k.eye, 1.4);
-    G.circle(ctx, sway * 0.4, -h * 0.28, w * 0.17, '#f0e2cc');
+    G.glow(ctx, 0, -h * 0.1 + hover, w * (1.1 + a.kick * 0.5 + rel * 0.4), eyeC, 0.2 + ph * 0.06 + a.kick * 0.18);
+
+    ctx.save();
+    ctx.translate(0, h * 0.5 + hover); ctx.rotate(lean); ctx.scale(sx, sy); ctx.translate(0, -h * 0.5);
+    // Cabello trasero: mechones con retardo, flotan hacia arriba en fases altas.
+    var lift = ph >= 2 ? 0.6 : 0.15;
+    for (i = 0; i < 3; i++) {
+      var d = i * 0.7, wv = Math.sin(t * 2.2 - d) * (4 + i * 2) - run * (8 + i * 4);
+      var s = i % 2 ? 1 : -1;
+      G.poly(ctx, [s * w * 0.12, -h * 0.4, s * (w * 0.3 + i * 5) + wv, -h * (0.18 - lift * 0.18 * (1 + i * 0.3)) , s * (w * 0.22 + i * 7) + wv * 1.6, h * (0.06 + i * 0.07 - lift * 0.1), s * w * 0.1, -h * 0.2], i === 1 ? '#2a1d38' : '#3a2a4a');
+    }
+    // Vestido: 3 capas con dobladillo ondulante opuesto al avance.
+    var hem = function (wd, base, amp, ph0, col) {
+      var pts = [-wd * 0.55, -h * 0.08, wd * 0.55, -h * 0.08], N = 7;
+      for (var j = N; j >= 0; j--) {
+        var f = j / N, x = wd * (2 * f - 1), yy = base + Math.sin(t * 3 + f * 5 + ph0) * amp - Math.abs(run) * 3 * f;
+        pts.push(x - run * 10 * (1 - Math.abs(0.5 - f)) - Math.sin(t * 2 + ph0) * 2, yy);
+      }
+      G.poly(ctx, pts, col);
+    };
+    hem(w * 0.36, h * 0.52, 3.2, 0, P3 ? '#ddd5c4' : k.dark);
+    hem(w * 0.31, h * 0.48, 2.6, 1.3, dress);
+    hem(w * 0.2, h * 0.43, 2.0, 2.4, k.dark);
+    // Costuras doradas que laten.
+    var pulse = 0.55 + Math.sin(t * 3) * 0.25 + a.kick * 0.4;
+    G.line(ctx, [0, -h * 0.04, 0.5 * run * 6, h * 0.44], 'rgba(255,233,168,' + SC.clamp(pulse, 0, 1) + ')', 1.4);
+    for (i = 0; i < 4; i++) { var yy2 = h * (0.0 + i * 0.1); G.line(ctx, [-3, yy2, 3, yy2 + 3], 'rgba(255,233,168,' + SC.clamp(pulse - 0.2, 0, 1) + ')', 1); }
+    // Brazo trasero: sostiene el hilo, balancea con el movimiento.
+    var bx = -w * 0.2, by = -h * 0.06, bhx = -w * 0.38 - run * 6 + Math.sin(t * 1.7) * 3, bhy = h * 0.08 + Math.sin(t * 2.3) * 3 - wind * 6;
+    G.line(ctx, [bx, by, (bx + bhx) / 2 - 2, (by + bhy) / 2 + 4, bhx, bhy], '#f0e2cc', 2.4);
+    G.circle(ctx, bhx, bhy, 2.2, '#f0e2cc');
+
+    // Cabeza: sigue al jugador con retardo, inclina con el cuerpo.
+    var hx = a.look * 2.6 - run * 2 + Math.sin(t * 1.6) * 1.2, hy = -h * 0.3 + a.lookY * 1.5 + Math.sin(t * 2.1 - 0.5) * 1.2 + wind * 3;
+    G.circle(ctx, hx, hy, w * 0.17, '#f0e2cc');
     ctx.fillStyle = ph >= 2 ? '#5a3a6a' : '#3a2a4a';
-    ctx.beginPath(); ctx.ellipse(sway * 0.4, -h * 0.33, w * 0.19, h * 0.12, 0, Math.PI, 0); ctx.fill();
-    G.poly(ctx, [-w * 0.18, -h * 0.34, -w * 0.3, -h * 0.1 + sway, -w * 0.14, -h * 0.2], '#3a2a4a');
-    G.poly(ctx, [w * 0.18, -h * 0.34, w * 0.3, -h * 0.1 - sway, w * 0.14, -h * 0.2], '#3a2a4a');
-    eye(ctx, -w * 0.06 + sway * 0.4, -h * 0.28, 2.2, 2.6, ph >= 3 ? '#ffffff' : k.eye); eye(ctx, w * 0.07 + sway * 0.4, -h * 0.28, 2.2, 2.6, ph >= 3 ? '#ffffff' : k.eye);
-    // La aguja de hueso.
-    ctx.save(); ctx.translate(w * 0.3, -h * 0.02); ctx.rotate(-0.9 + Math.sin(k.t * 2) * 0.15 + (b.attack ? 0.7 : 0));
-    G.line(ctx, [0, 0, w * 0.55, 0], '#f4ead0', 2.6); G.circle(ctx, 0, 0, 2.4, '#ffe9a8');
-    G.line(ctx, [w * 0.55, 0, w * 0.7, 0], '#fffbe8', 1);
+    ctx.beginPath(); ctx.ellipse(hx, hy - h * 0.04, w * 0.19, h * 0.12, 0, Math.PI, 0); ctx.fill();
+    // Flequillo y mechones laterales con retardo.
+    G.poly(ctx, [hx - w * 0.17, hy - h * 0.02, hx - w * 0.2 + Math.sin(t * 2.4) * 2, hy + h * 0.2 + run * -3, hx - w * 0.1, hy + h * 0.06], '#3a2a4a');
+    G.poly(ctx, [hx + w * 0.17, hy - h * 0.02, hx + w * 0.2 + Math.sin(t * 2.4 + 1) * 2, hy + h * 0.2 + run * -3, hx + w * 0.1, hy + h * 0.06], '#3a2a4a');
+    // Ojos: pupilas siguen; párpado al parpadear; en fase 3 caen lágrimas.
+    var ex = hx + a.look * 1.8, ey = hy + a.lookY * 1.2 + 1;
+    if (lid) { G.line(ctx, [ex - w * 0.06 - 3, ey, ex - w * 0.06 + 3, ey], '#3a2a4a', 1.4); G.line(ctx, [ex + w * 0.07 - 3, ey, ex + w * 0.07 + 3, ey], '#3a2a4a', 1.4); }
+    else {
+      var ry = 2.6 * (1 - wind * 0.4 + rel * 0.2);
+      eye(ctx, ex - w * 0.06, ey, 2.2, ry, eyeC); eye(ctx, ex + w * 0.07, ey, 2.2, ry, eyeC);
+    }
+    if (P3) {
+      var tp = (t * 0.7) % 1;
+      G.circle(ctx, ex + w * 0.07 + 2, ey + 4 + tp * h * 0.2, 1.6 * (1 - tp * 0.5), 'rgba(255,255,255,' + (0.9 - tp * 0.9) + ')');
+      G.line(ctx, [hx - 3, hy + h * 0.09, hx, hy + h * 0.1 + 1, hx + 3, hy + h * 0.09], '#7a5a6a', 1);
+    }
     ctx.restore();
-    if (ph >= 2) G.ring(ctx, 0, -h * 0.1, w * 0.62 + Math.sin(k.t * 3) * 3, 'rgba(255,233,168,0.4)', 1.6);
-    if (ph >= 3) { G.ring(ctx, 0, -h * 0.1, w * 0.85 + Math.sin(k.t * 4) * 4, 'rgba(255,255,255,0.5)', 1.6); }
+
+    // Aguja de hueso: se alza al cargar, se clava al soltar, vuelve con inercia.
+    var base = -0.9 + Math.sin(t * 2) * 0.15 - run * 0.2;
+    var tgt = atk ? (a.at < 0.45 ? -1.9 - wind * 0.3 : 0.5 + rel * 0.2) : base;
+    a.arm = sm(a.arm, tgt, atk ? 16 : 7);
+    var sh = [w * 0.26, -h * 0.04 + hover - a.crouch * 5];
+    var reach = 1 + rel * 0.35;
+    var hand = [sh[0] + Math.cos(a.arm) * w * 0.22 * reach, sh[1] + Math.sin(a.arm) * w * 0.22 * reach];
+    G.line(ctx, [sh[0], sh[1], (sh[0] + hand[0]) / 2 + 2, (sh[1] + hand[1]) / 2 + 3, hand[0], hand[1]], '#f0e2cc', 2.6);
+    ctx.save(); ctx.translate(hand[0], hand[1]); ctx.rotate(a.arm - 0.1);
+    G.line(ctx, [-w * 0.1, 0, w * 0.55 * reach, 0], '#f4ead0', 2.6); G.circle(ctx, w * 0.5 * reach, 0, 1.6, '#ffe9a8');
+    G.line(ctx, [w * 0.55 * reach, 0, w * 0.72 * reach, 0], '#fffbe8', 1);
+    if (rel > 0) G.glow(ctx, w * 0.7, 0, 24, '#fff2c0', 0.5 * rel);
+    ctx.restore();
+    // Hilo desde el ojo de la aguja hasta la mano trasera (cuelga con holgura).
+    var nx = hand[0] + Math.cos(a.arm) * w * 0.5 * reach, ny = hand[1] + Math.sin(a.arm) * w * 0.5 * reach;
+    var tx = -w * 0.38 - run * 6, ty = h * 0.08 + hover, sag = 14 + Math.sin(t * 3) * 3 + rel * 8, th = [];
+    for (i = 0; i <= 8; i++) { var f2 = i / 8; th.push(nx + (tx - nx) * f2, ny + (ty - ny) * f2 + Math.sin(f2 * Math.PI) * sag); }
+    G.line(ctx, th, 'rgba(255,233,168,0.7)', 1);
+    // Fase 3: hilos deshilachados que se sueltan.
+    if (P3) for (i = 0; i < 5; i++) { var fr = (t * 0.4 + i * 0.2) % 1; G.line(ctx, [Math.cos(i * 1.7) * w * 0.3, h * 0.35 + hover, Math.cos(i * 1.7) * w * 0.4 + Math.sin(t * 2 + i) * 6, h * 0.35 + hover + fr * h * 0.6], 'rgba(255,255,255,' + (0.6 - fr * 0.6) + ')', 1); }
+    if (ph >= 2) G.ring(ctx, 0, -h * 0.1 + hover, w * 0.62 + Math.sin(t * 3) * 3, 'rgba(255,233,168,0.4)', 1.6);
+    if (P3) G.ring(ctx, 0, -h * 0.1 + hover, w * 0.85 + Math.sin(t * 4) * 4, 'rgba(255,255,255,0.5)', 1.6);
   };
 
   // Detalles propios para los jefes que comparten silueta.
