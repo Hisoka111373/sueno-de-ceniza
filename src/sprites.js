@@ -686,6 +686,69 @@
 
   var ownEnemy = E.Enemy.prototype.draw, ownBoss = E.Boss.prototype.draw;
 
+  // ---------- Hojas de sprites opcionales ----------
+  // Si existe un PNG para un enemigo o jefe (ver SC.SPRITE_CONFIG), se dibuja en lugar del dibujo por código.
+  // Cada hoja: filas = animaciones (idle, run, attack), columnas = cuadros, todos del mismo tamaño fw x fh.
+  SC.SPRITE_CONFIG = SC.SPRITE_CONFIG || {
+    // ejemplo (déjalo vacío si no hay arte):
+    // senisa: { src: 'sprites/senisa.png', fw: 128, fh: 128, scale: 1, ax: 0.5, ay: 0.5,
+    //           anims: { idle: { row: 0, frames: 8, fps: 10 }, run: { row: 1, frames: 8, fps: 14 }, attack: { row: 2, frames: 10, fps: 16 } } }
+  };
+  var SHEETS = {};
+  function sheetFor(kind) {
+    var c = SC.SPRITE_CONFIG[kind];
+    if (!c) return null;
+    var s = SHEETS[kind];
+    if (!s) {
+      s = SHEETS[kind] = { img: new Image(), ok: false, bad: false };
+      s.img.onload = function () { s.ok = true; };
+      s.img.onerror = function () { s.bad = true; };
+      try { s.img.src = c.src; } catch (e) { s.bad = true; }
+    }
+    return s.ok ? { img: s.img, c: c } : null;
+  }
+  function drawSheet(ctx, ent, boss) {
+    var sh = sheetFor(ent.kind);
+    if (!sh) return false;
+    var c = sh.c, an = c.anims || {}, name = 'idle';
+    if ((boss && ent.attack) || ent.windup > 0) name = an.attack ? 'attack' : 'idle';
+    else if (Math.abs(ent.vx || 0) > 20 && an.run) name = 'run';
+    var a = an[name] || an.idle; if (!a) return false;
+    var fr = Math.floor((ent.age || 0) * (a.fps || 10)) % a.frames;
+    var sc = c.scale || 1;
+    ctx.drawImage(sh.img, fr * c.fw, a.row * c.fh, c.fw, c.fh, -c.fw * sc * (c.ax == null ? 0.5 : c.ax), -c.fh * sc * (c.ay == null ? 0.5 : c.ay), c.fw * sc, c.fh * sc);
+    return true;
+  }
+
+  // Capa de movimiento común: aplastar/estirar, anticipación, retroceso al ser golpeado e inclinación por velocidad.
+  function motionFx(ent, ctx, boss) {
+    var t = ent.age || 0;
+    var m = ent._mf || (ent._mf = { last: t, vx: 0, sq: 0, air: false, kick: 0, flash: 0, vy: 0, crouch: 0 });
+    var dt = SC.clamp(t - m.last, 0, 0.05); m.last = t;
+    var air = !ent.onGround;
+    if (m.air && !air) m.sq = Math.max(m.sq, SC.clamp(m.vy / 520, 0.08, 0.26));
+    else if (!m.air && air && (ent.vy || 0) < -120) m.sq = -0.18;
+    m.air = air; m.vy = ent.vy || 0;
+    if ((ent.flash || 0) > m.flash + 0.01) m.kick = 1;
+    m.flash = ent.flash || 0;
+    m.kick = Math.max(0, m.kick - dt * 6);
+    m.sq *= Math.exp(-9 * dt);
+    var want = 0;
+    if (boss) { if (!ent.attack && ent.nextAttack < 0.35 && ent.nextAttack >= 0) want = 1 - ent.nextAttack / 0.35; }
+    else if (ent.windup > 0 || ent.telegraph > 0) want = 1;
+    m.crouch += (want - m.crouch) * Math.min(1, 16 * dt);
+    var vf = (ent.vx || 0) * (ent.dir || 1);
+    m.vx += (vf - m.vx) * Math.min(1, 8 * dt);
+    var ground = !!ent.onGround || boss;
+    var lean = SC.clamp(m.vx / 260, -1, 1) * 0.1 - m.kick * 0.12;
+    var st = air ? SC.clamp(-(ent.vy || 0) / 900, -0.07, 0.12) : 0;
+    var sq = m.sq + m.crouch * 0.1;
+    var br = 1 + Math.sin(t * 2.4 + (ent.baseX || 0)) * 0.012;
+    var sx = (1 + sq * 0.8 - st * 0.5) * (1 - 0.1 * m.kick), sy = (1 - sq + st) * br * (1 + 0.07 * m.kick);
+    var pv = ground ? ent.h / 2 : 0;
+    ctx.translate(0, pv); ctx.rotate(lean); ctx.scale(sx, sy); ctx.translate(0, -pv);
+  }
+
   E.Enemy.prototype.draw = function (ctx, camera) {
     if (!ENEMY_DRAW[this.kind]) return ownEnemy.call(this, ctx, camera);
     var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
@@ -702,7 +765,8 @@
       G.glow(ctx, 0, 0, this.w * 1.2, '#ffd27a', 0.3 + Math.sin(this.age * 4) * 0.08);
     }
     ctx.save();
-    ENEMY_DRAW[this.kind](ctx, this, clock(this) + this.baseX);
+    motionFx(this, ctx, false);
+    if (!drawSheet(ctx, this, false)) ENEMY_DRAW[this.kind](ctx, this, clock(this) + this.baseX);
     ctx.restore();
     var room = SC.currentRoom;
     if (room) regionTrait(ctx, this, room.zone, this.age + this.baseX);
@@ -1399,8 +1463,11 @@
     ctx.translate(0, this.h / 2); ctx.scale(sc / br, sc * br); ctx.translate(0, -this.h / 2);
     if (this.dead) ctx.translate(Math.sin(this.deathT * 70) * 4, 0);
     else if (this.stun > 0) ctx.rotate(Math.sin(t * 55) * 0.06);
-    BODY[look](ctx, this, this.w, this.h, k);
-    if (EXTRA[this.kind]) EXTRA[this.kind](ctx, this, this.w, this.h, k);
+    if (!this.dead && this.kind !== 'senisa') motionFx(this, ctx, true);
+    if (!drawSheet(ctx, this, true)) {
+      BODY[look](ctx, this, this.w, this.h, k);
+      if (EXTRA[this.kind]) EXTRA[this.kind](ctx, this, this.w, this.h, k);
+    }
 
     if (this.shieldT > 0) {
       G.glow(ctx, 0, 0, this.w, style.eye, 0.5);

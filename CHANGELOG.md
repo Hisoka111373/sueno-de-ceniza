@@ -4,6 +4,8 @@
 
 - **Héroe:** mezcla suave entre poses (sin saltos), respiración y cambio de peso en reposo, zancada según velocidad, giro con compresión, derrape al frenar, agachada al aterrizar, pose de apogeo en el salto, ataque con anticipación y rebote final.
 - **SENISA:** nueva animación procedural: flota, se agacha antes de atacar y se estira al soltar, ojos que siguen al jugador, parpadeo, vestido con dobladillo ondulante, cabello con retardo, brazo articulado con la aguja, hilo con holgura y detalles propios de cada fase (lágrima e hilos deshilachados en la fase 3).
+- **Todos los jefes y enemigos:** capa común de movimiento: se aplastan al aterrizar, se estiran al saltar, se agachan antes de atacar, retroceden al recibir un golpe y se inclinan según su velocidad.
+- **Hojas de sprites opcionales:** `SC.SPRITE_CONFIG` + carpeta `sprites/` (ver `sprites/LEEME.md`) para reemplazar el dibujo por código con arte propio.
 - Nota: el APK no se regenera en este entorno (sin SDK de Android); el WebView usa `android/app/src/main/assets/index.html`, ya actualizado.
 
 ## 0.9 — Acto V: Las Tierras de Senisa
