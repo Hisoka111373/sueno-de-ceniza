@@ -2,13 +2,13 @@
 
 Un **Metroidvania original** para el navegador, inspirado en la atmósfera y las mecánicas de Hollow Knight. No usa arte, música ni código de Hollow Knight: todo el dibujo, el sonido y los niveles se generan por código (Canvas 2D + WebAudio), sin dependencias externas.
 
-> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original. Esta versión cierra la expansión **0.4**: 59 salas, 40 armas, 19 hechizos, 34 jefes (31 arquetipos), 18 tipos de enemigo, 86 entradas de lore, 14 cámaras ocultas, cuatro finales y una **cripta opcional del Alba Rota** con su propio superboss. Versión actual: **0.4**.
+> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original. Esta versión **0.9** une la expansión 0.4 con la capa gráfica nueva: 115 salas, 48 armas, 19 hechizos, 55 arquetipos de jefe, 32 tipos de enemigo, 146 entradas de lore, 18 máscaras de poder, 20 salas nuevas con jefe, tres aldeas con tiendas y el **Acto V: Las Tierras de Senisa**, con el jefe final **SENISA** (3 fases e IA que aprende de ti). Versión actual: **0.9**.
 
 ## Jugar
 
 [Jugar en GitHub Pages](https://Hisoka111373.github.io/sueno-de-ceniza/)
 
-Abre `index.html` en cualquier navegador moderno. La versión `v0.4` está empaquetada en `juego/index.html` (un solo archivo, sin dependencias), en la carpeta `apk/` (APK y build web listos para llevar) y en el APK `juego/SuenoDeCeniza-v0.4.apk`. Los zips y los APK de versiones anteriores siguen disponibles como archivos históricos: `juego-v0.1.zip`, `juego-v0.2.zip` y `juego/SuenoDeCeniza-v0.1.apk`.
+Abre `index.html` en cualquier navegador moderno. La versión `v0.9` está empaquetada en `juego/index.html` (un solo archivo, sin dependencias), en la carpeta `apk/` (APK y build web listos para llevar) y en el APK `juego/SuenoDeCeniza-v0.9.apk`. Los zips y los APK de versiones anteriores siguen disponibles como archivos históricos: `juego-v0.1.zip`, `juego-v0.2.zip` y `juego/SuenoDeCeniza-v0.1.apk`.
 
 Para servirla localmente:
 
@@ -22,13 +22,13 @@ El progreso se guarda en `localStorage` del navegador. Compatible con mando (Gam
 
 ### Android
 
-El APK `juego/SuenoDeCeniza-v0.4.apk` es un WebView firmado en modo debug: se instala con «Orígenes desconocidos» y no necesita Google Play. El proyecto mínimo para reconstruirlo está en `android/`, con Gradle 7.5, AGP 7.4.2 y SDK 33. El proyecto ya apunta a la versión 0.4 (`versionCode 4`); desde la raíz:
+El APK `juego/SuenoDeCeniza-v0.9.apk` es un WebView firmado en modo debug: se instala con «Orígenes desconocidos» y no necesita Google Play. El proyecto mínimo para reconstruirlo está en `android/`, con Gradle 7.5, AGP 7.4.2 y SDK 33. El proyecto ya apunta a la versión 0.9 (`versionCode 9`); desde la raíz:
 
 ```bash
 node tools/build.js
 cp juego/index.html android/app/src/main/assets/index.html
 ANDROID_HOME=/ruta/al/sdk /ruta/a/gradle-7.5/bin/gradle -p android assembleDebug
-cp android/app/build/outputs/apk/debug/app-debug.apk juego/SuenoDeCeniza-v0.4.apk
+cp android/app/build/outputs/apk/debug/app-debug.apk juego/SuenoDeCeniza-v0.9.apk
 cp android/app/build/outputs/apk/debug/app-debug.apk apk/SuenoDeCeniza-v0.4.apk
 ```
 
@@ -98,10 +98,10 @@ node --check src/*.js tools/*.js
 node tools/smoke.js
 node tools/build.js
 SC_SMOKE_INLINE=juego/index.html node tools/smoke.js
-unzip -t juego-v0.4.zip
+unzip -t juego-v0.9.zip
 ```
 
-El smoke test simula teclado, guardado en 3 ranuras, opciones, tienda paginada, diálogos, armas, 19 hechizos, parry, secretos, plataformas móviles, trampas, jefes, muerte, renacimiento, los cuatro finales, las alas elementales, la cadena de la Pesadilla, la Cripta del Alba Rota y las 59 salas con un canvas y `localStorage` falsos. La segunda pasada ejecuta el mismo test sobre los módulos incrustados en `juego/index.html`.
+El smoke test simula teclado, guardado en 3 ranuras, opciones, tienda paginada, diálogos, armas, 19 hechizos, parry, secretos, plataformas móviles, trampas, jefes, muerte, renacimiento, los cuatro finales, las alas elementales, la cadena de la Pesadilla, la Cripta del Alba Rota y las 86 salas con un canvas y `localStorage` falsos. La segunda pasada ejecuta el mismo test sobre los módulos incrustados en `juego/index.html`.
 
 ## Licencia
 

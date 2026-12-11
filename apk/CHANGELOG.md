@@ -1,5 +1,70 @@
 # Registro de cambios
 
+## 0.10 — Animación más viva
+
+- **Héroe:** mezcla suave entre poses (sin saltos), respiración y cambio de peso en reposo, zancada según velocidad, giro con compresión, derrape al frenar, agachada al aterrizar, pose de apogeo en el salto, ataque con anticipación y rebote final.
+- **SENISA:** nueva animación procedural: flota, se agacha antes de atacar y se estira al soltar, ojos que siguen al jugador, parpadeo, vestido con dobladillo ondulante, cabello con retardo, brazo articulado con la aguja, hilo con holgura y detalles propios de cada fase (lágrima e hilos deshilachados en la fase 3).
+- **Todos los jefes y enemigos:** capa común de movimiento: se aplastan al aterrizar, se estiran al saltar, se agachan antes de atacar, retroceden al recibir un golpe y se inclinan según su velocidad.
+- **Hojas de sprites opcionales:** `SC.SPRITE_CONFIG` + carpeta `sprites/` (ver `sprites/LEEME.md`) para reemplazar el dibujo por código con arte propio.
+- **Cámara centrada:** el héroe queda siempre en el centro de la pantalla y el mapa se mueve con él (solo se detiene en los bordes de cada sala), como en Hollow Knight.
+- **Parpadeo suave:** el párpado del héroe y el de SENISA baja y sube gradualmente en vez de aparecer y desaparecer.
+- **Proyectiles y hechizos:** estela, estiramiento según la velocidad, destello al nacer y destello, onda y chispas al impactar o disiparse.
+- Nota: el APK no se regenera en este entorno (sin SDK de Android); el WebView usa `android/app/src/main/assets/index.html`, ya actualizado.
+
+## 0.9 — Acto V: Las Tierras de Senisa
+
+- **El Alba no era el final:** al vencer al Sol Mentiroso se abre una grieta hacia las **Tierras de Senisa** (Aldea Brote). El final del alba pasa a ser un capítulo; el final verdadero es vencer a Senisa.
+- **Cuatro biomas** (tierra, agua, fuego y aire) de cuatro salas cada uno, **20 salas con jefe** en total: Madre Raíz, Cantero, Topo, Obelisco; Reina Coral, Medusa, Abrazo Profundo, Faro Ahogado; Salamandra, Forjador, Volcán, Cenizo; Harpía, Nimbo, Cazador de Cometas, Cartógrafo. Cada bioma acaba con un jefe de tres fases y arma propia.
+- **Antesala del Sueño** (se abre al cerrar las cuatro tierras): **Eco Inverso, Última Cantora y Guardiana del Umbral**, con dos fases y una **IA que aprende**: mide cuánto saltas, esprintas, peleas de cerca o de lejos y te curas, elige ataques que lo contrarrestan, castiga el esprint y las curaciones, y apunta adelantándose a tu movimiento.
+- **SENISA**, jefa final: tres fases, la misma IA adaptativa, más ataques y nuevo diseño (la Reina Costurera con su aguja de hueso). Final verdadero nuevo («Despertar con todos»).
+- **Seis salas ocultas** nuevas (grietas con E) con recompensas, máscaras escondidas y trampas: pinchos cíclicos, dardos cruzados y una *Jaula Falsa* con oro y mucha muerte.
+- **Lore unificado:** todo el reino es el sueño de Senisa, la Reina Costurera. Se reescribieron los textos de todos los jefes y salas anteriores para contar una sola historia y hay 50 entradas nuevas.
+- **Tres aldeas de gente normal con tiendas distintas:** Raíz Quieta (junto al Santuario), Pueblo Cantera (tras la Cripta) y Aldea Brote (Tierras de Senisa). Cada una con vendedor propio (Tila, Brann, Aranel), vecinos que cuentan historias y stock distinto.
+- **Seis máscaras nuevas** con habilidades para avanzar: Cantera (temblor de roca), Nube (tercer salto), Perla (imán de geo y alma), Magma (pasar fuego/pinchos y esprint que quema), Cartógrafo (muestra y abre grietas desde lejos) y Senisa (+1 daño, esprint/parry rápidos y cura cada 12 muertes).
+- **Diez enemigos nuevos** con IA y dibujo propios (cuervo, polilla, babosa, topillo, escorpión, cangrejo, medusa menor, salamandra menor, nube de tormenta y sombra menor), repartidos también por las zonas básicas.
+- **Decorado de suelo** (`src/props.js`): árboles, pinos, árboles secos, rocas, arbustos, cabañas, ruinas, lápidas, farolas, banderas, vallas, pozos, forjas, cristales, corales y más, distintos en cada zona.
+- Armas nuevas: Maza de raíz, Tridente de marea, Lanza de cirro, Filo del cenizo y Aguja de Senisa.
+- **APK 0.9:** `juego/SuenoDeCeniza-v0.9.apk` (`versionCode 9`).
+
+## 0.8 — Sin parpadeos y controles táctiles nuevos
+
+- **Parpadeo arreglado:** el personaje ya no titila al esprintar o hacer parry (solo al recibir daño, más suave); el grano de película cambia 10 veces por segundo en vez de en cada cuadro; se quitaron las líneas de escaneo (causaban brillos en pantallas de móvil) y se suavizó la viñeta; las luces dejan de cortarse cuando hay muchos proyectiles.
+- **Movimiento más fluido:** la simulación avanza en pasos pequeños y regulares aunque un cuadro se retrase, y si el dispositivo va justo los gráficos bajan solos a «BAJOS» con un aviso (sin tocar tu opción guardada).
+- **Toques rápidos:** una pulsación muy corta ya no se pierde entre dos cuadros.
+- **Controles táctiles rediseñados:** de 12 botones grandes a 10 más pequeños y translúcidos (ATAQUE y SALTO grandes; DASH, MAGIA, CURAR, PARRY, E; y tres mini para ARMA, HECHIZO y MÁSCARA). **MAPA y MENÚ** pasan arriba al centro, pequeños.
+- Interfaz: el nombre de la sala ya no se repite con el cartel de entrada y la barra de jefe baja para dejar sitio a los botones de arriba.
+- **APK 0.8:** `juego/SuenoDeCeniza-v0.8.apk` (`versionCode 8`).
+
+## 0.7 — Máscaras de poder
+
+- **12 máscaras de poder** nuevas (`src/masks.js`), cada una con su color, tema, diseño y una habilidad única: Alba (rayo cada tercer golpe), Ascua (enemigos explotan al morir), Escarcha (esprint que congela), Viento (planeo), Raíz (inmune a pinchos), Marea (esprint casi sin espera), Eco (hechizos −40 % y más alma), Velador (parry largo y rápido), Sombra (intocable tras esprintar), Tormenta (ataques +28 % más rápidos), Carmesí (+1 de daño con poca vida) y Última Vela (sobrevives a un golpe mortal por sala).
+- **Se consiguen con las máscaras del mapa:** cada máscara que recoges, además de darte vida, te entrega la máscara temática de la zona (o la primera que te falte).
+- **Se ven en el personaje:** la máscara se dibuja en su cara y tiñe la bufanda, las brasas del pelo, los ojos y los adornos, con motas de luz de su color.
+- **Menú y controles:** nueva pestaña MÁSCARAS en la pausa, tecla **B** para cambiar en juego (botón MÁSC en el móvil, L3 en mando), icono y nombre en el HUD. Se guardan en la partida.
+- **APK 0.7:** `juego/SuenoDeCeniza-v0.7.apk` (`versionCode 7`).
+
+## 0.6 — Caballero, Sirena y Zarza con fases
+
+- **Tres enemigos con IA rehecha y fases:** el **Caballero hueco** (2 fases), la **Sirena de cristal** (2 fases) y la **Zarza** (3 fases). Cada cambio de fase llega con aura, onda, sacudida y rugido, y los puntos de fase se ven sobre el enemigo.
+- **Caballero:** esquiva si le atacas de cerca y contraataca, castiga con un tajo ascendente si saltas encima, lanza su escudo a distancia; en la fase 2 rompe su coraza y encadena dos embestidas o salta con ondas sísmicas.
+- **Sirena:** apunta adelantándose a tu movimiento, huye por teletransporte si te acercas, y alterna abanico de notas y lluvia marcada en el suelo; en la fase 2 añade un anillo de notas y más densidad.
+- **Zarza:** fase 2, raíces que brotan bajo tus pies tras una marca; fase 3, se entierra, reaparece a tu lado, siembra brotes y lanza espinas en espiral.
+- **Dibujo nuevo** de los tres, con detalles que cambian según la fase (grietas incandescentes, cristales orbitando, flor que se abre).
+- **Aparecen por la historia:** Caballero en Sendero Verde, Cruce y Niebla; Sirena en Cripta, Minas y Cima; Zarza en Archivo, Fortaleza y Trono. En la Cripta del Alba Rota se mezclan.
+- **APK 0.6:** `juego/SuenoDeCeniza-v0.6.apk` (`versionCode 6`).
+
+## 0.5 — Gráficos nuevos, protagonista rehecho y regiones ocultas
+
+- **Unión de ramas:** esta versión integra la v0.4 (Cripta del Alba Rota, élites, `src/fx.js`) con la capa gráfica nueva, sin perder nada de ninguna.
+- **Protagonista rehecho (`src/hero.js`):** cabeza propia con mechón blanco, banda roja y ojos ámbar; torso con traje, bufanda animada, brazos con guantes, piernas y botas; correr, saltar, caer, esprintar, pared, parry, hechizo y sentado; las armas se dibujan en la mano. Ahora un 12 % más grande para leerse mejor.
+- **Gráficos:** fondos animados por zona, texturas de terreno, decoración, iluminación, jefes y enemigos con dibujo propio (`src/art.js`, `src/sprites.js`, `src/gfx.js`, `src/spellfx.js`); opción «Gráficos: ALTOS/BAJOS». Los jefes de la Pesadilla y de la Caldera (Ignis, Marea, Coloso, Serafín, Vigía, Devorador, Reina, Titán, Durmiente, Aurora) ya usan cuerpos con detalle en lugar de la forma simple.
+- **Cuatro regiones nuevas:** Ascuas (desde el Horno de la Caldera), Glaciar (desde la Cima), Abismo (desde la Cripta, requiere doble salto) y Relojería (desde el Santuario, tras el Velador), con 4 jefes, 4 armas, 10 entradas de lore y 7 salas ocultas.
+- **Cuatro enemigos nuevos:** brasa, arquero, murciélago y escarabajo, con IA propia.
+- **Arreglo:** los bancos de la Pesadilla y de la Cripta del Alba Rota estaban escritos como listas y causaban un error de dibujo (`NaN`).
+- **Mapa:** las salas nuevas ya no se solapan con las existentes.
+- **APK 0.5:** `juego/SuenoDeCeniza-v0.5.apk` (`versionCode 5`). Firmada con una clave nueva: hay que desinstalar la versión anterior antes de instalarla.
+- Smoke test: 86 salas, 44 armas, 19 hechizos, 35 arquetipos, 96 entradas de lore y 21 módulos.
+
 ## 0.4 — La Cripta del Alba Rota
 
 - **Cripta opcional de pospartida:** cuatro galerías nuevas (`aurora1` a `aurora4`) detrás de una puerta en la Cámara XV que exige `boss:durmiente`. Se añaden a las 55 salas anteriores para un total de **59**.
