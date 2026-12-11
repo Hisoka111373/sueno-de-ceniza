@@ -11908,10 +11908,9 @@ body.touch.keyboard #touch { display: none; }
     var hover = Math.sin(t * 2.1) * 3.2 + Math.sin(t * 0.9) * 1.5;
     var lean = run * 0.14 + (atk ? 0.1 - wind * 0.2 : 0);
     // Parpadeo.
-    a.nb -= dt; if (a.nb <= 0 && a.blink <= 0) { a.blink = 0.14; a.nb = 2 + Math.random() * 3.5; }
+    a.nb -= dt; if (a.nb <= 0 && a.blink <= 0) { a.blink = 0.16; a.nb = 2 + Math.random() * 3.5; }
     if (a.blink > 0) a.blink -= dt;
-    var lid = a.blink > 0 ? 1 - Math.abs(a.blink / 0.14 - 0.5) * 2 * 0 : 0;
-    lid = a.blink > 0 ? 1 : 0;
+    var lid = a.blink > 0 ? Math.sin((1 - a.blink / 0.16) * Math.PI) : 0;   // 0 abierto .. 1 cerrado, suave
     var eyeC = P3 ? '#ffffff' : k.eye, dress = P3 ? '#f4efe4' : k.main;
 
     // Hilos de ensueño alrededor (más en fases altas).
@@ -11962,10 +11961,14 @@ body.touch.keyboard #touch { display: none; }
     G.poly(ctx, [hx + w * 0.17, hy - h * 0.02, hx + w * 0.2 + Math.sin(t * 2.4 + 1) * 2, hy + h * 0.2 + run * -3, hx + w * 0.1, hy + h * 0.06], '#3a2a4a');
     // Ojos: pupilas siguen; párpado al parpadear; en fase 3 caen lágrimas.
     var ex = hx + a.look * 1.8, ey = hy + a.lookY * 1.2 + 1;
-    if (lid) { G.line(ctx, [ex - w * 0.06 - 3, ey, ex - w * 0.06 + 3, ey], '#3a2a4a', 1.4); G.line(ctx, [ex + w * 0.07 - 3, ey, ex + w * 0.07 + 3, ey], '#3a2a4a', 1.4); }
-    else {
-      var ry = 2.6 * (1 - wind * 0.4 + rel * 0.2);
-      eye(ctx, ex - w * 0.06, ey, 2.2, ry, eyeC); eye(ctx, ex + w * 0.07, ey, 2.2, ry, eyeC);
+    var ry = 2.6 * (1 - wind * 0.4 + rel * 0.2) * (1 - lid * 0.92);
+    eye(ctx, ex - w * 0.06, ey, 2.2, Math.max(0.3, ry), eyeC); eye(ctx, ex + w * 0.07, ey, 2.2, Math.max(0.3, ry), eyeC);
+    if (lid > 0.05) {   // párpado: cae desde arriba con el color de la piel y deja una pestaña oscura
+      var ly = ey - 2.8 + lid * 2.7;
+      G.ellipse(ctx, ex - w * 0.06, (ey - 3 + ly) / 2, 2.9, Math.max(0.2, (ly - ey + 3) / 2), '#f0e2cc');
+      G.ellipse(ctx, ex + w * 0.07, (ey - 3 + ly) / 2, 2.9, Math.max(0.2, (ly - ey + 3) / 2), '#f0e2cc');
+      G.line(ctx, [ex - w * 0.06 - 2.8, ly, ex - w * 0.06 + 2.8, ly + 0.3], '#3a2a4a', 1.1);
+      G.line(ctx, [ex + w * 0.07 - 2.8, ly, ex + w * 0.07 + 2.8, ly + 0.3], '#3a2a4a', 1.1);
     }
     if (P3) {
       var tp = (t * 0.7) % 1;
@@ -12190,9 +12193,20 @@ body.touch.keyboard #touch { display: none; }
     var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
     var color = this.color || (this.type === 'acid' ? '#a8e07a' : this.type === 'shock' ? '#ffd166' : this.type === 'nail' ? '#e8e2d0' : this.type === 'fire' ? '#ff9a4a' : '#b49cf0');
     var look = this.look || (this.type === 'acid' ? 'acid' : this.type === 'shock' ? 'shock' : this.type === 'fire' ? 'fire' : this.type === 'nail' ? 'blade' : 'voidOrb');
+    // Estela: posiciones recientes dibujadas como cola que se desvanece.
+    var tr = this._tr || (this._tr = []);
+    tr.push(x + camera.x, y + camera.y); if (tr.length > 20) tr.splice(0, 2);
+    if (look !== 'shock') {
+      for (var ti = 0; ti < tr.length - 2; ti += 2) {
+        var f = ti / tr.length;
+        G.circle(ctx, tr[ti] - camera.x, tr[ti + 1] - camera.y, Math.max(1, this.w * 0.42 * f), SC.shade(color, f * 0.45));
+      }
+    }
+    var spd = Math.sqrt(this.vx * this.vx + this.vy * this.vy), pop = SC.clamp(1 - (this.age || 0) / 0.12, 0, 1);
+    if (pop > 0) G.glow(ctx, x, y, 30 + pop * 20, color, pop * 0.7);
     ctx.save();
     ctx.translate(x, y);
-    if (look !== 'shock') ctx.rotate(Math.atan2(this.vy, this.vx));
+    if (look !== 'shock') { ctx.rotate(Math.atan2(this.vy, this.vx)); var st = 1 + SC.clamp(spd / 1400, 0, 0.25) + pop * 0.3; ctx.scale(st, 1 / Math.sqrt(st)); }
     else ctx.scale(this.vx < 0 ? -1 : 1, 1);
     PROJ[look](ctx, this, color);
     ctx.restore();
@@ -12512,6 +12526,9 @@ body.touch.keyboard #touch { display: none; }
   // Mezcla la pose objetivo con la pose actual para que no haya saltos de un estado a otro.
   var BLEND_NUMS = ['lean', 'bob', 'breathe', 'angle', 'wind', 'headX', 'headY'];
   var BLEND_DEFAULT = { lean: 0, bob: 0, breathe: 0, angle: 0.62, wind: 0, headX: 1, headY: 0 };
+  // Parpadeo suave: 1 = abierto, 0 = cerrado; baja y sube en 0.2 s.
+  SC.blinkCurve = function (ph) { return ph < 0.2 ? Math.abs(1 - Math.sin(ph / 0.2 * Math.PI)) : 1; };
+
   function blendPose(v, o, rate, dt) {
     var k = 1 - Math.exp(-rate * dt), i, j;
     var feet = o.feet || [[-4, 0], [4, 0]], hands = o.hands || [[-7, -15], [8, -16]];
@@ -12590,7 +12607,7 @@ body.touch.keyboard #touch { display: none; }
     var running = p.onGround && Math.abs(p.vx) > 25 && p.dashT <= 0;
     var o = {
       time: p.age, weapon: w, back: backWeapon(p), angle: 0.62, hurt: p.hurtT > 0,
-      blink: (p.age % 3.4) < 0.11 ? 0 : 1, wind: Math.min(5, Math.abs(p.vx) / 55), whip: 14,
+      blink: SC.blinkCurve(p.age % 3.4), wind: Math.min(5, Math.abs(p.vx) / 55), whip: 14,
       lean: 0, bob: 0, breathe: 0
     };
     if (p.sitting) {
@@ -14127,6 +14144,15 @@ body.touch.keyboard #touch { display: none; }
     }
   };
 
+  // Destello, onda y chispas cuando un proyectil se disipa o impacta.
+  Game.prototype.projFx = function (pr) {
+    if (!SC.Gfx || pr._fxDone) return; pr._fxDone = true;
+    var cx = pr.x + pr.w / 2, cy = pr.y + pr.h / 2, c = pr.color || (pr.owner === 'player' ? '#e8e2d0' : '#b49cf0');
+    var big = pr.explode ? 1.6 : 1;
+    SC.Gfx.add(this, { kind: 'flash', x: cx, y: cy, life: 0.18, size: 26 * big, color: c });
+    SC.Gfx.add(this, { kind: 'ring', x: cx, y: cy, life: 0.26, size: 20 * big, color: c });
+    SC.Gfx.spray(this, cx, cy, 6, { kind: 'shard', angle: Math.atan2(-pr.vy, -pr.vx), cone: 1.1, speed: 160 * big, life: 0.35, size: 4, color: c, drag: 2 });
+  };
   Game.prototype.spawnProjectile = function (o) { this.projectiles.push(new Ent.Projectile(o)); };
   Game.prototype.spawnEnemy = function (o) {
     var kw = o.kind === 'wisp' || o.kind === 'siren' ? 24 : o.kind === 'knight' || o.kind === 'thorn' ? 34 : 26;
@@ -15195,9 +15221,9 @@ body.touch.keyboard #touch { display: none; }
     for (i = this.projectiles.length - 1; i >= 0; i--) {
       var pr = this.projectiles[i];
       pr.update(dt, this);
-      if (pr.dead) { this.projectiles.splice(i, 1); continue; }
+      if (pr.dead) { this.projFx(pr); this.projectiles.splice(i, 1); continue; }
       if (pr.owner === 'enemy' && SC.overlap(p.box(), pr)) {
-        if (p.damage(pr.dmg, pr.x + pr.w / 2)) { pr.dead = true; this.projectiles.splice(i, 1); }
+        if (p.damage(pr.dmg, pr.x + pr.w / 2)) { pr.dead = true; this.projFx(pr); this.projectiles.splice(i, 1); }
       } else if (pr.owner === 'player') {
         for (var j = 0; j < this.enemies.length; j++) {
           var en = this.enemies[j];
@@ -15245,7 +15271,7 @@ body.touch.keyboard #touch { display: none; }
             }
           }
         }
-        if (pr.dead) this.projectiles.splice(i, 1);
+        if (pr.dead) { this.projFx(pr); this.projectiles.splice(i, 1); }
       }
     }
     if (this.shade) {
@@ -15285,10 +15311,15 @@ body.touch.keyboard #touch { display: none; }
     }
     if (p.dead) { this.die(); return; }
 
-    var targetX = SC.clamp(p.x + p.w / 2 - SC.VIEW_W / 2 + p.vx * 0.18, 0, Math.max(0, this.room.w * T - SC.VIEW_W));
+    // Cámara centrada en el personaje (como Hollow Knight): el héroe queda en el centro y el mapa se mueve con él.
+    // Solo se detiene en los bordes de la sala. El suavizado es mínimo, solo para absorber saltos bruscos (p. ej. teletransportes).
+    var targetX = SC.clamp(p.x + p.w / 2 - SC.VIEW_W / 2, 0, Math.max(0, this.room.w * T - SC.VIEW_W));
     var targetY = SC.clamp(p.y + p.h / 2 - SC.VIEW_H / 2, 0, Math.max(0, this.room.h * T - SC.VIEW_H));
-    this.camera.x = SC.lerp(this.camera.x, targetX, 1 - Math.pow(0.001, dt));
-    this.camera.y = SC.lerp(this.camera.y, targetY, 1 - Math.pow(0.004, dt));
+    var kx = 1 - Math.pow(1e-9, dt), ky = 1 - Math.pow(1e-7, dt);
+    if (Math.abs(targetX - this.camera.x) > SC.VIEW_W) kx = 1;
+    if (Math.abs(targetY - this.camera.y) > SC.VIEW_H) ky = 1;
+    this.camera.x = SC.lerp(this.camera.x, targetX, kx);
+    this.camera.y = SC.lerp(this.camera.y, targetY, ky);
   };
 
   Game.prototype.drawBackground = function (ctx, cam) {

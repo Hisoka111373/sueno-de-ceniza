@@ -365,6 +365,15 @@
     }
   };
 
+  // Destello, onda y chispas cuando un proyectil se disipa o impacta.
+  Game.prototype.projFx = function (pr) {
+    if (!SC.Gfx || pr._fxDone) return; pr._fxDone = true;
+    var cx = pr.x + pr.w / 2, cy = pr.y + pr.h / 2, c = pr.color || (pr.owner === 'player' ? '#e8e2d0' : '#b49cf0');
+    var big = pr.explode ? 1.6 : 1;
+    SC.Gfx.add(this, { kind: 'flash', x: cx, y: cy, life: 0.18, size: 26 * big, color: c });
+    SC.Gfx.add(this, { kind: 'ring', x: cx, y: cy, life: 0.26, size: 20 * big, color: c });
+    SC.Gfx.spray(this, cx, cy, 6, { kind: 'shard', angle: Math.atan2(-pr.vy, -pr.vx), cone: 1.1, speed: 160 * big, life: 0.35, size: 4, color: c, drag: 2 });
+  };
   Game.prototype.spawnProjectile = function (o) { this.projectiles.push(new Ent.Projectile(o)); };
   Game.prototype.spawnEnemy = function (o) {
     var kw = o.kind === 'wisp' || o.kind === 'siren' ? 24 : o.kind === 'knight' || o.kind === 'thorn' ? 34 : 26;
@@ -1433,9 +1442,9 @@
     for (i = this.projectiles.length - 1; i >= 0; i--) {
       var pr = this.projectiles[i];
       pr.update(dt, this);
-      if (pr.dead) { this.projectiles.splice(i, 1); continue; }
+      if (pr.dead) { this.projFx(pr); this.projectiles.splice(i, 1); continue; }
       if (pr.owner === 'enemy' && SC.overlap(p.box(), pr)) {
-        if (p.damage(pr.dmg, pr.x + pr.w / 2)) { pr.dead = true; this.projectiles.splice(i, 1); }
+        if (p.damage(pr.dmg, pr.x + pr.w / 2)) { pr.dead = true; this.projFx(pr); this.projectiles.splice(i, 1); }
       } else if (pr.owner === 'player') {
         for (var j = 0; j < this.enemies.length; j++) {
           var en = this.enemies[j];
@@ -1483,7 +1492,7 @@
             }
           }
         }
-        if (pr.dead) this.projectiles.splice(i, 1);
+        if (pr.dead) { this.projFx(pr); this.projectiles.splice(i, 1); }
       }
     }
     if (this.shade) {
@@ -1523,10 +1532,15 @@
     }
     if (p.dead) { this.die(); return; }
 
-    var targetX = SC.clamp(p.x + p.w / 2 - SC.VIEW_W / 2 + p.vx * 0.18, 0, Math.max(0, this.room.w * T - SC.VIEW_W));
+    // Cámara centrada en el personaje (como Hollow Knight): el héroe queda en el centro y el mapa se mueve con él.
+    // Solo se detiene en los bordes de la sala. El suavizado es mínimo, solo para absorber saltos bruscos (p. ej. teletransportes).
+    var targetX = SC.clamp(p.x + p.w / 2 - SC.VIEW_W / 2, 0, Math.max(0, this.room.w * T - SC.VIEW_W));
     var targetY = SC.clamp(p.y + p.h / 2 - SC.VIEW_H / 2, 0, Math.max(0, this.room.h * T - SC.VIEW_H));
-    this.camera.x = SC.lerp(this.camera.x, targetX, 1 - Math.pow(0.001, dt));
-    this.camera.y = SC.lerp(this.camera.y, targetY, 1 - Math.pow(0.004, dt));
+    var kx = 1 - Math.pow(1e-9, dt), ky = 1 - Math.pow(1e-7, dt);
+    if (Math.abs(targetX - this.camera.x) > SC.VIEW_W) kx = 1;
+    if (Math.abs(targetY - this.camera.y) > SC.VIEW_H) ky = 1;
+    this.camera.x = SC.lerp(this.camera.x, targetX, kx);
+    this.camera.y = SC.lerp(this.camera.y, targetY, ky);
   };
 
   Game.prototype.drawBackground = function (ctx, cam) {

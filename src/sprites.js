@@ -1289,10 +1289,9 @@
     var hover = Math.sin(t * 2.1) * 3.2 + Math.sin(t * 0.9) * 1.5;
     var lean = run * 0.14 + (atk ? 0.1 - wind * 0.2 : 0);
     // Parpadeo.
-    a.nb -= dt; if (a.nb <= 0 && a.blink <= 0) { a.blink = 0.14; a.nb = 2 + Math.random() * 3.5; }
+    a.nb -= dt; if (a.nb <= 0 && a.blink <= 0) { a.blink = 0.16; a.nb = 2 + Math.random() * 3.5; }
     if (a.blink > 0) a.blink -= dt;
-    var lid = a.blink > 0 ? 1 - Math.abs(a.blink / 0.14 - 0.5) * 2 * 0 : 0;
-    lid = a.blink > 0 ? 1 : 0;
+    var lid = a.blink > 0 ? Math.sin((1 - a.blink / 0.16) * Math.PI) : 0;   // 0 abierto .. 1 cerrado, suave
     var eyeC = P3 ? '#ffffff' : k.eye, dress = P3 ? '#f4efe4' : k.main;
 
     // Hilos de ensueño alrededor (más en fases altas).
@@ -1343,10 +1342,14 @@
     G.poly(ctx, [hx + w * 0.17, hy - h * 0.02, hx + w * 0.2 + Math.sin(t * 2.4 + 1) * 2, hy + h * 0.2 + run * -3, hx + w * 0.1, hy + h * 0.06], '#3a2a4a');
     // Ojos: pupilas siguen; párpado al parpadear; en fase 3 caen lágrimas.
     var ex = hx + a.look * 1.8, ey = hy + a.lookY * 1.2 + 1;
-    if (lid) { G.line(ctx, [ex - w * 0.06 - 3, ey, ex - w * 0.06 + 3, ey], '#3a2a4a', 1.4); G.line(ctx, [ex + w * 0.07 - 3, ey, ex + w * 0.07 + 3, ey], '#3a2a4a', 1.4); }
-    else {
-      var ry = 2.6 * (1 - wind * 0.4 + rel * 0.2);
-      eye(ctx, ex - w * 0.06, ey, 2.2, ry, eyeC); eye(ctx, ex + w * 0.07, ey, 2.2, ry, eyeC);
+    var ry = 2.6 * (1 - wind * 0.4 + rel * 0.2) * (1 - lid * 0.92);
+    eye(ctx, ex - w * 0.06, ey, 2.2, Math.max(0.3, ry), eyeC); eye(ctx, ex + w * 0.07, ey, 2.2, Math.max(0.3, ry), eyeC);
+    if (lid > 0.05) {   // párpado: cae desde arriba con el color de la piel y deja una pestaña oscura
+      var ly = ey - 2.8 + lid * 2.7;
+      G.ellipse(ctx, ex - w * 0.06, (ey - 3 + ly) / 2, 2.9, Math.max(0.2, (ly - ey + 3) / 2), '#f0e2cc');
+      G.ellipse(ctx, ex + w * 0.07, (ey - 3 + ly) / 2, 2.9, Math.max(0.2, (ly - ey + 3) / 2), '#f0e2cc');
+      G.line(ctx, [ex - w * 0.06 - 2.8, ly, ex - w * 0.06 + 2.8, ly + 0.3], '#3a2a4a', 1.1);
+      G.line(ctx, [ex + w * 0.07 - 2.8, ly, ex + w * 0.07 + 2.8, ly + 0.3], '#3a2a4a', 1.1);
     }
     if (P3) {
       var tp = (t * 0.7) % 1;
@@ -1571,9 +1574,20 @@
     var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
     var color = this.color || (this.type === 'acid' ? '#a8e07a' : this.type === 'shock' ? '#ffd166' : this.type === 'nail' ? '#e8e2d0' : this.type === 'fire' ? '#ff9a4a' : '#b49cf0');
     var look = this.look || (this.type === 'acid' ? 'acid' : this.type === 'shock' ? 'shock' : this.type === 'fire' ? 'fire' : this.type === 'nail' ? 'blade' : 'voidOrb');
+    // Estela: posiciones recientes dibujadas como cola que se desvanece.
+    var tr = this._tr || (this._tr = []);
+    tr.push(x + camera.x, y + camera.y); if (tr.length > 20) tr.splice(0, 2);
+    if (look !== 'shock') {
+      for (var ti = 0; ti < tr.length - 2; ti += 2) {
+        var f = ti / tr.length;
+        G.circle(ctx, tr[ti] - camera.x, tr[ti + 1] - camera.y, Math.max(1, this.w * 0.42 * f), SC.shade(color, f * 0.45));
+      }
+    }
+    var spd = Math.sqrt(this.vx * this.vx + this.vy * this.vy), pop = SC.clamp(1 - (this.age || 0) / 0.12, 0, 1);
+    if (pop > 0) G.glow(ctx, x, y, 30 + pop * 20, color, pop * 0.7);
     ctx.save();
     ctx.translate(x, y);
-    if (look !== 'shock') ctx.rotate(Math.atan2(this.vy, this.vx));
+    if (look !== 'shock') { ctx.rotate(Math.atan2(this.vy, this.vx)); var st = 1 + SC.clamp(spd / 1400, 0, 0.25) + pop * 0.3; ctx.scale(st, 1 / Math.sqrt(st)); }
     else ctx.scale(this.vx < 0 ? -1 : 1, 1);
     PROJ[look](ctx, this, color);
     ctx.restore();

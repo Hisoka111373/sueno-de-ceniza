@@ -6,6 +6,9 @@
 - **SENISA:** nueva animación procedural: flota, se agacha antes de atacar y se estira al soltar, ojos que siguen al jugador, parpadeo, vestido con dobladillo ondulante, cabello con retardo, brazo articulado con la aguja, hilo con holgura y detalles propios de cada fase (lágrima e hilos deshilachados en la fase 3).
 - **Todos los jefes y enemigos:** capa común de movimiento: se aplastan al aterrizar, se estiran al saltar, se agachan antes de atacar, retroceden al recibir un golpe y se inclinan según su velocidad.
 - **Hojas de sprites opcionales:** `SC.SPRITE_CONFIG` + carpeta `sprites/` (ver `sprites/LEEME.md`) para reemplazar el dibujo por código con arte propio.
+- **Cámara centrada:** el héroe queda siempre en el centro de la pantalla y el mapa se mueve con él (solo se detiene en los bordes de cada sala), como en Hollow Knight.
+- **Parpadeo suave:** el párpado del héroe y el de SENISA baja y sube gradualmente en vez de aparecer y desaparecer.
+- **Proyectiles y hechizos:** estela, estiramiento según la velocidad, destello al nacer y destello, onda y chispas al impactar o disiparse.
 - Nota: el APK no se regenera en este entorno (sin SDK de Android); el WebView usa `android/app/src/main/assets/index.html`, ya actualizado.
 
 ## 0.9 — Acto V: Las Tierras de Senisa

@@ -213,6 +213,9 @@
   // Mezcla la pose objetivo con la pose actual para que no haya saltos de un estado a otro.
   var BLEND_NUMS = ['lean', 'bob', 'breathe', 'angle', 'wind', 'headX', 'headY'];
   var BLEND_DEFAULT = { lean: 0, bob: 0, breathe: 0, angle: 0.62, wind: 0, headX: 1, headY: 0 };
+  // Parpadeo suave: 1 = abierto, 0 = cerrado; baja y sube en 0.2 s.
+  SC.blinkCurve = function (ph) { return ph < 0.2 ? Math.abs(1 - Math.sin(ph / 0.2 * Math.PI)) : 1; };
+
   function blendPose(v, o, rate, dt) {
     var k = 1 - Math.exp(-rate * dt), i, j;
     var feet = o.feet || [[-4, 0], [4, 0]], hands = o.hands || [[-7, -15], [8, -16]];
@@ -291,7 +294,7 @@
     var running = p.onGround && Math.abs(p.vx) > 25 && p.dashT <= 0;
     var o = {
       time: p.age, weapon: w, back: backWeapon(p), angle: 0.62, hurt: p.hurtT > 0,
-      blink: (p.age % 3.4) < 0.11 ? 0 : 1, wind: Math.min(5, Math.abs(p.vx) / 55), whip: 14,
+      blink: SC.blinkCurve(p.age % 3.4), wind: Math.min(5, Math.abs(p.vx) / 55), whip: 14,
       lean: 0, bob: 0, breathe: 0
     };
     if (p.sitting) {
