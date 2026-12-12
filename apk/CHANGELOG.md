@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.11 — Sonido y efectos de golpe
+
+- **29 sonidos reales (CC0)** mezclados con el sonido por código: pasos, puerta, monedas, espada, impactos, golpes de jefe, truenos, estruendos y apariciones. Siguen incrustados en `src/samples.js` (base64), así que el juego sigue siendo un solo archivo.
+- **Efectos de impacto con imágenes CC0 de Kenney:** arco de espada con volumen, chispas al golpear y destellos al disiparse los proyectiles.
+- Créditos y licencias en `assets/CREDITS.md`. Para regenerar: `node tools/pack-assets.js && node tools/build.js`.
+
 ## 0.10 — Animación más viva
 
 - **Héroe:** mezcla suave entre poses (sin saltos), respiración y cambio de peso en reposo, zancada según velocidad, giro con compresión, derrape al frenar, agachada al aterrizar, pose de apogeo en el salto, ataque con anticipación y rebote final.

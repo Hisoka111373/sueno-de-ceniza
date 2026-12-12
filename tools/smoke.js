@@ -85,7 +85,7 @@ function check(label, cond) {
 }
 
 check('estado inicial = title', game.mode === 'title');
-check('versión 0.10', SC.VERSION === '0.10');
+check('versión 0.11', SC.VERSION === '0.11');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
 check('contenido amplio', SC.World.ids.length >= 113 && SC.WEAPONS.length === 48 &&

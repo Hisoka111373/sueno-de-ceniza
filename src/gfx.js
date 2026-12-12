@@ -95,6 +95,37 @@
     }
   };
 
+  // Imágenes CC0 de Kenney (Particle Pack) teñidas con el color pedido; se guardan en caché.
+  var tintCache = {}, imgCache = {};
+  Gfx.tinted = function (name, color) {
+    var key = name + '|' + color;
+    if (tintCache[key]) return tintCache[key];
+    var src = SC.FXIMG && SC.FXIMG[name];
+    if (!src || typeof Image === 'undefined' || typeof document === 'undefined') return null;
+    var img = imgCache[name];
+    if (!img) { img = imgCache[name] = new Image(); img.src = src; }
+    if (!img.complete || !img.naturalWidth) return null;   // aún cargando: se dibuja el efecto por código
+    var cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    var c2 = cv.getContext('2d');
+    c2.drawImage(img, 0, 0);
+    c2.globalCompositeOperation = 'source-in';
+    c2.fillStyle = color; c2.fillRect(0, 0, cv.width, cv.height);
+    tintCache[key] = cv;
+    return cv;
+  };
+  // Dibuja una imagen teñida centrada en (x, y) con ancho w; devuelve false si no está disponible.
+  Gfx.sprite = function (ctx, name, x, y, w, color, rot, additive) {
+    var cv = Gfx.tinted(name, color);
+    if (!cv) return false;
+    var h = w * cv.height / cv.width;
+    ctx.save();
+    ctx.translate(x, y); if (rot) ctx.rotate(rot);
+    if (additive) ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(cv, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    return true;
+  };
+
   // Partícula visual. Compatible con game.particles (update, draw, dead).
   function Fx(o) {
     this.kind = o.kind || 'spark';
@@ -112,6 +143,7 @@
     this.spin = o.spin || 0;
     this.follow = o.follow || null;
     this.paint = o.paint || null;
+    this.img = o.img || '';
     this.age = 0;
     this.dead = false;
   }
@@ -160,7 +192,11 @@
       case 'flash':
         Gfx.glow(ctx, x, y, s * (0.6 + t * 0.6), c, a);
         break;
+      case 'img':
+        Gfx.sprite(ctx, this.img, x, y, s * (0.6 + t * 0.9), c, this.rot, true);
+        break;
       case 'slash':
+        Gfx.sprite(ctx, 'slash_01', x, y, s * (1.6 + t * 0.8), c, this.rot, true);
         ctx.translate(x, y); ctx.rotate(this.rot);
         Gfx.ellipse(ctx, 0, 0, s * (0.5 + t), Math.max(0.5, 4 * a), c);
         Gfx.ellipse(ctx, 0, 0, s * (0.35 + t * 0.7), Math.max(0.3, 1.8 * a), '#ffffff');

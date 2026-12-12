@@ -2,13 +2,47 @@
   'use strict';
 
   // Motor de audio 100 % procedural: música por zonas, ambiente y efectos.
-  // No usa archivos externos, así que funciona igual en el navegador y en el APK.
+  // Los efectos se generan por código y, encima, se mezclan muestras CC0 (Kenney y SFX Kit)
+  // incluidas en src/samples.js como base64: sigue siendo un solo archivo, sin cargas externas.
+  // Qué muestra acompaña a cada sonido. 'replace' sustituye al sonido por código; el resto se mezcla encima.
+  var SAMPLE_MAP = {
+    swing: { f: ['swish1', 'swish2'], v: 0.55 },
+    dash: { f: ['whoosh'], v: 0.6 },
+    hit: { f: ['impL', 'impM'], v: 0.6 },
+    hurt: { f: ['impH'], v: 0.7 },
+    land: { f: ['impD'], v: 0.5 },
+    jump: { f: ['cloth'], v: 0.35 },
+    double: { f: ['cloth'], v: 0.4, r: [1.25, 1.4] },
+    step: { f: ['step00', 'step01', 'step02', 'step03', 'step04'], v: 0.22, replace: true },
+    door: { f: ['door'], v: 0.7, replace: true },
+    pickup: { f: ['coins', 'coins2'], v: 0.45 },
+    geo: { f: ['coins2'], v: 0.28, r: [1.1, 1.3] },
+    buy: { f: ['coins2'], v: 0.5 },
+    menu: { f: ['roll'], v: 0.45, replace: true },
+    spell: { f: ['burst'], v: 0.6 },
+    fire: { f: ['whooshSoft'], v: 0.55 },
+    wind: { f: ['whooshSoft'], v: 0.5 },
+    thunder: { f: ['thunder'], v: 0.8 },
+    meteor: { f: ['boom'], v: 0.7 },
+    rumble: { f: ['rumble'], v: 0.55 },
+    quake: { f: ['rumble'], v: 0.7, r: [0.8, 0.9] },
+    boss: { f: ['drum'], v: 0.8 },
+    roar: { f: ['boom'], v: 0.7, r: [0.75, 0.85] },
+    bossDown: { f: ['metal'], v: 0.8 },
+    enemyDie: { f: ['poof'], v: 0.5 },
+    blink: { f: ['poof'], v: 0.5, r: [1.1, 1.2] },
+    barrier: { f: ['mat'], v: 0.5 },
+    parry: { f: ['slice'], v: 0.55, r: [1.2, 1.35] },
+    unlock: { f: ['mat'], v: 0.4 }
+  };
+
   var AUDIO = {
     ctx: null, master: null, sfxGain: null, musicGain: null, echoSend: null,
     muted: false, ready: false, musicOn: true,
     timer: 0, step: 0, zone: 'santuario', noise: null,
     ambientTimer: 5, musicVolume: 1, sfxVolume: 1,
     baseMusic: 0.30, baseSfx: 0.80,
+    buffers: {}, loading: false,
 
     init: function () {
       if (AUDIO.ready) return true;
@@ -58,8 +92,34 @@
         var data = AUDIO.noise.getChannelData(0);
         for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
         AUDIO.ready = true;
+        AUDIO.loadSamples();
       } catch (e) { AUDIO.ready = false; }
       return AUDIO.ready;
+    },
+
+    // Decodifica las muestras incrustadas (base64 -> AudioBuffer). Si falla alguna, se queda el sonido por código.
+    loadSamples: function () {
+      if (AUDIO.loading || !SC.SAMPLES || !AUDIO.ctx) return;
+      AUDIO.loading = true;
+      Object.keys(SC.SAMPLES).forEach(function (key) {
+        try {
+          var b64 = SC.SAMPLES[key].split(',')[1], bin = atob(b64), bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          AUDIO.ctx.decodeAudioData(bytes.buffer, function (buf) { AUDIO.buffers[key] = buf; }, function () {});
+        } catch (e) { /* sin muestra: queda el sonido por código */ }
+      });
+    },
+    // Reproduce una muestra con volumen y tono ligeramente variables. Devuelve true si sonó.
+    sample: function (key, vol, rate) {
+      var buf = AUDIO.buffers[key];
+      if (!buf || !AUDIO.ready || AUDIO.muted) return false;
+      var c = AUDIO.ctx, src = c.createBufferSource(), g = c.createGain();
+      src.buffer = buf;
+      src.playbackRate.value = rate || 1;
+      g.gain.value = vol === undefined ? 0.6 : vol;
+      src.connect(g); g.connect(AUDIO.sfxGain);
+      src.start();
+      return true;
     },
     resume: function () {
       AUDIO.init();
@@ -143,6 +203,12 @@
 
     play: function (name) {
       if (!AUDIO.ready || AUDIO.muted) return;
+      var m = SAMPLE_MAP[name];
+      if (m) {
+        var key = m.f[Math.floor(Math.random() * m.f.length)];
+        var rate = (m.r ? m.r[0] + Math.random() * (m.r[1] - m.r[0]) : 0.95 + Math.random() * 0.1);
+        if (AUDIO.sample(key, m.v, rate) && m.replace) return;
+      }
       switch (name) {
         case 'jump': AUDIO.tone(300, 0.16, 'sine', 0.14, 520); break;
         case 'double': AUDIO.tone(420, 0.19, 'triangle', 0.15, 760); break;

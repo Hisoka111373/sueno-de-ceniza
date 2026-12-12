@@ -2,7 +2,7 @@
 
 Un **Metroidvania original** para el navegador, inspirado en la atmósfera y las mecánicas de Hollow Knight. No usa arte, música ni código de Hollow Knight: todo el dibujo, el sonido y los niveles se generan por código (Canvas 2D + WebAudio), sin dependencias externas.
 
-> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original. Esta versión **0.9** une la expansión 0.4 con la capa gráfica nueva: 115 salas, 48 armas, 19 hechizos, 55 arquetipos de jefe, 32 tipos de enemigo, 146 entradas de lore, 18 máscaras de poder, 20 salas nuevas con jefe, tres aldeas con tiendas y el **Acto V: Las Tierras de Senisa**, con el jefe final **SENISA** (3 fases e IA que aprende de ti). Versión actual: **0.9**.
+> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original. Esta versión **0.11** une la expansión 0.4 con la capa gráfica nueva: 115 salas, 48 armas, 19 hechizos, 55 arquetipos de jefe, 32 tipos de enemigo, 146 entradas de lore, 18 máscaras de poder, 20 salas nuevas con jefe, tres aldeas con tiendas y el **Acto V: Las Tierras de Senisa**, con el jefe final **SENISA** (3 fases e IA que aprende de ti). Versión actual: **0.11**.
 
 ## Jugar
 
@@ -106,3 +106,8 @@ El smoke test simula teclado, guardado en 3 ranuras, opciones, tienda paginada, 
 ## Licencia
 
 MIT. Hecho con JavaScript puro, sin assets externos ni frameworks.
+
+
+## Créditos de audio e imágenes
+
+Incluye sonidos y partículas de dominio público (CC0) de Kenney (kenney.nl) y de SFX Kit (wyzowl). Detalles en `assets/CREDITS.md`.

@@ -355,6 +355,10 @@
   };
 
   Game.prototype.burst = function (x, y, color, count, speed) {
+    // Chispa de impacto (imagen CC0 de Kenney) en los golpes y estallidos de buen tamaño.
+    if (count >= 5 && SC.Gfx && SC.Gfx.add && SC.FXIMG) {
+      SC.Gfx.add(this, { kind: 'img', img: Math.random() < 0.5 ? 'spark_01' : 'spark_04', x: x, y: y, size: 18 + Math.min(30, count * 1.6), color: color, life: 0.16 });
+    }
     for (var i = 0; i < count; i++) {
       var a = Math.random() * Math.PI * 2;
       var s = SC.rand(speed * 0.3, speed);
@@ -371,6 +375,7 @@
     var cx = pr.x + pr.w / 2, cy = pr.y + pr.h / 2, c = pr.color || (pr.owner === 'player' ? '#e8e2d0' : '#b49cf0');
     var big = pr.explode ? 1.6 : 1;
     SC.Gfx.add(this, { kind: 'flash', x: cx, y: cy, life: 0.18, size: 26 * big, color: c });
+    SC.Gfx.add(this, { kind: 'img', img: pr.explode ? 'flare_01' : 'star_01', x: cx, y: cy, life: 0.24, size: 34 * big, color: c });
     SC.Gfx.add(this, { kind: 'ring', x: cx, y: cy, life: 0.26, size: 20 * big, color: c });
     SC.Gfx.spray(this, cx, cy, 6, { kind: 'shard', angle: Math.atan2(-pr.vy, -pr.vx), cone: 1.1, speed: 160 * big, life: 0.35, size: 4, color: c, drag: 2 });
   };
