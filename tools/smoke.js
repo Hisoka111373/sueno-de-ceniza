@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const files = ['utils', 'gfx', 'art', 'props', 'textures', 'nature', 'weather', 'fx', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'spellfx', 'masks', 'lore', 'tierras', 'aldeas'];
+const files = ['utils', 'gfx', 'art', 'props', 'textures', 'nature', 'weather', 'fx', 'input', 'audio', 'world', 'content', 'levels', 'regions', 'entities', 'player', 'sprites', 'hero', 'ui', 'cinematic', 'game', 'spellfx', 'masks', 'lore', 'tierras', 'aldeas', 'ecos'];
 
 const noop = () => {};
 const ctxMethods = [
@@ -85,12 +85,12 @@ function check(label, cond) {
 }
 
 check('estado inicial = title', game.mode === 'title');
-check('versión 0.11', SC.VERSION === '0.11');
+check('versión 0.12', SC.VERSION === '0.12');
 check('menú título ampliado', game.titleOptions.length >= 5 &&
   ['new', 'slots', 'options', 'codex', 'help'].every(a => game.titleOptions.some(o => o.act === a)));
-check('contenido amplio', SC.World.ids.length >= 113 && SC.WEAPONS.length === 48 &&
-  SC.SPELLS.length === 19 && Object.keys(SC.BOSS_ARCHETYPES).length === 55 &&
-  Object.keys(SC.LORE).length === 146 && SC.SECRETS.length === 27);
+check('contenido amplio', SC.World.ids.length >= 113 && SC.WEAPONS.length === 49 &&
+  SC.SPELLS.length === 19 && Object.keys(SC.BOSS_ARCHETYPES).length === 56 &&
+  Object.keys(SC.LORE).length === 150 && SC.SECRETS.length === 27);
 check('capa de efectos presente', !!SC.FX && typeof SC.FX.drawWorld === 'function' &&
   typeof SC.FX.drawScreen === 'function' && typeof SC.FX.drawRoomBanner === 'function');
 check('motor de audio con ambiente y mezcla', typeof SC.Audio.ambient === 'function' &&

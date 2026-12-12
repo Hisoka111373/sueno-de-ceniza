@@ -227,7 +227,7 @@
     for (var i = 0; i < room.enemies.length; i++) {
       var e = room.enemies[i];
       this.enemies.push(new Ent.Enemy({
-        kind: e.type, x: e.x, y: e.y, dir: e.dir,
+        kind: e.type, look: e.look, x: e.x, y: e.y, dir: e.dir,
         elite: !!e.elite,
         w: SC.ENEMY_SIZE && SC.ENEMY_SIZE[e.type] ? SC.ENEMY_SIZE[e.type][0] :
           e.type === 'spitter' || e.type === 'wisp' ? 24 :

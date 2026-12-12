@@ -36,6 +36,15 @@
     unlock: { f: ['mat'], v: 0.4 }
   };
 
+  // En la zona Ecos de otro sueño (pixel-art) los sonidos principales son retro (Kenney Digital/Jingles, CC0).
+  var PX_MAP = {
+    jump: { f: ['px_phaseJump1'], v: 0.3 }, double: { f: ['px_phaseJump1'], v: 0.32, r: [1.3, 1.45] },
+    pickup: { f: ['px_powerUp2'], v: 0.4 }, geo: { f: ['px_pepSound1'], v: 0.3 }, soul: { f: ['px_powerUp7'], v: 0.32 },
+    heal: { f: ['px_powerUp7'], v: 0.35 }, bench: { f: ['px_threeTone2'], v: 0.35 }, unlock: { f: ['px_zapTwoTone'], v: 0.4 },
+    spell: { f: ['px_laser3'], v: 0.4 }, blink: { f: ['px_phaserDown2'], v: 0.4 }, hurt: { f: ['px_lowDown'], v: 0.55 },
+    bossDown: { f: ['px_win'], v: 0.6 }, victory: { f: ['px_win'], v: 0.6 }
+  };
+
   var AUDIO = {
     ctx: null, master: null, sfxGain: null, musicGain: null, echoSend: null,
     muted: false, ready: false, musicOn: true,
@@ -204,6 +213,7 @@
     play: function (name) {
       if (!AUDIO.ready || AUDIO.muted) return;
       var m = SAMPLE_MAP[name];
+      if (AUDIO.zone === 'ecos' && PX_MAP[name] && AUDIO.buffers[PX_MAP[name].f[0]]) m = PX_MAP[name];
       if (m) {
         var key = m.f[Math.floor(Math.random() * m.f.length)];
         var rate = (m.r ? m.r[0] + Math.random() * (m.r[1] - m.r[0]) : 0.95 + Math.random() * 0.1);

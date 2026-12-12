@@ -13,4 +13,10 @@ Los sonidos se recortaron, se pasaron a mono y se comprimieron a Opus (`.ogg`) p
 - **Kenney** — *Particle Pack* (slash, spark, magic, star, smoke, flare, light, circle, muzzle, flame). CC0.
   Obtenido del espejo `shorepine/kenney` en GitHub. Redimensionado a 128 px como máximo.
 
+## Arte pixel-art (Ecos de otro sueño)
+- **Kenney** — *Pixel Platformer* (tiles de suelo, tablones, púas y personajes/enemigos de 24 px). CC0. Obtenido del espejo `shorepine/kenney`.
+
+## Sonidos retro
+- **Kenney** — *Digital Audio* (phaseJump, powerUp, pepSound, lowDown, zapTwoTone, laser, phaserDown, threeTone) y *Jingles* (HIT03). CC0. Obtenido del espejo `iwenzhou/kenney`.
+
 Para regenerar `src/samples.js` tras cambiar archivos: `node tools/pack-assets.js && node tools/build.js`.

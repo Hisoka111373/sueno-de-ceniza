@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.12 — Ecos de otro sueño (arte pixel-art CC0)
+
+- **Nueva región a mitad de juego, "Ecos de otro sueño"**: 4 salas (`ecos1`–`ecos4`) con arte pixel-art CC0 de Kenney (*Pixel Platformer*): suelo y plataformas de bloques, tablones, púas, enemigos con hojas de sprites animadas (rastreador, saltador, volador, escupidor, caja y erizo) y un jefe nuevo, **El Centinela de Píxeles** (3 fases), que da el arma **Espada de eco**. Fondo nocturno de bloques (cielo, estrellas, nubes y colinas escalonadas).
+- Entrada: una grieta en la sala **Archivo** (tecla E, junto al borde derecho). Hay banco en la entrada, en la tercera sala y en la sala del jefe, y 4 fragmentos de lore nuevos.
+- **Sonidos retro CC0** (Kenney Digital y Jingles) que sustituyen a los habituales solo dentro de esa zona: salto, monedas, alma, curación, banco, hechizo, parpadeo, daño y victoria sobre jefe.
+- Motor: los enemigos aceptan un `look` (hoja de sprites distinta de su IA), las hojas aceptan `pixel: true` (sin suavizado) e imágenes incrustadas.
+- Créditos en `assets/CREDITS.md`.
+
 ## 0.11 — Sonido y efectos de golpe
 
 - **29 sonidos reales (CC0)** mezclados con el sonido por código: pasos, puerta, monedas, espada, impactos, golpes de jefe, truenos, estruendos y apariciones. Siguen incrustados en `src/samples.js` (base64), así que el juego sigue siendo un solo archivo.

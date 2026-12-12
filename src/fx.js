@@ -29,7 +29,8 @@
     aire: { grade: '#1a2c3b', ray: '#cfe6ff', motes: '#a7c0d0', rays: 1, grain: 0.016 },
     pesadilla: { grade: '#1a102a', ray: '#c8a6ff', motes: '#b48cff', rays: 0, grain: 0.040 },
     senisa: { grade: '#2a1a3a', ray: '#ffe9a8', motes: '#f0b8d8', rays: 1, grain: 0.030 },
-    aldea: { grade: '#2a1c16', ray: '#ffcf7a', motes: '#ffe0a0', rays: 1, grain: 0.022 }
+    aldea: { grade: '#2a1c16', ray: '#ffcf7a', motes: '#ffe0a0', rays: 1, grain: 0.022 },
+    ecos: { grade: '#1a2438', ray: '#cfe6ff', motes: '#ffe9a8', rays: 1, grain: 0.012 }
   };
 
   var ZONE_NAMES = {
@@ -37,7 +38,7 @@
     niebla: 'VELO', cripta: 'OSARIO', minas: 'GALERÍA', cima: 'PUENTE',
     archivo: 'ARCHIVO', fortaleza: 'MURALLAS', trono: 'TRONO', camaras: 'CÁMARAS',
     secreto: 'SECRETO', alba: 'ALBA', aurora: 'AURORA ROTA', fuego: 'CALDERA',
-    agua: 'MAREA', tierra: 'RAÍZ', aire: 'VIENTO', pesadilla: 'PESADILLA', senisa: 'SUEÑO DE SENISA', aldea: 'ALDEA'
+    agua: 'MAREA', tierra: 'RAÍZ', aire: 'VIENTO', pesadilla: 'PESADILLA', senisa: 'SUEÑO DE SENISA', aldea: 'ALDEA', ecos: 'ECOS DE OTRO SUEÑO'
   };
 
   function look(zone) { return ZONE_LOOK[zone] || ZONE_LOOK.santuario; }

@@ -2,7 +2,7 @@
 
 Un **Metroidvania original** para el navegador, inspirado en la atmósfera y las mecánicas de Hollow Knight. No usa arte, música ni código de Hollow Knight: todo el dibujo, el sonido y los niveles se generan por código (Canvas 2D + WebAudio), sin dependencias externas.
 
-> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original. Esta versión **0.11** une la expansión 0.4 con la capa gráfica nueva: 115 salas, 48 armas, 19 hechizos, 55 arquetipos de jefe, 32 tipos de enemigo, 146 entradas de lore, 18 máscaras de poder, 20 salas nuevas con jefe, tres aldeas con tiendas y el **Acto V: Las Tierras de Senisa**, con el jefe final **SENISA** (3 fases e IA que aprende de ti). Versión actual: **0.11**.
+> Aviso: es un homenaje independiente y no oficial. Todo el contenido es original. Esta versión **0.12** une la expansión 0.4 con la capa gráfica nueva: 119 salas, 49 armas, 19 hechizos, 56 arquetipos de jefe, 32 tipos de enemigo, 150 entradas de lore, 18 máscaras de poder, 20 salas nuevas con jefe, tres aldeas con tiendas y el **Acto V: Las Tierras de Senisa**, con el jefe final **SENISA** (3 fases e IA que aprende de ti). Versión actual: **0.12** (incluye la región pixel-art "Ecos de otro sueño").
 
 ## Jugar
 

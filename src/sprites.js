@@ -698,6 +698,8 @@
   function sheetFor(kind) {
     var c = SC.SPRITE_CONFIG[kind];
     if (!c) return null;
+    if (!c.src && c.fx) c.src = SC.FXIMG && SC.FXIMG[c.fx];
+    if (!c.src || typeof Image === 'undefined') return null;
     var s = SHEETS[kind];
     if (!s) {
       s = SHEETS[kind] = { img: new Image(), ok: false, bad: false };
@@ -708,7 +710,7 @@
     return s.ok ? { img: s.img, c: c } : null;
   }
   function drawSheet(ctx, ent, boss) {
-    var sh = sheetFor(ent.kind);
+    var sh = sheetFor(ent.look || ent.kind);
     if (!sh) return false;
     var c = sh.c, an = c.anims || {}, name = 'idle';
     if ((boss && ent.attack) || ent.windup > 0) name = an.attack ? 'attack' : 'idle';
@@ -716,7 +718,9 @@
     var a = an[name] || an.idle; if (!a) return false;
     var fr = Math.floor((ent.age || 0) * (a.fps || 10)) % a.frames;
     var sc = c.scale || 1;
+    if (c.pixel) ctx.imageSmoothingEnabled = false;
     ctx.drawImage(sh.img, fr * c.fw, a.row * c.fh, c.fw, c.fh, -c.fw * sc * (c.ax == null ? 0.5 : c.ax), -c.fh * sc * (c.ay == null ? 0.5 : c.ay), c.fw * sc, c.fh * sc);
+    if (c.pixel) ctx.imageSmoothingEnabled = true;
     return true;
   }
 
@@ -1428,7 +1432,7 @@
   };
 
   E.Boss.prototype.draw = function (ctx, camera) {
-    if (!LOOK[this.kind]) return ownBoss.call(this, ctx, camera);
+    if (!LOOK[this.kind] && !(SC.SPRITE_CONFIG[this.kind] && sheetFor(this.kind))) return ownBoss.call(this, ctx, camera);
     var x = this.x + this.w / 2 - camera.x, y = this.y + this.h / 2 - camera.y;
     var t = this.age;
     var style = this.def || BASE_STYLE[this.kind] || BASE_STYLE.guardian;

@@ -91,6 +91,7 @@
   function Enemy(o) {
     Actor.call(this, o);
     this.kind = o.kind || 'crawler';
+    this.look = o.look || null;
     this.aggro = 0;
     this.timer = SC.rand(0, 1);
     this.baseX = this.x;
