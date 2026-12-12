@@ -1,0 +1,43 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'juego/index.html']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Asegurar que el juego de assets es el compilado
+        run: cp juego/index.html android/app/src/main/assets/index.html
+      - name: Compilar (debug, firmado con la clave de depuración)
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Copiar a apk/
+        run: |
+          V=$(grep -o "versionName '[^']*'" android/app/build.gradle | cut -d"'" -f2)
+          cp android/app/build/outputs/apk/debug/app-debug.apk "apk/SuenoDeCeniza-v${V}.apk"
+          ls -l apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sueno-de-ceniza-apk
+          path: apk/*.apk
+      - name: Publicar en el repo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add apk/*.apk
+          git diff --cached --quiet || git commit -m "chore: APK compilada [skip ci]"
+          git pull -q --rebase origin main && git push
